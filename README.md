@@ -147,11 +147,39 @@ level adds.
 - Numbers live in `rules/src/main/java/com/churnofages/rules/catalog/UnitCatalog.java`, as
   starting values to tune in playtests. Hitpoints, damage and range are for raids, which come later.
 
+## The rope post and the churn meter
+
+One shared meter, from 0 to 100%, runs the whole campaign. Both sides move it by stationing
+workers at their rope post, and treasures rise at set points on it. In this first chapter the
+meter stops at 15%, where Kamadhenu rises.
+
+- **Shifts:** pick how many workers to send (a level 1 rope post holds 3, level 2 holds 5,
+  level 3 holds 8). Each worker eats 30 grain for a two-hour shift, paid when it starts, and
+  adds 0.5% to the meter an hour. You can call them home early; the grain isn't refunded.
+- **Pull share:** the server counts each side's pull since the last treasure. When a treasure
+  rises, the side that pulled more gets the first raid window on it (raids come later).
+- **The asura side:** the meter already has an asura side, which pulls with the same rules
+  (`ChurnRules.apply` with `StartShift(ASURA, n)` and the rival's own camp). Nothing starts
+  asura shifts yet; the rival director will. Asura workers pull harder (0.65% an hour each);
+  their venom fatigue comes with the asura side.
+- Like build timers, nothing ticks. The meter stores where it was and the shifts pulling it,
+  and the server works out where it is on every read: shifts that ended, treasures that rose,
+  and the meter stopping, each at the exact moment it happened.
+- The rules are in `rules/src/main/java/com/churnofages/rules/churn/`, with the numbers in
+  `ChurnCatalog.java`. The meter is stored in the `campaigns` collection, one per player.
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/churn` | The meter and the player's camp, both settled to now. |
+| `POST /api/churn/commands` | `{ "type": "START_SHIFT", "payload": { "workers": 3 } }` or `{ "type": "RECALL_WORKERS" }`. Returns the same shape, or `409` with a reason code. |
+
+Refusal codes: `NO_ROPE_POST`, `BAD_WORKER_COUNT`, `SHIFT_RUNNING`, `NO_SHIFT`, `METER_AT_LIMIT`,
+`NOT_ENOUGH_GRAIN`, `WRONG_SIDE`.
+
 ## Still to do for the first chapter
 
 From the design doc's first playable version:
 
-- Rope post workers and the churn meter up to 15%
 - The computer-run asura rival (easy difficulty) and its camp
 - Live raids on the rival's camp, and replays of its raids on yours
 - Kamadhenu rising at the shore altar, claiming it, and its grain bonus
