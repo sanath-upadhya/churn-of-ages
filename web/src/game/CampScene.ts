@@ -5,6 +5,7 @@ import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
 import { buildingArt, wallTiles } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
+import { buildingAnimation, frameAt, type Animation } from './animation';
 import {
   campLayout,
   depthOrder,
@@ -126,29 +127,44 @@ export function placeBuilding(
   return { key, image, ground, anchor, top: artTop(key, anchor.y), centreX: (ground.left.x + ground.right.x) / 2 };
 }
 
-/** Paints the ocean of milk and the raised camp ground, with its tile grid and the sea's name. */
+/** Horizontal distance between wave crests; the wave pattern repeats every WAVE_SPACING pixels. */
+export const WAVE_SPACING = 28;
+
+/** The sea's two sets of wave rows, which a scene can set drifting in opposite directions. */
+export interface SeaWaves {
+  even: Phaser.GameObjects.Graphics;
+  odd: Phaser.GameObjects.Graphics;
+}
+
+/**
+ * Paints the ocean of milk and the raised camp ground, with its tile grid and the sea's name.
+ * The wave rows are drawn wider than the map on both sides, so moving them by up to one
+ * WAVE_SPACING either way never shows a gap.
+ */
 export function paintBackdrop(
   scene: Phaser.Scene,
   layout: CampLayout,
   map: { mapWidth: number; mapHeight: number },
   label = 'Kshira Sagara',
-): void {
+): SeaWaves {
   const { width, height } = layout;
   const grid = layout.grid;
-  const g = scene.add.graphics();
 
   // Kshira Sagara, the ocean of milk, all around the camp.
-  g.fillStyle(MILK).fillRect(0, 0, width, height);
-  g.lineStyle(2, INDIGO, 0.4);
+  scene.add.graphics().fillStyle(MILK).fillRect(0, 0, width, height);
+  const waves: SeaWaves = { even: scene.add.graphics(), odd: scene.add.graphics() };
   for (let row = 0; row * 18 < height + 18; row++) {
+    const w = row % 2 === 0 ? waves.even : waves.odd;
     const y = 14 + row * 18;
     const offset = row % 2 === 0 ? 0 : 14;
-    for (let x = -28 + offset; x < width + 28; x += 28) {
-      g.beginPath();
-      g.arc(x, y, 12, Math.PI, 0, false);
-      g.strokePath();
+    w.lineStyle(2, INDIGO, 0.4);
+    for (let x = -2 * WAVE_SPACING + offset; x < width + 2 * WAVE_SPACING; x += WAVE_SPACING) {
+      w.beginPath();
+      w.arc(x, y, 12, Math.PI, 0, false);
+      w.strokePath();
     }
   }
+  const g = scene.add.graphics();
 
   // The camp ground: a raised diamond with its two front edges showing as earth.
   const mapW = map.mapWidth;
@@ -186,6 +202,7 @@ export function paintBackdrop(
       padding: { x: 6, y: 0 },
     })
     .setDepth(1);
+  return waves;
 }
 
 /** A building's drawn box: where it stands and how tall it is. */
@@ -193,6 +210,20 @@ interface Box {
   building: BuildingView;
   spec: BuildingSpecView;
   placed?: PlacedBuilding;
+}
+
+/** A building drawing that changes over time, and how. */
+interface Animated {
+  image: Phaser.GameObjects.Image;
+  anim: Animation;
+}
+
+/** How long the sea's waves take to drift one crest along, in milliseconds. */
+const WAVE_DRIFT_MS = 5000;
+
+/** True when the player's system asks apps to keep motion to a minimum. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
 /**
@@ -210,6 +241,9 @@ export class CampScene extends Phaser.Scene {
   private hover: { x: number; y: number } | null = null;
   /** Buildings in drawing order, back to front, as last drawn. */
   private drawn: Box[] = [];
+  /** The drawings that animate (crops, the Sabha's flag, Vasuki's tail), as last drawn. */
+  private animated: Animated[] = [];
+  private readonly reducedMotion = prefersReducedMotion();
 
   constructor(
     private readonly callbacks: SceneCallbacks,
@@ -225,7 +259,13 @@ export class CampScene extends Phaser.Scene {
   }
 
   create(): void {
-    paintBackdrop(this, this.layout, this.map);
+    const waves = paintBackdrop(this, this.layout, this.map);
+    if (!this.reducedMotion) {
+      // The waves drift slowly, alternate rows each way. One crest's move is seamless, so loop it.
+      const drift = { duration: WAVE_DRIFT_MS, repeat: -1, ease: 'Linear' };
+      this.tweens.add({ targets: waves.even, x: WAVE_SPACING, ...drift });
+      this.tweens.add({ targets: waves.odd, x: -WAVE_SPACING, ...drift });
+    }
     this.layer = this.add.container(0, 0);
     this.ghost = this.add.graphics();
     this.labels = this.add.container(0, 0);
@@ -257,6 +297,17 @@ export class CampScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /** Moves each animated drawing on to its current frame. Runs every display frame. */
+  update(time: number): void {
+    if (this.reducedMotion) return;
+    for (const a of this.animated) this.showFrame(a, frameAt(a.anim, time));
+  }
+
+  private showFrame(a: Animated, key: ArtKey): void {
+    // Every frame of an animation has the same size and anchor, so the drawing stays put.
+    if (a.image.texture.key !== key) a.image.setTexture(key);
+  }
+
   setView(view: SceneView): void {
     this.view = view;
     this.redraw();
@@ -267,6 +318,7 @@ export class CampScene extends Phaser.Scene {
     const view = this.view;
     this.layer.removeAll(true);
     this.labels.removeAll(true);
+    this.animated = [];
 
     const boxes: Box[] = view.camp.buildings.map((building) => ({
       building,
@@ -296,6 +348,14 @@ export class CampScene extends Phaser.Scene {
     }
     const placed = placeBuilding(this, layer, this.grid, b, spec.width, spec.height, walls);
     box.placed = placed;
+    const pulling = (view.ropeShift?.workers ?? 0) > 0;
+    const anim = buildingAnimation(b, pulling);
+    if (anim) {
+      const a = { image: placed.image, anim };
+      this.animated.push(a);
+      // Start on the right frame now rather than waiting for the next update.
+      this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
+    }
     if (selected) {
       // ...and its front edges again over the picture, so the outline reads all the way round.
       const g = this.add.graphics();
@@ -426,7 +486,8 @@ export class CampScene extends Phaser.Scene {
   private buildingAtPoint(px: number, py: number): BuildingView | undefined {
     for (let i = this.drawn.length - 1; i >= 0; i--) {
       const { building: b, placed } = this.drawn[i];
-      if (placed && hitsArt(this, placed.key, placed.image, px, py)) return b;
+      // Test the frame showing now: Vasuki's tail moves while a shift runs.
+      if (placed && hitsArt(this, placed.image.texture.key as ArtKey, placed.image, px, py)) return b;
     }
     const tile = this.groundTile(px, py);
     if (!tile) return undefined;

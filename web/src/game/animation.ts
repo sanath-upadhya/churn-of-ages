@@ -1,0 +1,80 @@
+// Which drawing an animated building shows at a given moment. No Phaser imports, so it can be
+// unit tested with plain Node. The scene asks for the frame every tick and swaps the texture
+// only when it changes; the server knows nothing about any of this.
+import type { BuildingType } from '../types';
+import type { ArtKey } from './artManifest';
+
+/** A looping animation: drawings shown in turn, each for its own number of milliseconds. */
+export interface Animation {
+  frames: readonly ArtKey[];
+  durations: readonly number[];
+  /** Shifts where in the loop this building starts, so neighbours don't move in step. */
+  offsetMs: number;
+  /** The one drawing shown instead when the player has asked for reduced motion. */
+  still: ArtKey;
+}
+
+/** Crops sprout, grow and ripen, then stand ripe for a while before the next planting. */
+const CROPS: Omit<Animation, 'offsetMs'> = {
+  frames: ['fields-0', 'fields-1', 'fields-2', 'fields-3'],
+  durations: [1500, 2500, 3000, 7000],
+  still: 'fields-3',
+};
+
+/** The Sabha's flag waving in the wind: there and back through its three drawings. */
+const FLAG: Omit<Animation, 'offsetMs'> = {
+  frames: ['sabha-0', 'sabha-1', 'sabha-2', 'sabha-1'],
+  durations: [260, 260, 260, 260],
+  still: 'sabha-0',
+};
+
+/** Vasuki's tail rippling while the player's workers pull it: a wave travelling to the tip. */
+const TAIL: Omit<Animation, 'offsetMs'> = {
+  frames: ['rope-post-pull-1', 'rope-post-pull-2', 'rope-post-pull-3'],
+  durations: [170, 170, 170],
+  still: 'rope-post-pull-2',
+};
+
+/** A small, stable number from a building's tile, used to spread start times. */
+function seed(x: number, y: number): number {
+  return ((x * 73856093) ^ (y * 19349663)) >>> 0;
+}
+
+/**
+ * The animation for a finished building, or null when it stands still. `pulling` is true while
+ * the player's own rope shift is running. Buildings whose first build hasn't finished show
+ * scaffolding and don't move.
+ */
+export function buildingAnimation(
+  b: { type: BuildingType; x: number; y: number; level: number },
+  pulling: boolean,
+): Animation | null {
+  if (b.level === 0) return null;
+  const s = seed(b.x, b.y);
+  switch (b.type) {
+    case 'FIELDS':
+      return { ...CROPS, offsetMs: s % loopLength(CROPS.durations) };
+    case 'SABHA':
+      return { ...FLAG, offsetMs: s % loopLength(FLAG.durations) };
+    case 'ROPE_POST':
+      return pulling ? { ...TAIL, offsetMs: 0 } : null;
+    default:
+      return null;
+  }
+}
+
+function loopLength(durations: readonly number[]): number {
+  return durations.reduce((a, b) => a + b, 0);
+}
+
+/** The drawing to show at `timeMs` (any steadily increasing clock, such as the scene's). */
+export function frameAt(anim: Animation, timeMs: number): ArtKey {
+  const total = loopLength(anim.durations);
+  if (total <= 0) return anim.frames[0];
+  let t = (((timeMs + anim.offsetMs) % total) + total) % total;
+  for (let i = 0; i < anim.frames.length; i++) {
+    if (t < anim.durations[i]) return anim.frames[i];
+    t -= anim.durations[i];
+  }
+  return anim.frames[anim.frames.length - 1];
+}
