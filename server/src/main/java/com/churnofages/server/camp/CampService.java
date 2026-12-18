@@ -1,0 +1,102 @@
+package com.churnofages.server.camp;
+
+import com.churnofages.rules.CommandResult;
+import com.churnofages.rules.Rules;
+import com.churnofages.rules.command.Command;
+import com.churnofages.rules.model.Camp;
+import com.churnofages.rules.model.Faction;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Instant;
+
+/**
+ * Loads a player's camp, settles it to now, applies commands through the rules and saves
+ * the result. Every change to a camp goes through here.
+ */
+@Service
+public class CampService {
+
+    private static final int MAX_ATTEMPTS = 3;
+
+    private final CampRepository repository;
+    private final Rules rules;
+    private final Clock clock;
+
+    public CampService(CampRepository repository, Rules rules, Clock clock) {
+        this.repository = repository;
+        this.rules = rules;
+        this.clock = clock;
+    }
+
+    /** The player's camp settled to now, created on first visit. */
+    public Snapshot state(String playerId) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampDocument doc = loadOrCreate(playerId, now);
+            CommandResult settled = rules.settle(CampMapper.toCamp(doc), now);
+            if (settled.events().isEmpty()) {
+                // Only resources moved on, and those are recomputed on every read. Nothing to save.
+                return new Snapshot(settled, now);
+            }
+            try {
+                save(doc, settled.camp());
+                return new Snapshot(settled, now);
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Settles the camp and applies the command, retrying if another change landed first. */
+    public Snapshot execute(String playerId, Command command) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampDocument doc = loadOrCreate(playerId, now);
+            CommandResult result = rules.apply(CampMapper.toCamp(doc), command, now);
+            try {
+                save(doc, result.camp());
+                return new Snapshot(result, now);
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    public long storageCap(Camp camp) {
+        return rules.storageCap(camp);
+    }
+
+    private CampDocument loadOrCreate(String playerId, Instant now) {
+        return repository.findByOwnerId(playerId).orElseGet(() -> create(playerId, now));
+    }
+
+    private CampDocument create(String playerId, Instant now) {
+        CampDocument doc = new CampDocument();
+        doc.setOwnerId(playerId);
+        doc.setCreatedAt(now);
+        // The first playable version is devas against a computer-run asura side.
+        CampMapper.copyInto(rules.newCamp(Faction.DEVA, now), doc);
+        try {
+            return repository.insert(doc);
+        } catch (DuplicateKeyException e) {
+            // Two first requests raced; use the camp the other one made.
+            return repository.findByOwnerId(playerId).orElseThrow(() -> e);
+        }
+    }
+
+    private void save(CampDocument doc, Camp camp) {
+        CampMapper.copyInto(camp, doc);
+        repository.save(doc);
+    }
+
+    /** A settled camp and the server time it was settled to. */
+    public record Snapshot(CommandResult result, Instant serverTime) {
+    }
+}

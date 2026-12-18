@@ -1,0 +1,28 @@
+package com.churnofages.rules;
+
+/** A command that the rules refuse. The camp is left unchanged. */
+public final class RuleViolation extends RuntimeException {
+
+    public enum Reason {
+        UNKNOWN_BUILDING,
+        OUT_OF_BOUNDS,
+        OVERLAPS,
+        LIMIT_REACHED,
+        BUILDER_BUSY,
+        ALREADY_UPGRADING,
+        MAX_LEVEL,
+        CAPPED_BY_SABHA,
+        NOT_ENOUGH_RESOURCES
+    }
+
+    private final Reason reason;
+
+    public RuleViolation(Reason reason, String message) {
+        super(message);
+        this.reason = reason;
+    }
+
+    public Reason reason() {
+        return reason;
+    }
+}

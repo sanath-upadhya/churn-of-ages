@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: churn-of-ages
+  mongodb:
+    # docker compose up -d starts a MongoDB on this port. Override with MONGODB_URI.
+    uri: ${MONGODB_URI:mongodb://localhost:27017/churnofages}
+  data:
+    mongodb:
+      # Creates the unique index on camps.ownerId at startup.
+      auto-index-creation: true
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

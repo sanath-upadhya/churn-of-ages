@@ -1,0 +1,170 @@
+package com.churnofages.server;
+
+import com.churnofages.server.camp.CampRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Runs the API against a real MongoDB in Docker. Skipped when Docker isn't available. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+@Import(GameApiTest.Config.class)
+class GameApiTest {
+
+    private static final String PLAYER = "test-player-0001";
+    private static final Instant T0 = Instant.parse("2026-12-18T00:00:00Z");
+
+    @TestConfiguration
+    static class Config {
+        @Bean
+        @ServiceConnection
+        MongoDBContainer mongoContainer() {
+            return new MongoDBContainer("mongo:8");
+        }
+
+        @Bean
+        @Primary
+        MutableClock testClock() {
+            return new MutableClock(T0);
+        }
+    }
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private MutableClock clock;
+
+    @Autowired
+    private CampRepository repository;
+
+    @BeforeEach
+    void reset() {
+        repository.deleteAll();
+        clock.set(T0);
+    }
+
+    @Test
+    void firstVisitCreatesADevaCampWithASabha() throws Exception {
+        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.camp.faction").value("DEVA"))
+                .andExpect(jsonPath("$.camp.buildings[0].type").value("SABHA"))
+                .andExpect(jsonPath("$.camp.buildings[0].level").value(1))
+                .andExpect(jsonPath("$.camp.resources.GRAIN.amount").value(500.0))
+                .andExpect(jsonPath("$.camp.storageCap").value(1500));
+    }
+
+    @Test
+    void theServerEnforcesTheBuildTimer() throws Exception {
+        place("FIELDS", 2, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.camp.buildings[1].level").value(0))
+                .andExpect(jsonPath("$.camp.buildings[1].upgradeFinishesAt").value("2026-12-18T00:00:30Z"))
+                .andExpect(jsonPath("$.events[0].type").value("BUILDING_PLACED"));
+
+        // The builder is busy until the fields finish.
+        clock.advance(Duration.ofSeconds(10));
+        place("TIMBER_YARD", 5, 2)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BUILDER_BUSY"));
+
+        clock.advance(Duration.ofSeconds(20));
+        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.camp.buildings[1].level").value(1))
+                .andExpect(jsonPath("$.camp.resources.GRAIN.ratePerHour").value(240.0))
+                .andExpect(jsonPath("$.events[0].type").value("UPGRADE_FINISHED"));
+
+        place("TIMBER_YARD", 5, 2).andExpect(status().isOk());
+    }
+
+    @Test
+    void refusedCommandsLeaveTheCampUnchanged() throws Exception {
+        place("FIELDS", 11, 7)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OVERLAPS"));
+
+        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+                .andExpect(jsonPath("$.camp.buildings.length()").value(1))
+                .andExpect(jsonPath("$.camp.resources.TIMBER.amount").value(500.0));
+    }
+
+    @Test
+    void requestsWithoutAPlayerIdAreRejected() throws Exception {
+        mvc.perform(get("/api/state")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theCatalogListsAllSixBuildings() throws Exception {
+        mvc.perform(get("/api/catalog"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.buildings.length()").value(6))
+                .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
+                .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions place(String type, int x, int y) throws Exception {
+        String body = """
+                {"type":"PLACE_BUILDING","payload":{"buildingType":"%s","x":%d,"y":%d}}
+                """.formatted(type, x, y);
+        return mvc.perform(post("/api/commands")
+                .header("X-Player-Id", PLAYER)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    /** A clock the tests move by hand, so timers can be checked without waiting. */
+    static class MutableClock extends Clock {
+        private Instant now;
+
+        MutableClock(Instant start) {
+            this.now = start;
+        }
+
+        void set(Instant instant) {
+            now = instant;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneOffset getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(java.time.ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+}

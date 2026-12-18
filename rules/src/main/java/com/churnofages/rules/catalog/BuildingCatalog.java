@@ -1,0 +1,96 @@
+package com.churnofages.rules.catalog;
+
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Cost;
+
+import java.time.Duration;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Building data for the first playable version. The numbers are starting values to tune
+ * in playtests.
+ */
+public final class BuildingCatalog {
+
+    private final Map<BuildingType, BuildingSpec> specs;
+
+    public BuildingCatalog(List<BuildingSpec> specs) {
+        Map<BuildingType, BuildingSpec> byType = new EnumMap<>(BuildingType.class);
+        for (BuildingSpec spec : specs) {
+            byType.put(spec.type(), spec);
+        }
+        for (BuildingType type : BuildingType.values()) {
+            if (!byType.containsKey(type)) {
+                throw new IllegalArgumentException("Catalog is missing " + type);
+            }
+        }
+        this.specs = Map.copyOf(byType);
+    }
+
+    public BuildingSpec spec(BuildingType type) {
+        return specs.get(type);
+    }
+
+    public List<BuildingSpec> all() {
+        return java.util.Arrays.stream(BuildingType.values()).map(specs::get).toList();
+    }
+
+    public static BuildingCatalog standard() {
+        return new BuildingCatalog(List.of(
+                new BuildingSpec(BuildingType.SABHA, "Sabha",
+                        "The main hall. Sets the camp level, caps every other building's level and sets how much you can store.",
+                        4, 4,
+                        List.of(
+                                level(1, 0, 0, Duration.ZERO, 0, 0, 1_500),
+                                level(2, 600, 800, Duration.ofMinutes(8), 0, 0, 4_000),
+                                level(3, 2_000, 2_500, Duration.ofMinutes(30), 0, 0, 10_000)),
+                        List.of(1, 1, 1)),
+                new BuildingSpec(BuildingType.FIELDS, "Fields",
+                        "Grow grain, which feeds your units and rope workers.",
+                        2, 2,
+                        List.of(
+                                level(1, 0, 80, Duration.ofSeconds(30), 240, 0, 0),
+                                level(2, 60, 250, Duration.ofMinutes(3), 480, 0, 0),
+                                level(3, 200, 700, Duration.ofMinutes(12), 900, 0, 0)),
+                        List.of(2, 3, 4)),
+                new BuildingSpec(BuildingType.TIMBER_YARD, "Timber yard",
+                        "Cuts timber for buildings and the rope post.",
+                        2, 2,
+                        List.of(
+                                level(1, 100, 0, Duration.ofSeconds(30), 0, 240, 0),
+                                level(2, 300, 60, Duration.ofMinutes(3), 0, 480, 0),
+                                level(3, 800, 200, Duration.ofMinutes(12), 0, 900, 0)),
+                        List.of(2, 3, 4)),
+                new BuildingSpec(BuildingType.BARRACKS, "Barracks",
+                        "Trains guardians and sky archers. Training arrives in a later update.",
+                        3, 3,
+                        List.of(
+                                level(1, 200, 300, Duration.ofMinutes(2), 0, 0, 0),
+                                level(2, 500, 700, Duration.ofMinutes(8), 0, 0, 0),
+                                level(3, 1_200, 1_600, Duration.ofMinutes(25), 0, 0, 0)),
+                        List.of(1, 1, 2)),
+                new BuildingSpec(BuildingType.WALL, "Wall",
+                        "A wall segment. Walls slow raiders on their way to your buildings.",
+                        1, 1,
+                        List.of(
+                                level(1, 0, 25, Duration.ofSeconds(10), 0, 0, 0),
+                                level(2, 0, 80, Duration.ofMinutes(1), 0, 0, 0),
+                                level(3, 30, 250, Duration.ofMinutes(4), 0, 0, 0)),
+                        List.of(12, 24, 36)),
+                new BuildingSpec(BuildingType.ROPE_POST, "Rope post",
+                        "Workers stationed here pull Vasuki's rope and move the churn meter. Pulling arrives in a later update.",
+                        3, 2,
+                        List.of(
+                                level(1, 150, 250, Duration.ofMinutes(2), 0, 0, 0),
+                                level(2, 400, 700, Duration.ofMinutes(8), 0, 0, 0),
+                                level(3, 1_000, 1_800, Duration.ofMinutes(25), 0, 0, 0)),
+                        List.of(1, 1, 1))));
+    }
+
+    private static LevelSpec level(int level, long grain, long timber, Duration time,
+                                   long grainPerHour, long timberPerHour, long storageCap) {
+        return new LevelSpec(level, new Cost(grain, timber), time, grainPerHour, timberPerHour, storageCap);
+    }
+}
