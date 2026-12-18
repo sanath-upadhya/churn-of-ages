@@ -10,6 +10,7 @@ import { BarracksPanel } from './components/BarracksPanel';
 import { useChurn } from './churn/useChurn';
 import { ChurnMeter } from './churn/ChurnMeter';
 import { RopePostPanel } from './churn/RopePostPanel';
+import { RivalPanel } from './rival/RivalPanel';
 
 const RESYNC_MS = 60_000;
 
@@ -194,6 +195,7 @@ export function App() {
               onRecall={() => void rope.recallWorkers()}
             />
           )}
+          <RivalPanel nowMs={nowMs} />
           <EventLog events={events} specs={specs} units={catalog.training.units} />
         </aside>
       </main>

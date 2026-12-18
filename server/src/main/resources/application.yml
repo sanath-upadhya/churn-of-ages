@@ -62,3 +62,8 @@ web-basics:
   request-log:
     logger-name: churnofages.requests
     skip-paths: [/actuator/health]
+
+game:
+  rival:
+    # The computer-run asura rival's difficulty for new campaigns: EASY, NORMAL or HARD.
+    difficulty: ${RIVAL_DIFFICULTY:NORMAL}

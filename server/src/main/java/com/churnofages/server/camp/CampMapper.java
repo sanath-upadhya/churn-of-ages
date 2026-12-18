@@ -18,12 +18,12 @@ import java.util.List;
 import java.util.Map;
 
 /** Converts between the rules' camp and the stored document. */
-final class CampMapper {
+public final class CampMapper {
 
     private CampMapper() {
     }
 
-    static Camp toCamp(CampDocument doc) {
+    public static Camp toCamp(CampDocument doc) {
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource resource : Resource.values()) {
             ResourceDoc stored = doc.getResources().get(resource.name());
@@ -46,7 +46,7 @@ final class CampMapper {
     }
 
     /** Copies the camp's state onto the document, keeping its id, owner and version. */
-    static void copyInto(Camp camp, CampDocument doc) {
+    public static void copyInto(Camp camp, CampDocument doc) {
         doc.setFaction(camp.faction());
         doc.setMapWidth(camp.mapWidth());
         doc.setMapHeight(camp.mapHeight());

@@ -1,7 +1,14 @@
 package com.churnofages.server.churn;
 
 import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.rival.Difficulty;
+import com.churnofages.rules.rival.RivalMove;
+import com.churnofages.server.camp.CampDocument.ArmyDoc;
+import com.churnofages.server.camp.CampDocument.BuildingDoc;
+import com.churnofages.server.camp.CampDocument.ResourceDoc;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -12,9 +19,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A single player campaign as stored in the {@code campaigns} collection. For now it holds
- * the shared churn meter; the rival camp's id, the chapter and treasure holders come with
- * the rival and Kamadhenu work.
+ * A single player campaign as stored in the {@code campaigns} collection: the shared churn
+ * meter and the computer-run asura rival, with its camp. Both live in one document so a rival
+ * turn changes its camp and the meter together, under one version check. The chapter and
+ * treasure holders come with the Kamadhenu work.
  */
 @Document("campaigns")
 public class CampaignDocument {
@@ -27,6 +35,8 @@ public class CampaignDocument {
     private String playerId;
 
     private ChurnDoc churn;
+    /** The asura rival. Missing on campaigns saved before the rival existed; one is made on next load. */
+    private RivalDoc rival;
     private Instant createdAt;
 
     @Version
@@ -46,12 +56,30 @@ public class CampaignDocument {
     public record RisenDoc(Treasure treasure, Instant roseAt, double devaPull, double asuraPull, Faction firstRaid) {
     }
 
+    /**
+     * The rival's brain (difficulty, seed, next turn, recent moves) and its camp. The camp's
+     * fields match the {@code camps} collection's, so raids can read it the same way later.
+     */
+    public record RivalDoc(Difficulty difficulty, long seed, Instant nextTurnAt, long turnsTaken,
+                           List<MoveDoc> recentMoves, RivalCampDoc camp) {
+    }
+
+    public record RivalCampDoc(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
+                               List<BuildingDoc> buildings, Map<String, ResourceDoc> resources, ArmyDoc army) {
+    }
+
+    public record MoveDoc(Instant at, RivalMove.Kind kind, BuildingType building, Integer level, UnitType unit,
+                          Integer count, Integer workers) {
+    }
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getPlayerId() { return playerId; }
     public void setPlayerId(String playerId) { this.playerId = playerId; }
     public ChurnDoc getChurn() { return churn; }
     public void setChurn(ChurnDoc churn) { this.churn = churn; }
+    public RivalDoc getRival() { return rival; }
+    public void setRival(RivalDoc rival) { this.rival = rival; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Long getVersion() { return version; }

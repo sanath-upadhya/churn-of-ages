@@ -1,0 +1,15 @@
+/* The asura rival panel. Kept apart from the camp map's styles. */
+.rival-panel { border-color: var(--ink); }
+.rival-difficulty { font-size: 13px; font-weight: 700; color: #5a4c3e; }
+.rival-subhead { font-size: 15px; margin: 12px 0 4px; color: var(--indigo); }
+.rival-army, .rival-moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rival-army li { display: flex; gap: 8px; align-items: baseline; }
+.rival-army li span:first-child { flex: 1; }
+.rival-army .hint, .rival-moves .hint { margin: 0; }
+.rival-moves li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.rival-tug {
+  height: 12px; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden;
+  background: var(--leaf);
+}
+.rival-tug-asura { height: 100%; background: var(--red); }
+.rival-tug-legend { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-top: 2px; }
