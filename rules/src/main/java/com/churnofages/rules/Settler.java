@@ -2,6 +2,7 @@ package com.churnofages.rules;
 
 import com.churnofages.rules.catalog.BuildingCatalog;
 import com.churnofages.rules.catalog.BuildingSpec;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.event.GameEvent;
 import com.churnofages.rules.event.UpgradeFinished;
 import com.churnofages.rules.model.Building;
@@ -75,6 +76,11 @@ final class Settler {
                 BuildingSpec spec = catalog.spec(building.type());
                 rate += spec.level(building.level()).productionPerHour(resource);
             }
+        }
+        if (resource == Resource.GRAIN) {
+            // Treasures such as Kamadhenu raise grain production while the camp holds them.
+            int bonus = camp.treasures().stream().mapToInt(Treasure::grainBonusPercent).sum();
+            return rate * (100 + bonus) / 100.0;
         }
         return rate;
     }

@@ -92,6 +92,8 @@ public record RaidSettings(
         hitpoints.put(BuildingType.BARRACKS, 600);
         hitpoints.put(BuildingType.WALL, 300);
         hitpoints.put(BuildingType.ROPE_POST, 500);
+        // Placeholder: the ward on the shore altar.
+        hitpoints.put(BuildingType.ALTAR, 1_200);
         return new RaidSettings(
                 100,
                 1_800,

@@ -1,0 +1,132 @@
+package com.churnofages.rules.chapter;
+
+import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.catalog.UnitSpec;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Camp;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.RaidInput;
+import com.churnofages.rules.raid.RaidResult;
+import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.raid.RaidSetup;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * How the computer-run rival raids the player's camp. It picks the spot on the edge nearest the
+ * player's Sabha, lands its troops there a few at a time, and lets the battle run to its end.
+ * The whole raid is worked out at once on the server; the player watches it afterwards as a replay.
+ */
+public final class RivalRaidPlanner {
+
+    /** Ticks between the rival's drops: half a second at the standard tick. */
+    static final int TICKS_BETWEEN_DROPS = 5;
+
+    private final RaidRules raidRules;
+    private final UnitCatalog units;
+
+    public RivalRaidPlanner(RaidRules raidRules, UnitCatalog units) {
+        this.raidRules = raidRules;
+        this.units = units;
+    }
+
+    /** A rough measure of an army's fighting strength: hitpoints times damage, summed. */
+    public double strength(Map<UnitType, Integer> army) {
+        double total = 0;
+        for (Map.Entry<UnitType, Integer> e : army.entrySet()) {
+            UnitSpec spec = units.spec(e.getKey());
+            total += e.getValue() * (double) spec.hitpoints() * spec.damagePerSecond();
+        }
+        return total;
+    }
+
+    /** The share of each of the camp's trained troop types it would bring, rounded up. */
+    public Map<UnitType, Integer> share(Camp camp, double share) {
+        Map<UnitType, Integer> party = new EnumMap<>(UnitType.class);
+        camp.army().units().forEach((type, n) -> {
+            if (n > 0 && type.faction() == camp.faction()) {
+                party.put(type, Math.min(n, (int) Math.ceil(n * share)));
+            }
+        });
+        return party;
+    }
+
+    /**
+     * Whether the rival raids now. The first raid for a treasure goes ahead whenever it has troops;
+     * after that only when its raiding party beats the player's army by the margin.
+     */
+    public boolean raids(Map<UnitType, Integer> party, Camp target, double margin, boolean first) {
+        double attack = strength(party);
+        if (attack <= 0) {
+            return false;
+        }
+        return first || attack >= margin * strength(target.army().units());
+    }
+
+    /** Plays the rival's raid on {@code target} from start to end. */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party) {
+        RaidSetup setup = new RaidSetup(seed, target, party);
+        Battle battle = raidRules.start(setup);
+        double[] spot = dropSpot(battle);
+        List<RaidInput> inputs = new ArrayList<>();
+        long tick = 0;
+        for (UnitType type : UnitType.values()) {
+            while (!battle.ended() && battle.remaining().getOrDefault(type, 0) > 0) {
+                battle.runTo(tick);
+                if (battle.ended()) {
+                    break;
+                }
+                int count = Math.min(battle.settings().maxDropPerInput(), battle.remaining().get(type));
+                RaidInput drop = new RaidInput.DropTroops(tick, type, count, spot[0], spot[1]);
+                battle.apply(drop);
+                inputs.add(drop);
+                tick += TICKS_BETWEEN_DROPS;
+            }
+        }
+        battle.runTo(battle.settings().durationTicks());
+        return new Planned(setup, List.copyOf(inputs), battle.result());
+    }
+
+    /** The landing spot on the drop band nearest the target's Sabha (or the map's middle). */
+    static double[] dropSpot(Battle battle) {
+        double cx = battle.mapWidth() / 2.0;
+        double cy = battle.mapHeight() / 2.0;
+        Battle.StructureView sabha = battle.structures().stream()
+                .filter(st -> st.type() == BuildingType.SABHA).findFirst().orElse(null);
+        if (sabha != null) {
+            cx = sabha.x() + sabha.width() / 2.0;
+            cy = sabha.y() + sabha.height() / 2.0;
+        }
+        double[] best = null;
+        double bestDistance = Double.MAX_VALUE;
+        double w = battle.mapWidth();
+        double h = battle.mapHeight();
+        for (double inset = 0.5; inset < battle.settings().dropZoneDepth(); inset += 0.5) {
+            for (double t = 0.5; t <= Math.max(w, h) - 0.5; t += 0.5) {
+                double[][] candidates = {{t, inset}, {t, h - inset}, {inset, t}, {w - inset, t}};
+                for (double[] c : candidates) {
+                    if (!battle.inDropZone(c[0], c[1])) {
+                        continue;
+                    }
+                    double d = Math.hypot(c[0] - cx, c[1] - cy);
+                    if (d < bestDistance) {
+                        bestDistance = d;
+                        best = c;
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            throw new IllegalStateException("No free spot on the drop band");
+        }
+        return best;
+    }
+
+    /** A rival raid worked out in full: what it brought, what it did, and how it ended. */
+    public record Planned(RaidSetup setup, List<RaidInput> inputs, RaidResult result) {
+    }
+}

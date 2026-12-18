@@ -1,0 +1,324 @@
+package com.churnofages.rules.chapter;
+
+import com.churnofages.rules.Rules;
+import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.chapter.KamadhenuRules.Advance;
+import com.churnofages.rules.chapter.KamadhenuState.Holder;
+import com.churnofages.rules.churn.Churn;
+import com.churnofages.rules.churn.ChurnCatalog;
+import com.churnofages.rules.churn.ChurnRules;
+import com.churnofages.rules.churn.RisenTreasure;
+import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.Building;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Camp;
+import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.Battle.EndReason;
+import com.churnofages.rules.raid.RaidInput.DropChampion;
+import com.churnofages.rules.raid.RaidInput.DropTroops;
+import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.raid.RaidSettings;
+import com.churnofages.rules.raid.RaidSetup;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class KamadhenuRulesTest {
+
+    private static final Instant T0 = Instant.parse("2026-12-18T00:00:00Z");
+    private static final Instant ROSE = T0.plus(Duration.ofHours(3));
+    private static final long SEED = 42;
+
+    private final Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
+    private final RaidRules raidRules = new RaidRules(rules, RaidSettings.standard());
+    private final ChapterSettings settings = ChapterSettings.standard();
+    private final KamadhenuRules chapter = new KamadhenuRules(rules, raidRules, settings);
+    private final ChurnRules churnRules = new ChurnRules(ChurnCatalog.standard());
+
+    private Churn churnBefore() {
+        return churnRules.newChurn(T0);
+    }
+
+    private Churn churnRisen(Faction firstRaid) {
+        Churn c = churnRules.newChurn(T0);
+        return new Churn(c.progress(), c.limit(), c.asOf(), c.sides(),
+                List.of(new RisenTreasure(Treasure.KAMADHENU, ROSE, 900, 600, firstRaid)));
+    }
+
+    private Camp player(int guardians) {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        return rules.settle(camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, guardians))), T0).camp();
+    }
+
+    private Camp rival(int warriors) {
+        Camp camp = rules.newCamp(Faction.ASURA, T0);
+        return camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.DANAVA_WARRIOR, warriors)));
+    }
+
+    private Advance advance(KamadhenuState state, Churn churn, Camp rival, Camp player, Instant now) {
+        return chapter.advance(state, churn, rival, SEED, player, now, false);
+    }
+
+    private KamadhenuState risenForPlayer() {
+        return advance(KamadhenuState.NOT_RISEN, churnRisen(Faction.DEVA), rival(0), player(0), ROSE).state();
+    }
+
+    // ---------------------------------------------------------------- rising
+
+    @Test
+    void nothingHappensUntilTheMeterReachesKamadhenu() {
+        Advance a = advance(KamadhenuState.NOT_RISEN, churnBefore(), rival(4), player(0), ROSE);
+
+        assertEquals(KamadhenuState.NOT_RISEN, a.state());
+        assertFalse(a.changed());
+        assertTrue(a.raids().isEmpty());
+    }
+
+    @Test
+    void whenThePlayerPulledMoreTheAltarIsTheirsToRaidForFifteenMinutes() {
+        KamadhenuState s = risenForPlayer();
+
+        assertEquals(ROSE, s.roseAt());
+        assertEquals(Holder.ALTAR, s.holder());
+        assertTrue(s.playerWindow());
+        assertEquals(ROSE.plus(Duration.ofMinutes(15)), s.windowEndsAt());
+        assertTrue(s.altarOpen(ROSE.plus(Duration.ofMinutes(14))));
+        assertFalse(s.altarOpen(ROSE.plus(Duration.ofMinutes(15))));
+    }
+
+    @Test
+    void aTieInPullGivesThePlayerTheWindow() {
+        KamadhenuState s = advance(KamadhenuState.NOT_RISEN, churnRisen(null), rival(0), player(0), ROSE).state();
+
+        assertEquals(Holder.ALTAR, s.holder());
+        assertTrue(s.playerWindow());
+    }
+
+    @Test
+    void whenTheRivalPulledMoreItTakesKamadhenuHomeAtOnce() {
+        Advance a = advance(KamadhenuState.NOT_RISEN, churnRisen(Faction.ASURA), rival(4), player(0),
+                ROSE.plusSeconds(1));
+
+        assertEquals(Holder.RIVAL, a.state().holder());
+        assertEquals(ROSE, a.state().heldSince());
+        assertFalse(a.state().altarOpen(ROSE));
+        assertTrue(a.rivalCamp().holds(Treasure.KAMADHENU));
+    }
+
+    // ---------------------------------------------------------------- the altar window
+
+    @Test
+    void ifThePlayersWindowClosesUnclaimedTheRivalTakesIt() {
+        KamadhenuState s = risenForPlayer();
+        Instant closed = s.windowEndsAt();
+
+        Advance before = advance(s, churnRisen(Faction.DEVA), rival(4), player(0), closed.minusSeconds(1));
+        assertEquals(Holder.ALTAR, before.state().holder());
+        assertFalse(before.changed());
+
+        Advance after = advance(s, churnRisen(Faction.DEVA), rival(4), player(0), closed.plusSeconds(30));
+        assertEquals(Holder.RIVAL, after.state().holder());
+        assertEquals(closed, after.state().heldSince());
+        assertTrue(after.rivalCamp().holds(Treasure.KAMADHENU));
+    }
+
+    @Test
+    void anAltarRaidUnderWayKeepsTheWindowOpenUntilItEnds() {
+        KamadhenuState s = risenForPlayer();
+
+        Advance a = chapter.advance(s, churnRisen(Faction.DEVA), rival(4), SEED, player(0),
+                s.windowEndsAt().plusSeconds(60), true);
+
+        assertEquals(Holder.ALTAR, a.state().holder());
+    }
+
+    // ---------------------------------------------------------------- claiming
+
+    @Test
+    void winningTheAltarRaidClaimsItAndStartsTheHoldTimer() {
+        KamadhenuState s = risenForPlayer();
+        Instant at = ROSE.plus(Duration.ofMinutes(6));
+
+        KamadhenuState held = chapter.claim(s, true, at);
+
+        assertEquals(Holder.PLAYER, held.holder());
+        assertEquals(at, held.heldSince());
+        assertEquals(at.plus(Duration.ofMinutes(30)), held.holdEndsAt());
+        assertEquals(at.plus(Duration.ofMinutes(5)), held.nextRivalRaidAt());
+        // A raid on the rival's camp doesn't claim a treasure still at the altar.
+        assertSame(s, chapter.claim(s, false, at));
+    }
+
+    @Test
+    void winningARaidOnTheRivalsCampStealsItBack() {
+        KamadhenuState rivalHas = advance(KamadhenuState.NOT_RISEN, churnRisen(Faction.ASURA), rival(0), player(0),
+                ROSE).state();
+        Instant at = ROSE.plus(Duration.ofMinutes(20));
+
+        KamadhenuState held = chapter.claim(rivalHas, false, at);
+
+        assertEquals(Holder.PLAYER, held.holder());
+        assertEquals(at.plus(Duration.ofMinutes(30)), held.holdEndsAt());
+        assertSame(rivalHas, chapter.claim(rivalHas, true, at));
+    }
+
+    // ---------------------------------------------------------------- holding
+
+    @Test
+    void holdingItToTheEndOfTheTimerWinsTheChapter() {
+        Instant claimed = ROSE.plus(Duration.ofMinutes(5));
+        KamadhenuState held = chapter.claim(risenForPlayer(), true, claimed);
+
+        // The rival has no troops, so it never raids.
+        Advance a = advance(held, churnRisen(Faction.DEVA), rival(0), player(0), claimed.plus(Duration.ofHours(2)));
+
+        assertTrue(a.state().won());
+        assertEquals(claimed.plus(Duration.ofMinutes(30)), a.state().wonAt());
+        assertTrue(a.state().playerHolds());
+        assertTrue(a.raids().isEmpty());
+        assertFalse(a.rivalCamp().holds(Treasure.KAMADHENU));
+
+        // Once won, nothing more happens, even with an army at the rival's camp.
+        Advance later = advance(a.state(), churnRisen(Faction.DEVA), rival(20), player(0),
+                claimed.plus(Duration.ofHours(5)));
+        assertFalse(later.changed());
+        assertTrue(later.raids().isEmpty());
+    }
+
+    @Test
+    void theRivalRaidsSoonAfterTheClaimAndTakesItFromAnUndefendedCamp() {
+        Instant claimed = ROSE.plus(Duration.ofMinutes(5));
+        KamadhenuState held = chapter.claim(risenForPlayer(), true, claimed);
+        Instant now = claimed.plus(Duration.ofMinutes(6));
+
+        Advance a = advance(held, churnRisen(Faction.DEVA), rival(10), player(0), now);
+
+        assertEquals(1, a.raids().size());
+        KamadhenuRules.RivalRaid raid = a.raids().getFirst();
+        assertEquals(claimed.plus(Duration.ofMinutes(5)), raid.at());
+        assertTrue(raid.tookTreasure());
+        // It brought 70% of its warriors, rounded up.
+        assertEquals(7, raid.planned().setup().brought(UnitType.DANAVA_WARRIOR));
+        assertEquals(Holder.RIVAL, a.state().holder());
+        assertTrue(a.rivalCamp().holds(Treasure.KAMADHENU));
+        assertEquals(1, a.state().rivalRaidsLaunched());
+    }
+
+    @Test
+    void aStrongDefenceHoldsAndTheRivalOnlyComesBackWhenItIsStrongEnough() {
+        Instant claimed = ROSE.plus(Duration.ofMinutes(5));
+        KamadhenuState held = chapter.claim(risenForPlayer(), true, claimed);
+
+        Advance a = advance(held, churnRisen(Faction.DEVA), rival(3), player(15), claimed.plus(Duration.ofHours(1)));
+
+        // The first raid goes ahead and fails; after that the rival is too weak to try again.
+        assertEquals(1, a.raids().size());
+        assertFalse(a.raids().getFirst().tookTreasure());
+        assertTrue(a.state().won());
+        assertTrue(a.rivalCamp().army().count(UnitType.DANAVA_WARRIOR) < 3);
+    }
+
+    @Test
+    void theRivalsRaidsReplayTheSameFromTheirSeed() {
+        Instant claimed = ROSE.plus(Duration.ofMinutes(5));
+        KamadhenuState held = chapter.claim(risenForPlayer(), true, claimed);
+        Advance a = advance(held, churnRisen(Faction.DEVA), rival(10), player(2), claimed.plus(Duration.ofMinutes(6)));
+        RivalRaidPlanner.Planned planned = a.raids().getFirst().planned();
+
+        Battle replayed = raidRules.replay(planned.setup(), planned.inputs(), RaidSettings.standard().durationTicks());
+
+        assertEquals(planned.result(), replayed.result());
+    }
+
+    // ---------------------------------------------------------------- the altar raid
+
+    @Test
+    void theAltarMapIsTheAltarAloneGuardedByHalfTheRivalsArmy() {
+        Camp altar = chapter.altarCamp(rival(5), T0);
+
+        assertEquals(1, altar.buildings().size());
+        Building b = altar.buildings().getFirst();
+        assertEquals(BuildingType.ALTAR, b.type());
+        assertEquals(Faction.ASURA, altar.faction());
+        assertEquals(3, altar.army().count(UnitType.DANAVA_WARRIOR));
+        assertEquals(0, altar.stock(Resource.GRAIN).amount());
+    }
+
+    @Test
+    void breakingTheAltarsWardWinsTheRaidWithNoLoot() {
+        Camp altar = chapter.altarCamp(rival(0), T0);
+        Battle battle = raidRules.start(new RaidSetup(7, altar, Map.of(UnitType.GUARDIAN, 6)));
+        double y = altar.mapHeight() / 2.0;
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, 0.5, y));
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, 0.5, y + 1));
+        battle.apply(new DropChampion(0, 0.5, y - 1));
+
+        battle.runTo(RaidSettings.standard().durationTicks());
+
+        assertTrue(battle.ended());
+        assertEquals(EndReason.ALL_DESTROYED, battle.result().reason());
+        assertTrue(battle.result().victory());
+        assertEquals(0, battle.result().lootGrain());
+    }
+
+    @Test
+    void guardsStandRoundTheAltar() {
+        Camp altar = chapter.altarCamp(rival(4), T0);
+        Battle battle = raidRules.start(new RaidSetup(7, altar, Map.of(UnitType.GUARDIAN, 1)));
+
+        assertEquals(2, battle.fighters().size());
+        Building b = altar.buildings().getFirst();
+        for (Battle.FighterView f : battle.fighters()) {
+            assertTrue(Math.hypot(f.x() - (b.x() + 1), f.y() - (b.y() + 1)) < 4);
+        }
+    }
+
+    @Test
+    void anAsuraRaidWithNoChampionEndsWhenItsLastTroopFalls() {
+        Camp defender = player(12);
+        Battle battle = raidRules.start(new RaidSetup(7, defender, Map.of(UnitType.DANAVA_WARRIOR, 2)));
+        assertFalse(battle.hasChampion());
+        battle.apply(new DropTroops(0, UnitType.DANAVA_WARRIOR, 2, 0.5, 8));
+
+        battle.runTo(RaidSettings.standard().durationTicks());
+
+        assertEquals(EndReason.RAIDERS_GONE, battle.result().reason());
+        assertFalse(battle.result().championFell());
+    }
+
+    // ---------------------------------------------------------------- the grain bonus
+
+    @Test
+    void holdingKamadhenuRaisesGrainByAQuarterFromThatMomentOn() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        List<Building> buildings = new ArrayList<>(camp.buildings());
+        buildings.add(new Building("b9", BuildingType.FIELDS, 1, 1, 1, null));
+        camp = rules.settle(camp.withBuildings(buildings), T0).camp();
+        camp = rules.withTreasures(camp, Set.of(), T0);
+        assertEquals(240, camp.stock(Resource.GRAIN).ratePerHour());
+        double before = camp.stock(Resource.GRAIN).amount();
+
+        Instant hourLater = T0.plus(Duration.ofHours(1));
+        Camp holding = chapter.withKamadhenu(rules.settle(camp, hourLater).camp(), true, hourLater);
+
+        assertEquals(300, holding.stock(Resource.GRAIN).ratePerHour());
+        assertEquals(before + 240, holding.stock(Resource.GRAIN).amount(), 0.001);
+        Camp lost = chapter.withKamadhenu(holding, false, hourLater);
+        assertEquals(240, lost.stock(Resource.GRAIN).ratePerHour());
+    }
+}

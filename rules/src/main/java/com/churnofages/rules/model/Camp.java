@@ -1,9 +1,13 @@
 package com.churnofages.rules.model;
 
+import com.churnofages.rules.churn.Treasure;
+
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One side's base camp. Immutable: every rule returns a new camp.
@@ -11,6 +15,7 @@ import java.util.Optional;
  * @param builders           how many buildings can be under construction at once
  * @param nextBuildingNumber used to give new buildings stable ids (b1, b2, ...)
  * @param army               trained units and the barracks training queue
+ * @param treasures          treasures from the churn this camp holds now, such as Kamadhenu
  */
 public record Camp(
         Faction faction,
@@ -20,18 +25,26 @@ public record Camp(
         long nextBuildingNumber,
         List<Building> buildings,
         Map<Resource, ResourceStock> resources,
-        Army army) {
+        Army army,
+        Set<Treasure> treasures) {
 
     public Camp {
         buildings = List.copyOf(buildings);
         resources = Map.copyOf(new EnumMap<>(resources));
         army = army == null ? Army.EMPTY : army;
+        treasures = treasures == null || treasures.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(treasures));
+    }
+
+    /** A camp that holds no treasures. */
+    public Camp(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
+                List<Building> buildings, Map<Resource, ResourceStock> resources, Army army) {
+        this(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, army, Set.of());
     }
 
     /** A camp with no units and nothing in training. */
     public Camp(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
                 List<Building> buildings, Map<Resource, ResourceStock> resources) {
-        this(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, Army.EMPTY);
+        this(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, Army.EMPTY, Set.of());
     }
 
     public Optional<Building> building(String id) {
@@ -58,18 +71,28 @@ public record Camp(
     }
 
     public Camp withBuildings(List<Building> newBuildings) {
-        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, newBuildings, resources, army);
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, newBuildings, resources, army, treasures);
     }
 
     public Camp withResources(Map<Resource, ResourceStock> newResources) {
-        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, newResources, army);
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, newResources, army, treasures);
     }
 
     public Camp withArmy(Army newArmy) {
-        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, newArmy);
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, newArmy, treasures);
+    }
+
+    public boolean holds(Treasure treasure) {
+        return treasures.contains(treasure);
+    }
+
+    /** Only changes what the camp holds; {@code Rules.withTreasures} also sets the new production rates. */
+    public Camp withTreasures(Set<Treasure> newTreasures) {
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, army,
+                newTreasures);
     }
 
     public Camp withNextBuildingNumber(long next) {
-        return new Camp(faction, mapWidth, mapHeight, builders, next, buildings, resources, army);
+        return new Camp(faction, mapWidth, mapHeight, builders, next, buildings, resources, army, treasures);
     }
 }
