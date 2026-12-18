@@ -25,8 +25,7 @@ You need JDK 21, Maven 3.9+, Node 20+ and Docker.
 # 1. MongoDB (the game), PostgreSQL (accounts) and Mailpit (catches the sign-up code emails)
 docker compose up -d
 
-# 2. The server, on http://localhost:8080. It needs a key to sign sign-in tokens.
-export JWT_SECRET="$(openssl rand -base64 32)"
+# 2. The server, on http://localhost:8080
 mvn -pl server -am spring-boot:run
 
 # 3. The front end, on http://localhost:5173 (in another terminal)
@@ -35,8 +34,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and create an account. The 6-digit code email lands in Mailpit's
-inbox at http://localhost:8025. Your camp is created the first time you sign in.
+Open http://localhost:5173 and sign in as `tester` with the password `churn-local-test`, or
+create your own account: the 6-digit code email lands in Mailpit's inbox at
+http://localhost:8025. Your camp is created the first time you sign in.
+
+`spring-boot:run` starts the server with the `local` profile (`application-local.yml`). It
+gives the server a development-only token key, so you don't need to set `JWT_SECRET`, and creates
+the `tester` account. Both are public, which is fine on your machine and never on a real server:
+the packaged jar doesn't use this profile, and it refuses to start without `JWT_SECRET`. To run
+without the profile, pass `-Dspring-boot.run.profiles=` (empty).
 
 To use a different MongoDB, set `MONGODB_URI`, for example
 `MONGODB_URI=mongodb://localhost:27018/churnofages mvn -pl server -am spring-boot:run`.
@@ -62,7 +68,7 @@ Settings (environment variables):
 
 | Variable | Needed | What |
 |----------|--------|------|
-| `JWT_SECRET` | Always | Signs sign-in tokens, at least 32 bytes: `openssl rand -base64 32`. Never commit it. Changing it signs everyone out. |
+| `JWT_SECRET` | Outside `spring-boot:run` (it uses a dev-only key) | Signs sign-in tokens, at least 32 bytes: `openssl rand -base64 32`. Never commit it. Changing it signs everyone out. |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Production | PostgreSQL for accounts. Defaults match `docker-compose.yml`. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS=true`, `MAIL_FROM` | Production | SMTP relay for the code emails (for example Brevo). Defaults send to the local Mailpit. |
 | `TOKEN_TTL` | Optional | How long a sign-in lasts, default `12h`. |

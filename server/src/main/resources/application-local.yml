@@ -1,0 +1,20 @@
+# The "local" profile: settings that let `mvn -pl server -am spring-boot:run` start on a developer
+# machine with no setup beyond `docker compose up -d`. The server's pom turns this profile on for
+# spring-boot:run only; the packaged jar never uses it, so production still has to set JWT_SECRET.
+#
+# Database, Mongo and mail settings already default to the docker compose services in
+# application.yml, so only the token key needs a local value here.
+auth:
+  # DEVELOPMENT ONLY. This key is public (it is in the repo), so anyone could forge sign-in tokens
+  # for a server that uses it. An exported JWT_SECRET still wins over it.
+  jwt-secret: ${JWT_SECRET:local-dev-only-key-do-not-use-in-production-0123456789}
+
+churn:
+  local:
+    # A ready-made account for signing in on your own machine (LocalTestAccount creates it on
+    # start). Public on purpose: it exists only with this profile. To make your own account, sign
+    # up instead; the 6-digit code lands in Mailpit at http://localhost:8025.
+    test-account:
+      username: tester
+      email: tester@churnofages.local
+      password: churn-local-test
