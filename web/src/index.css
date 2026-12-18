@@ -1,0 +1,69 @@
+/*
+ * Styles, in cascade layers so they don't fight: Tailwind's theme and the sign-in screens'
+ * base, then the game's own styles (styles.css, unchanged), then Tailwind utilities, which the
+ * sign-in screens from @sanath-upadhya/auth are built with. Tailwind's preflight reset is left
+ * out so the base camp looks exactly as before.
+ */
+@layer theme, base, game, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@sanath-upadhya/ui/theme.css';
+@import '@sanath-upadhya/auth/theme.css';
+@import './styles.css' layer(game);
+
+/* The sign-in screens in the game's Pattachitra palette (see styles.css). */
+@theme {
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --color-bg: #f8efdc;
+  --color-surface: #f3e7cf;
+  --color-surface-2: #e8d2a2;
+  --color-border: #1a1410;
+  --color-text: #1a1410;
+  --color-text-2: #3a2e24;
+  --color-muted: #5a4c3e;
+  --color-accent: #b3261e;
+  --color-accent-hover: #c7352c;
+  --color-on-accent: #f3e7cf;
+  --color-danger: #b3261e;
+  --color-danger-text: #8f1d17;
+  --color-danger-strong: #b3261e;
+  --color-danger-strong-hover: #8f1d17;
+  --color-success: #5d8a3c;
+}
+
+@layer game {
+  .auth-page {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 40px 24px;
+  }
+  .auth-title { text-align: center; max-width: 420px; }
+  .auth-title h1 { font-size: 44px; color: var(--red); letter-spacing: 0.5px; }
+  .auth-title p { margin: 6px 0 0; color: var(--indigo); font-weight: 600; }
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 6px;
+    padding: 24px 24px 28px;
+    box-shadow: 0 0 0 6px var(--red), 0 0 0 9px var(--ink), 6px 6px 0 9px var(--ink);
+  }
+  .auth-card h2 { font-family: var(--display); font-weight: 400; color: var(--indigo); }
+
+  .signed-in-bar {
+    position: fixed;
+    top: 14px;
+    right: 24px;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--indigo);
+  }
+}

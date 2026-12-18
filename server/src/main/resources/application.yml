@@ -8,6 +8,29 @@ spring:
     mongodb:
       # Creates the unique index on camps.ownerId at startup.
       auto-index-creation: true
+  # Accounts and the emailed sign-up and reset codes (auth-starter). docker compose up -d starts
+  # this PostgreSQL too. The game's own data stays in MongoDB.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/churnofages}
+    username: ${DB_USERNAME:churnofages}
+    password: ${DB_PASSWORD:churnofages}
+  flyway:
+    # The game has no SQL tables of its own; this runs auth-starter's module migrations
+    # (users, pending sign-ups, password resets), each with its own history table.
+    enabled: true
+  mail:
+    # Mailpit locally (catches the code emails; inbox at http://localhost:8025). In production,
+    # point these at a real SMTP relay (Brevo) and turn STARTTLS on.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   port: ${PORT:8080}
@@ -17,3 +40,25 @@ management:
     web:
       exposure:
         include: health
+
+# auth-starter (com.sanathupadhya:auth-starter, from the Texas Hold'em Poker repo).
+auth:
+  # HMAC key that signs sign-in tokens, at least 32 bytes. Required: the server won't start
+  # without it. Never commit a real value. Generate one with: openssl rand -base64 32
+  jwt-secret: ${JWT_SECRET:}
+  issuer: churn-of-ages
+  token-ttl: ${TOKEN_TTL:12h}
+  mail:
+    from: ${MAIL_FROM:Churn of Ages <no-reply@churnofages.local>}
+    app-name: Churn of Ages
+  codes:
+    code-ttl: 10m
+    max-attempts: 5
+    resend-cooldown: 60s
+    max-sends-per-hour: 5
+    keep-expired-for: 1h
+
+web-basics:
+  request-log:
+    logger-name: churnofages.requests
+    skip-paths: [/actuator/health]

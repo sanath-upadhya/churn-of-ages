@@ -1,19 +1,5 @@
 import type { ApiError, BuildingType, CatalogView, StateView } from './types';
-
-const PLAYER_KEY = 'churnofages.playerId';
-
-/**
- * Until sign-in is reused from the poker app, each browser gets its own random player id.
- * Clearing site data starts a new camp.
- */
-function playerId(): string {
-  let id = localStorage.getItem(PLAYER_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(PLAYER_KEY, id);
-  }
-  return id;
-}
+import { authHeader, signOutIfRejected } from './auth/session';
 
 export class CommandRefused extends Error {
   constructor(readonly error: ApiError) {
@@ -26,11 +12,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      'X-Player-Id': playerId(),
+      // The signed-in player's token: the server finds their camp from it.
+      ...authHeader(),
       ...init?.headers,
     },
   });
   if (!response.ok) {
+    signOutIfRejected(response.status);
     let error: ApiError = { code: String(response.status), message: 'The server could not be reached.' };
     try {
       error = (await response.json()) as ApiError;
