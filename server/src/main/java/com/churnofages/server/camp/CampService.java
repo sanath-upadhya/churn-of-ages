@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.function.BiFunction;
 
 /**
  * Loads a player's camp, settles it to now, applies commands through the rules and saves
@@ -62,6 +63,28 @@ public class CampService {
             try {
                 save(doc, result.camp());
                 return new Snapshot(result, now);
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /**
+     * Settles the camp, then applies a change worked out by other rules, such as the grain
+     * a rope shift costs, and saves it. {@code change} gets the settled camp and the moment
+     * it was settled to, and may run more than once if another change lands first.
+     */
+    public Snapshot change(String playerId, BiFunction<Camp, Instant, Camp> change) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampDocument doc = loadOrCreate(playerId, now);
+            CommandResult settled = rules.settle(CampMapper.toCamp(doc), now);
+            Camp changed = change.apply(settled.camp(), now);
+            try {
+                save(doc, changed);
+                return new Snapshot(new CommandResult(changed, settled.events()), now);
             } catch (OptimisticLockingFailureException e) {
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;

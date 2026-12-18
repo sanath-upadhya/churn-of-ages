@@ -7,6 +7,9 @@ import { BuildMenu } from './components/BuildMenu';
 import { BuildingPanel } from './components/BuildingPanel';
 import { EventLog } from './components/EventLog';
 import { BarracksPanel } from './components/BarracksPanel';
+import { useChurn } from './churn/useChurn';
+import { ChurnMeter } from './churn/ChurnMeter';
+import { RopePostPanel } from './churn/RopePostPanel';
 
 const RESYNC_MS = 60_000;
 
@@ -109,6 +112,9 @@ export function App() {
     [state, catalog, specs, nowMs, selectedId, placing],
   );
 
+  const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
+  const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
+
   if (!state || !catalog || !sceneView) {
     return (
       <div className="loading">
@@ -129,6 +135,7 @@ export function App() {
         </div>
         <ResourceBar camp={state.camp} nowMs={nowMs} />
       </header>
+      {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
 
       <main className="body">
         <div className="map-frame">
@@ -175,6 +182,16 @@ export function App() {
                 setPlacing(type);
                 setSelectedId(null);
               }}
+            />
+          )}
+          {rope.churn && (
+            <RopePostPanel
+              churn={rope.churn}
+              camp={state.camp}
+              nowMs={nowMs}
+              busy={rope.busy || busy}
+              onStart={(workers) => void rope.startShift(workers)}
+              onRecall={() => void rope.recallWorkers()}
             />
           )}
           <EventLog events={events} specs={specs} units={catalog.training.units} />

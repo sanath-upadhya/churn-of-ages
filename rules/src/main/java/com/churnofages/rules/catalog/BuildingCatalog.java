@@ -80,7 +80,7 @@ public final class BuildingCatalog {
                                 level(3, 30, 250, Duration.ofMinutes(4), 0, 0, 0)),
                         List.of(12, 24, 36)),
                 new BuildingSpec(BuildingType.ROPE_POST, "Rope post",
-                        "Workers stationed here pull Vasuki's rope and move the churn meter. Pulling arrives in a later update.",
+                        "Workers stationed here pull Vasuki's rope and move the churn meter. More levels hold more workers.",
                         3, 2,
                         List.of(
                                 level(1, 150, 250, Duration.ofMinutes(2), 0, 0, 0),
