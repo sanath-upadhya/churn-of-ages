@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
 import {
   CREAM,
-  HEIGHT,
-  INDIGO,
   INK,
   OCHRE,
   RED,
-  SCAFFOLD_HEIGHT,
   layoutFor,
   paintBackdrop,
-  paintBuilding,
+  placeBuilding,
   shade,
 } from '../game/CampScene';
+import { artTop, loadArt, placeArt } from '../game/art';
+import { fighterArt, wallTiles } from '../game/artKeys';
+import { BLAST_RING_RX } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
 import type { FighterView, RaidTool, RaidView, StructureView } from './types';
@@ -59,6 +59,10 @@ export class RaidScene extends Phaser.Scene {
     super('raid');
     this.layout = layoutFor(map);
     this.grid = this.layout.grid;
+  }
+
+  preload(): void {
+    loadArt(this);
   }
 
   create(): void {
@@ -135,13 +139,14 @@ export class RaidScene extends Phaser.Scene {
     const layer = this.buildings!;
     layer.removeAll(true);
     const order = depthOrder(structures.map((s) => ({ x: s.x, y: s.y, w: s.width, h: s.height })));
-    for (const i of order) this.drawStructure(layer, structures[i]);
+    const walls = wallTiles(structures.filter((s) => !s.destroyed));
+    for (const i of order) this.drawStructure(layer, structures[i], walls);
   }
 
-  private drawStructure(layer: Phaser.GameObjects.Container, s: StructureView): void {
-    const g = this.add.graphics();
-    layer.add(g);
+  private drawStructure(layer: Phaser.GameObjects.Container, s: StructureView, walls: Set<string>): void {
     if (s.destroyed) {
+      const g = this.add.graphics();
+      layer.add(g);
       // Rubble: a scorched patch with broken blocks.
       const f = footprint(this.grid, s.x + 0.1, s.y + 0.1, s.width - 0.2, s.height - 0.2);
       g.fillStyle(RUBBLE, 0.9).fillPoints([f.top, f.right, f.bottom, f.left], true);
@@ -156,13 +161,13 @@ export class RaidScene extends Phaser.Scene {
       }
       return;
     }
-    const height = s.level === 0 ? SCAFFOLD_HEIGHT : HEIGHT[s.type];
-    const { onRoof } = paintBuilding(g, this.grid, s, s.width, s.height, height);
+    const placed = placeBuilding(this, layer, this.grid, s, s.width, s.height, walls);
     if (s.hp < s.maxHp) {
-      const c = onRoof(0.5, 0.5);
+      // The health bar sits just above the drawing, over everything drawn before it.
+      const bar = this.add.graphics();
+      layer.add(bar);
       const barW = Math.max(28, s.width * 16);
-      const y = c.y - (s.type === 'SABHA' ? 58 : 14);
-      this.bar(g, c.x - barW / 2, y, barW, s.hp / s.maxHp, RED);
+      this.bar(bar, placed.centreX - barW / 2, placed.top + 2, barW, s.hp / s.maxHp, RED);
     }
   }
 
@@ -177,7 +182,12 @@ export class RaidScene extends Phaser.Scene {
         sprite = this.add.container(target.x, target.y);
         this.fighterLayer!.add(sprite);
         this.fighters.set(f.id, sprite);
+        // Devas face into the camp at first; the asuras guarding it face out.
+        sprite.setData('facingLeft', f.side === 'DEFENDER');
       } else {
+        // Face the way the fighter is moving; keep the last facing while it stands still.
+        if (target.x < sprite.x - 0.5) sprite.setData('facingLeft', true);
+        else if (target.x > sprite.x + 0.5) sprite.setData('facingLeft', false);
         this.tweens.killTweensOf(sprite);
         this.tweens.add({ targets: sprite, x: target.x, y: target.y, duration: GLIDE_MS, ease: 'Linear' });
       }
@@ -196,23 +206,14 @@ export class RaidScene extends Phaser.Scene {
 
   private paintFighter(sprite: Phaser.GameObjects.Container, f: FighterView): void {
     sprite.removeAll(true);
-    const g = this.add.graphics();
-    const r = f.champion ? 10 : 7;
-    const color = f.champion ? OCHRE : f.side === 'RAIDER' ? INDIGO : RED;
-    g.fillStyle(INK, 0.25).fillEllipse(0, 2, r * 2.2, r);
-    g.fillStyle(color).fillCircle(0, -r, r);
-    g.lineStyle(2, INK).strokeCircle(0, -r, r);
-    if (f.champion) {
-      g.lineStyle(2, CREAM).strokeCircle(0, -r, r - 3);
-    }
-    if (f.type === 'SKY_ARCHER' || f.type === 'DAITYA_SLINGER') {
-      // Ranged troops wear a cream dot.
-      g.fillStyle(CREAM).fillCircle(0, -r, 2.5);
-    }
+    const key = fighterArt(f);
+    const image = placeArt(this, key, 0, 0).setFlipX(sprite.getData('facingLeft') === true);
+    sprite.add(image);
     if (f.hp < f.maxHp) {
-      this.bar(g, -10, -2 * r - 8, 20, f.hp / f.maxHp, f.side === 'RAIDER' ? GREEN : RED);
+      const g = this.add.graphics();
+      this.bar(g, -10, artTop(key, 0) - 2, 20, f.hp / f.maxHp, f.side === 'RAIDER' ? GREEN : RED);
+      sprite.add(g);
     }
-    sprite.add(g);
   }
 
   /** The astra's blast, played once when it lands. Not replayed for an old blast after a reload. */
@@ -225,16 +226,23 @@ export class RaidScene extends Phaser.Scene {
     const ticksAgo = raid.tick - a.firedAtTick;
     if (ticksAgo * raid.tickMillis > 2_000) return;
     const c = gridToScreen(this.grid, a.x, a.y);
-    const { w, h } = this.ellipse(a.radius);
-    const blast = this.add.ellipse(c.x, c.y, w * 0.2, h * 0.2, OCHRE, 0.75).setStrokeStyle(4, RED);
+    const { w } = this.ellipse(a.radius);
+    // The drawn blast: a spark, a ring of flame filling the blast circle, then embers.
+    const scale = w / 2 / BLAST_RING_RX[2];
+    const frames = (['blast-0', 'blast-1', 'blast-2'] as const).map((key) =>
+      placeArt(this, key, c.x, c.y).setScale(scale).setVisible(false),
+    );
+    [0, 160, 420].forEach((at, i) => {
+      this.time.delayedCall(at, () => {
+        frames.forEach((frame, k) => frame.setVisible(k === i));
+      });
+    });
     this.tweens.add({
-      targets: blast,
-      width: w,
-      height: h,
+      targets: frames[2],
       alpha: 0,
-      duration: 700,
-      ease: 'Cubic.easeOut',
-      onComplete: () => blast.destroy(),
+      delay: 600,
+      duration: 500,
+      onComplete: () => frames.forEach((frame) => frame.destroy()),
     });
   }
 

@@ -1,0 +1,61 @@
+// Which approved drawing each building, troop and blast frame uses. No Phaser imports, so it
+// can be unit tested with plain Node.
+import type { BuildingType } from '../types';
+import type { ArtKey } from './artManifest';
+
+/** How a wall tile is drawn: part of a run along grid x, a run along grid y, or a corner post. */
+export type WallRun = 'x' | 'y' | 'c';
+
+const tileKey = (x: number, y: number): string => `${x},${y}`;
+
+/** The set of tiles holding a wall, for looking up a wall's neighbours. */
+export function wallTiles(buildings: { type: BuildingType; x: number; y: number }[]): Set<string> {
+  return new Set(buildings.filter((b) => b.type === 'WALL').map((b) => tileKey(b.x, b.y)));
+}
+
+/**
+ * A wall joins its neighbours: with walls only to its sides along x it is drawn as part of an
+ * x run, likewise for y. A corner, a T, a crossing or a wall standing alone gets a post.
+ */
+export function wallRun(x: number, y: number, walls: Set<string>): WallRun {
+  const alongX = walls.has(tileKey(x - 1, y)) || walls.has(tileKey(x + 1, y));
+  const alongY = walls.has(tileKey(x, y - 1)) || walls.has(tileKey(x, y + 1));
+  if (alongX && !alongY) return 'x';
+  if (alongY && !alongX) return 'y';
+  return 'c';
+}
+
+const SCAFFOLD_SIZES = new Set(['1x1', '2x2', '3x2', '3x3', '4x4']);
+
+/** The drawing for a building at its finished level (level 0 means its first build is running). */
+export function buildingArt(
+  b: { type: BuildingType; x: number; y: number; level: number },
+  size: { width: number; height: number },
+  walls: Set<string>,
+): ArtKey {
+  if (b.level === 0) {
+    const s = `${size.width}x${size.height}`;
+    return (SCAFFOLD_SIZES.has(s) ? `scaffold-${s}` : 'scaffold-2x2') as ArtKey;
+  }
+  switch (b.type) {
+    case 'SABHA':
+      return 'sabha-0';
+    case 'FIELDS':
+      return 'fields-3';
+    case 'TIMBER_YARD':
+      return 'timber-yard';
+    case 'BARRACKS':
+      return 'barracks';
+    case 'WALL':
+      return `wall-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'ROPE_POST':
+      return 'rope-post-rest';
+    case 'ALTAR':
+      return 'altar-warded';
+  }
+}
+
+/** The drawing for a fighter on the raid map: the champion, or a troop by its type. */
+export function fighterArt(f: { champion: boolean; type: string | null }): ArtKey {
+  return (f.champion || f.type === null ? 'champion-idle' : `unit-${f.type}-idle`) as ArtKey;
+}

@@ -78,6 +78,26 @@ in Docker with Testcontainers, and are skipped when Docker isn't running.
 
 `cd web && npm run build` type-checks and builds the front end.
 
+## Art
+
+The camp and raid maps draw each building, troop, the champion and the Agneyastra's blast from
+SVG files in `web/public/art/`, in a Pattachitra-inspired style. They're made by a Python
+script that uses the map's own tile maths (56 by 28 pixel tiles), so each drawing lines up with
+its footprint:
+
+```bash
+python3 tools/art/export.py
+```
+
+It needs only Python 3, and writes the SVG files and `web/src/game/artManifest.ts`, which says
+where each drawing's anchor sits (a building's back corner, a fighter's feet). Change the
+drawings in `tools/art/camp_art.py` and `tools/art/characters.py`, then run it again.
+
+Besides the pictures the maps use today, it exports the frames for later animation: the four
+crop stages (`fields-0` to `fields-3`), Vasuki's tail pulling (`rope-post-pull-1` to `-3`), the
+Sabha's flag (`sabha-0` to `-2`), the shore altar with its ward broken, and walking and strike
+poses for every fighter.
+
 ## How timers work
 
 Nothing ticks on the server. A building stores `upgradeFinishesAt`, and each resource stores
@@ -129,7 +149,7 @@ level adds.
 - One builder: one building under construction at a time.
 - Costs and timers live in `rules/src/main/java/com/churnofages/rules/catalog/BuildingCatalog.java`.
   They're starting values to tune in playtests.
-- Art is placeholder shapes in a Pattachitra-inspired palette.
+- Art is Pattachitra-inspired drawings for every building, troop and the champion (see Art).
 
 ## Barracks training
 
