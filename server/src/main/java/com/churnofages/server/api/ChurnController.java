@@ -8,10 +8,10 @@ import com.churnofages.server.api.Views.StateView;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.ChurnSnapshot;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  *                           { "type": "RECALL_WORKERS" }
  * </pre>
  * Every response carries the meter and the player's camp, since a shift's grain comes out
- * of the camp.
+ * of the camp. Each call is signed in, and the token's subject is the player.
  */
 @RestController
 @RequestMapping("/api/churn")
@@ -39,14 +39,13 @@ public class ChurnController {
     }
 
     @GetMapping
-    public ChurnStateView state(@RequestHeader(value = PlayerIds.HEADER, required = false) String playerId) {
-        return view(churnService.state(PlayerIds.require(playerId)));
+    public ChurnStateView state(Authentication signedIn) {
+        return view(churnService.state(signedIn.getName()));
     }
 
     @PostMapping("/commands")
-    public ChurnStateView command(@RequestHeader(value = PlayerIds.HEADER, required = false) String playerId,
-                                  @RequestBody ChurnCommandRequest request) {
-        String player = PlayerIds.require(playerId);
+    public ChurnStateView command(Authentication signedIn, @RequestBody ChurnCommandRequest request) {
+        String player = signedIn.getName();
         if (request.type() == null) {
             throw new BadRequest("A command needs a type");
         }

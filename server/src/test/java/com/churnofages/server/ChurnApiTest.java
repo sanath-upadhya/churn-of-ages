@@ -11,18 +11,23 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The rope post and churn meter API against a real MongoDB in Docker. Skipped without Docker. */
-@SpringBootTest
+/**
+ * The rope post and churn meter API against a real MongoDB (and the accounts' PostgreSQL) in
+ * Docker. Skipped without Docker. Calls are signed in as {@link #PLAYER} with {@link #player()}.
+ */
+@SpringBootTest(properties = "auth.jwt-secret=test-secret-test-secret-test-secret-0123")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 @Import(GameApiTest.Config.class)
@@ -52,7 +57,7 @@ class ChurnApiTest {
 
     @Test
     void firstVisitShowsAnEmptyMeterAndNoRopePost() throws Exception {
-        mvc.perform(get("/api/churn").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/churn").with(player()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.churn.playerSide").value("DEVA"))
                 .andExpect(jsonPath("$.churn.progress").value(0.0))
@@ -89,11 +94,11 @@ class ChurnApiTest {
                 .andExpect(jsonPath("$.code").value("SHIFT_RUNNING"));
 
         clock.advance(Duration.ofHours(1));
-        mvc.perform(get("/api/churn").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/churn").with(player()))
                 .andExpect(jsonPath("$.churn.progress").value(150.0));
 
         clock.advance(Duration.ofHours(2));
-        mvc.perform(get("/api/churn").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/churn").with(player()))
                 .andExpect(jsonPath("$.churn.progress").value(300.0))
                 .andExpect(jsonPath("$.churn.sides.DEVA.workers").isEmpty())
                 .andExpect(jsonPath("$.churn.events[0].type").value("SHIFT_ENDED"));
@@ -106,7 +111,7 @@ class ChurnApiTest {
 
         clock.advance(Duration.ofMinutes(30));
         mvc.perform(post("/api/churn/commands")
-                        .header("X-Player-Id", PLAYER)
+                        .with(player())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"RECALL_WORKERS\"}"))
                 .andExpect(status().isOk())
@@ -122,27 +127,41 @@ class ChurnApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BAD_WORKER_COUNT"));
 
-        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/state").with(player()))
                 .andExpect(jsonPath("$.camp.resources.GRAIN.amount").value(350.0));
     }
 
     /** Places a rope post and waits the two minutes it takes to build. */
     private void buildRopePost() throws Exception {
         mvc.perform(post("/api/commands")
-                        .header("X-Player-Id", PLAYER)
+                        .with(player())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"PLACE_BUILDING\",\"payload\":{\"buildingType\":\"ROPE_POST\",\"x\":2,\"y\":2}}"))
                 .andExpect(status().isOk());
         clock.advance(Duration.ofMinutes(2));
-        mvc.perform(get("/api/churn").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/churn").with(player()))
                 .andExpect(jsonPath("$.churn.ropePost.level").value(1))
                 .andExpect(jsonPath("$.churn.ropePost.workerSlots").value(3));
     }
 
     private ResultActions command(String type, int workers) throws Exception {
         return mvc.perform(post("/api/churn/commands")
-                .header("X-Player-Id", PLAYER)
+                .with(player())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"%s\",\"payload\":{\"workers\":%d}}".formatted(type, workers)));
+    }
+
+    @Test
+    void requestsWithoutASignInAreRejected() throws Exception {
+        mvc.perform(get("/api/churn")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/churn/commands")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"RECALL_WORKERS\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    /** Signed in as {@link #PLAYER}: the token's subject is the account id that owns the camp. */
+    private static RequestPostProcessor player() {
+        return jwt().jwt(j -> j.subject(PLAYER));
     }
 }
