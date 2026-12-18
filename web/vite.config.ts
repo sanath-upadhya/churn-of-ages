@@ -1,0 +1,17 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+// In development, /api calls go to the Spring Boot server on port 8080.
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // Phaser alone is about 1.4 MB minified; that's expected for a game.
+    chunkSizeWarningLimit: 1600,
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': 'http://localhost:8080',
+    },
+  },
+});

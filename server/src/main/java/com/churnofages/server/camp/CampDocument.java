@@ -1,0 +1,67 @@
+package com.churnofages.server.camp;
+
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Faction;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+/** A camp as stored in the {@code camps} collection. */
+@Document("camps")
+public class CampDocument {
+
+    @Id
+    private String id;
+
+    /** The player who owns the camp. Later, rival camps will have their own owner ids. */
+    @Indexed(unique = true)
+    private String ownerId;
+
+    private Faction faction;
+    private int mapWidth;
+    private int mapHeight;
+    private int builders;
+    private long nextBuildingNumber;
+    private List<BuildingDoc> buildings;
+    /** Keyed by resource name: GRAIN, TIMBER. */
+    private Map<String, ResourceDoc> resources;
+    private Instant createdAt;
+
+    /** Stops a rival turn and a player command from overwriting each other. */
+    @Version
+    private Long version;
+
+    public record BuildingDoc(String id, BuildingType type, int x, int y, int level, Instant upgradeFinishesAt) {
+    }
+
+    public record ResourceDoc(double amount, double ratePerHour, Instant asOf) {
+    }
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getOwnerId() { return ownerId; }
+    public void setOwnerId(String ownerId) { this.ownerId = ownerId; }
+    public Faction getFaction() { return faction; }
+    public void setFaction(Faction faction) { this.faction = faction; }
+    public int getMapWidth() { return mapWidth; }
+    public void setMapWidth(int mapWidth) { this.mapWidth = mapWidth; }
+    public int getMapHeight() { return mapHeight; }
+    public void setMapHeight(int mapHeight) { this.mapHeight = mapHeight; }
+    public int getBuilders() { return builders; }
+    public void setBuilders(int builders) { this.builders = builders; }
+    public long getNextBuildingNumber() { return nextBuildingNumber; }
+    public void setNextBuildingNumber(long nextBuildingNumber) { this.nextBuildingNumber = nextBuildingNumber; }
+    public List<BuildingDoc> getBuildings() { return buildings; }
+    public void setBuildings(List<BuildingDoc> buildings) { this.buildings = buildings; }
+    public Map<String, ResourceDoc> getResources() { return resources; }
+    public void setResources(Map<String, ResourceDoc> resources) { this.resources = resources; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+}
