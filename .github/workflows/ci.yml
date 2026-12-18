@@ -27,6 +27,30 @@ jobs:
     name: Server (Maven, JDK 21)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The tests start their own MongoDB and PostgreSQL with Testcontainers. This PostgreSQL,
+    # and the settings below, back up any test that relies on the application.yml defaults
+    # instead (sign-in keeps accounts in PostgreSQL; the game stays in MongoDB).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: churnofages
+          POSTGRES_USER: churnofages
+          POSTGRES_PASSWORD: churnofages
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U churnofages -d churnofages"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Test-only values. Not secrets: this database exists only for the length of the job.
+      DB_URL: jdbc:postgresql://localhost:5432/churnofages
+      DB_USERNAME: churnofages
+      DB_PASSWORD: churnofages
+      # The server won't start without a token-signing key. This one signs nothing real.
+      JWT_SECRET: ci-only-test-secret-not-used-anywhere-real-0123456789
     steps:
       - uses: actions/checkout@v5
 
