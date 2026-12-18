@@ -1,0 +1,43 @@
+/* The live raid screen. Same paper, ink and colours as the camp. */
+.raid { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 20px; min-height: 0; }
+.raid-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px;
+  background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; padding: 8px 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.raid-title h2 { font-size: 22px; color: var(--red); }
+.raid-title .hint { margin: 2px 0 0; display: block; }
+.raid-score { display: flex; gap: 24px; margin: 0; }
+.raid-score dt { font-size: 12px; font-weight: 700; color: #5a4c3e; text-transform: uppercase; letter-spacing: 0.04em; }
+.raid-score dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.raid-score dd .cost-grain, .raid-score dd .cost-timber { font-size: 16px; }
+.raid-urgent { color: var(--red); }
+
+.raid-field { flex: 1; min-height: 0; display: flex; position: relative; padding: 4px 10px 10px 4px; }
+
+.raid-tray { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+button.raid-card {
+  display: grid; gap: 2px; justify-items: start; text-align: left; min-width: 150px;
+  background: var(--paper); color: var(--ink); padding: 8px 12px;
+}
+button.raid-card:hover:not(:disabled) { background: #fbe3a9; }
+button.raid-card.picked, button.raid-card.picked:hover:not(:disabled) { background: var(--indigo); color: var(--cream); }
+button.raid-card.champion { border-color: var(--ochre); }
+button.raid-card.astra { border-color: var(--red); }
+button.raid-card:disabled { background: #e4d8c0; color: #7a6c5e; }
+.raid-card-name { font-family: var(--display); font-size: 17px; font-weight: 400; }
+.raid-card-count { font-size: 14px; font-variant-numeric: tabular-nums; }
+.raid-card-note { font-size: 12px; opacity: 0.8; }
+.raid-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.raid-end .hint { margin: 0; }
+button.raid-end-button { background: var(--ink); }
+button.raid-end-button:hover:not(:disabled) { background: #3a2e24; }
+
+.raid-result-shade {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(26, 20, 16, 0.35); z-index: 5;
+}
+.raid-result { width: min(380px, 90%); display: grid; gap: 4px; justify-items: start; }
+.raid-result h2 { font-size: 32px; }
+.raid-win { color: var(--leaf); }
+.raid-loss { color: var(--red); }

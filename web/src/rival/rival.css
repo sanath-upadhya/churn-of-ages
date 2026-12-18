@@ -13,3 +13,10 @@
 }
 .rival-tug-asura { height: 100%; background: var(--red); }
 .rival-tug-legend { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+/* Raid setup in the rival panel. */
+.raid-setup { border-top: 2px dashed var(--ink); margin-top: 12px; padding-top: 10px; display: grid; gap: 8px; }
+.raid-setup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.raid-setup li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.raid-setup .hint { margin: 0; }
+.raid-setup button { justify-self: start; }
