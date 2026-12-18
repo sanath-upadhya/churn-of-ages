@@ -1,0 +1,148 @@
+import { formatDuration, secondsUntil } from '../time';
+import type { LossView } from '../raid/types';
+import type { ChapterView, DefenseView } from './types';
+import './chapter.css';
+
+interface Props {
+  chapter: ChapterView;
+  nowMs: number;
+  /** Shows the raid setup, aimed at the altar or at the rival's camp. */
+  onAim(target: 'ALTAR' | 'CAMP'): void;
+  onWatchReplay(defense: DefenseView): void;
+  onDismissDefense(defense: DefenseView): void;
+}
+
+/**
+ * Where Kamadhenu stands, just under the churn meter: risen at the altar, held by one side, or
+ * won. Below it, the latest asura raid on your camp you haven't looked at yet.
+ */
+export function KamadhenuBanner({ chapter, nowMs, onAim, onWatchReplay, onDismissDefense }: Props) {
+  if (chapter.status === 'NOT_RISEN') return null;
+  const unseen = chapter.defenses.find((d) => !d.seen) ?? null;
+  return (
+    <section className="kamadhenu" aria-live="polite">
+      <Status chapter={chapter} nowMs={nowMs} onAim={onAim} />
+      {unseen && (
+        <DefenseCard defense={unseen} treasure={chapter.treasure} nowMs={nowMs}
+          onWatch={() => onWatchReplay(unseen)} onDismiss={() => onDismissDefense(unseen)} />
+      )}
+    </section>
+  );
+}
+
+function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number; onAim: Props['onAim'] }) {
+  const name = chapter.treasure;
+  const left = (iso: string | null) => (iso ? formatDuration(secondsUntil(iso, nowMs)) : '');
+  switch (chapter.status) {
+    case 'AT_ALTAR':
+      return (
+        <div className="kamadhenu-status">
+          <div>
+            <h2>{name} has risen at the shore altar</h2>
+            <p>
+              {chapter.playerWindow
+                ? `You pulled more on the rope, so the first raid window is yours. ${left(chapter.windowEndsAt)} left.`
+                : 'The asuras pulled more on the rope, so the first raid window is theirs.'}
+              {chapter.guards.length > 0 && ` Guarded by ${guardLine(chapter.guards)}.`}
+            </p>
+          </div>
+          {chapter.altarOpen && (
+            <button type="button" onClick={() => onAim('ALTAR')}>
+              Raid the altar
+            </button>
+          )}
+        </div>
+      );
+    case 'HELD_BY_RIVAL':
+      return (
+        <div className="kamadhenu-status rival">
+          <div>
+            <h2>The asuras hold {name}</h2>
+            <p>
+              Win a raid on their camp to take her. Hold her for {chapter.holdMinutes} minutes to finish
+              chapter one.
+            </p>
+          </div>
+          <button type="button" onClick={() => onAim('CAMP')}>
+            Raid their camp
+          </button>
+        </div>
+      );
+    case 'HELD_BY_YOU':
+      return (
+        <div className="kamadhenu-status yours">
+          <div>
+            <h2>You hold {name}</h2>
+            <p>
+              <strong>{left(chapter.holdEndsAt)}</strong> left to hold · grain +{chapter.grainBonusPercent}% while
+              you hold her.
+              {chapter.nextRivalRaidAt && secondsUntil(chapter.nextRivalRaidAt, nowMs) > 0
+                ? ` The asuras may raid in ${left(chapter.nextRivalRaidAt)}.`
+                : ' The asuras may raid at any moment.'}
+            </p>
+          </div>
+        </div>
+      );
+    case 'WON':
+      return (
+        <div className="kamadhenu-status yours">
+          <div>
+            <h2>{name} is yours</h2>
+            <p>Chapter one is complete. Grain +{chapter.grainBonusPercent}% for good.</p>
+          </div>
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
+  defense: DefenseView;
+  treasure: string;
+  nowMs: number;
+  onWatch(): void;
+  onDismiss(): void;
+}) {
+  const ago = formatDuration(-secondsUntil(defense.at, nowMs));
+  const title = defense.held
+    ? 'Asura raid held off'
+    : defense.tookTreasure
+      ? `The asuras took ${treasure}`
+      : 'The asuras raided your camp';
+  const theirs = lossLine(defense.theirLosses);
+  const yours = lossLine(defense.yourLosses);
+  return (
+    <div className={`kamadhenu-defense${defense.held ? ' held' : ' lost'}`}>
+      <div>
+        <h3>{title}</h3>
+        <p>
+          {theirs ? `${theirs} fell at your camp. ` : ''}
+          You lost {yours || 'nobody'}
+          {defense.lootGrain + defense.lootTimber > 0 && `, ${defense.lootGrain} grain and ${defense.lootTimber} timber`}.
+          {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
+          <span className="hint"> {ago} ago</span>
+        </p>
+      </div>
+      <div className="kamadhenu-defense-actions">
+        <button type="button" onClick={onWatch}>
+          Watch replay
+        </button>
+        <button type="button" className="link" onClick={onDismiss}>
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function guardLine(guards: ChapterView['guards']): string {
+  return guards.map((g) => `${g.count} ${g.count === 1 ? g.name : `${g.name}s`}`).join(' and ');
+}
+
+function lossLine(list: LossView[]): string {
+  return list
+    .filter((l) => l.count > 0)
+    .map((l) => `${l.count} ${l.count === 1 ? l.name : `${l.name}s`}`)
+    .join(', ');
+}

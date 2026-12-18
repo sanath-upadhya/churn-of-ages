@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { formatDuration, secondsUntil } from '../time';
 import { trainedBy } from '../training';
 import type { CampView, UnitSpecView, UnitType } from '../types';
+import type { RaidTarget } from '../raid/types';
 import type { RivalView } from './types';
 import { useRival } from './useRival';
 import './rival.css';
@@ -23,7 +24,12 @@ interface Props {
   camp: CampView;
   units: UnitSpecView[];
   busy: boolean;
-  onStartRaid(units: Partial<Record<UnitType, number>>): void;
+  /** Whether the shore altar is open for you to raid now. */
+  altarOpen: boolean;
+  /** Where the next raid goes: the rival's camp, or the shore altar while it's open. */
+  target: RaidTarget;
+  onTarget(target: RaidTarget): void;
+  onStartRaid(units: Partial<Record<UnitType, number>>, target: RaidTarget): void;
 }
 
 export function RivalPanel({ nowMs, ...raid }: Props) {
@@ -116,7 +122,8 @@ function RivalDetails({ rival, nowMs, children }: { rival: RivalView; nowMs: num
 }
 
 /** Pick how many of each trained troop to take, then start a live raid on the rival's camp. */
-function RaidSetup({ nowMs, camp, units, busy, onStartRaid }: Props) {
+function RaidSetup({ nowMs, camp, units, busy, altarOpen, target, onTarget, onStartRaid }: Props) {
+  const aim: RaidTarget = altarOpen ? target : 'CAMP';
   const trained = trainedBy(camp, nowMs);
   const [picked, setPicked] = useState<Partial<Record<UnitType, number>>>({});
   const available = units.filter((u) => (trained[u.type] ?? 0) > 0);
@@ -126,8 +133,18 @@ function RaidSetup({ nowMs, camp, units, busy, onStartRaid }: Props) {
   const total = Object.values(chosen).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
-    <div className="raid-setup">
-      <h3 className="rival-subhead">Raid their camp</h3>
+    <div className="raid-setup" id="raid-setup">
+      <h3 className="rival-subhead">{aim === 'ALTAR' ? 'Raid the shore altar' : 'Raid their camp'}</h3>
+      {altarOpen && (
+        <div className="raid-target" role="group" aria-label="Where to raid">
+          <button type="button" aria-pressed={aim === 'ALTAR'} onClick={() => onTarget('ALTAR')}>
+            Shore altar
+          </button>
+          <button type="button" aria-pressed={aim === 'CAMP'} onClick={() => onTarget('CAMP')}>
+            Their camp
+          </button>
+        </div>
+      )}
       {available.length === 0 ? (
         <p className="hint">Train troops in the barracks to raid the asura camp.</p>
       ) : (
@@ -156,9 +173,13 @@ function RaidSetup({ nowMs, camp, units, busy, onStartRaid }: Props) {
               );
             })}
           </ul>
-          <p className="hint">Troops who fall in the raid leave your army. The rest come home.</p>
-          <button type="button" disabled={busy || total === 0} onClick={() => onStartRaid(chosen)}>
-            Start raid
+          <p className="hint">
+            {aim === 'ALTAR'
+              ? "Break the altar's ward to claim the treasure. Troops who fall leave your army."
+              : 'Troops who fall in the raid leave your army. The rest come home.'}
+          </p>
+          <button type="button" disabled={busy || total === 0} onClick={() => onStartRaid(chosen, aim)}>
+            {aim === 'ALTAR' ? 'Raid the altar' : 'Start raid'}
           </button>
         </>
       )}

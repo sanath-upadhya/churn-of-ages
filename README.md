@@ -240,18 +240,46 @@ live raid on the asura rival's camp. The raid screen shows its camp in the same 
 | Call | What it does |
 |------|--------------|
 | `GET /api/raids/current` | The running raid, stepped to now, or a finished one you haven't left yet. `raid` is null when there is none. |
-| `POST /api/raids` | Start a raid: `{"units": {"GUARDIAN": 10, "SKY_ARCHER": 4}}`. |
+| `POST /api/raids` | Start a raid: `{"units": {"GUARDIAN": 10, "SKY_ARCHER": 4}}`. Add `"target": "ALTAR"` to raid the shore altar while you hold its raid window (the default is `"CAMP"`). |
 | `POST /api/raids/current/inputs` | `{"kind": "DROP_TROOPS", "unit": "GUARDIAN", "count": 3, "x": 0.5, "y": 6}`, `DROP_CHAMPION` and `FIRE_ASTRA` with `x` and `y`, or `RETREAT`. |
 | `POST /api/raids/current/dismiss` | Leave a finished raid's results. |
 
 Refusal codes (`409`): `RAID_UNDER_WAY`, `NO_RAID`, `RAID_OVER`, `NO_TROOPS`, `BAD_COUNT`,
 `NOT_ENOUGH_TROOPS`, `WRONG_SIDE`, `NONE_LEFT`, `OUTSIDE_DROP_ZONE`, `OUT_OF_BOUNDS`,
-`CHAMPION_ALREADY_DROPPED`, `CHAMPION_NOT_ON_FIELD`, `ASTRA_USED`.
+`CHAMPION_ALREADY_DROPPED`, `CHAMPION_NOT_ON_FIELD`, `ASTRA_USED`, `ALTAR_CLOSED`.
+
+## Kamadhenu
+
+The first chapter ends with Kamadhenu, the wish-granting cow, rising from the ocean.
+
+- **She rises** when the churn meter reaches 15%. The side pulling harder at that moment gets
+  the first 15-minute raid window at the shore altar (a tie goes to you).
+- **The shore altar** is a raid of its own: the altar and half of the rival's army guarding it.
+  Break the altar's ward and Kamadhenu is yours. If your window ends without a win, the rival
+  takes her. If the rival gets the window, it takes her when she rises.
+- **Taking her back.** While the rival holds her, winning a raid on its camp brings her home.
+- **Holding her.** While you hold Kamadhenu your grain comes in 25% faster. The rival raids
+  your camp 5 minutes after you claim her, then every 10 minutes when its army is at least
+  1.2 times yours. If a rival raid beats your camp, it takes her back.
+- **Replays.** The server plays out each rival raid from its seed. The camp screen tells you
+  when one happened and lets you watch it.
+- **Finishing the chapter.** Hold her for 30 minutes in a row and chapter one is won. Rival
+  raids stop, and you keep the grain bonus.
+- **A simplification:** a rival raid is played out when you next load the game, against your
+  camp as it stands then, and is recorded at the time it was due.
+- **All of the numbers are placeholders:** 15%, the 15-minute window, half the army, the 30-minute
+  hold, +25% grain, the 5 and 10 minute raid gaps, the 1.2 margin and the altar's 1200
+  hitpoints. They are in `rules/src/main/java/com/churnofages/rules/chapter/ChapterSettings.java`,
+  `Treasure.java` and `raid/RaidSettings.java`.
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/chapter` | The chapter's state: `status` (`NOT_RISEN`, `AT_ALTAR`, `HELD_BY_YOU`, `HELD_BY_RIVAL`, `WON`), who holds the raid window and until when, the altar's guards, when you started holding her, the next rival raid, and recent rival raids on your camp. |
+| `GET /api/defenses/{id}/replay?tick=N` | A rival raid on your camp, played out to tick `N` (10 ticks a second). |
+| `POST /api/defenses/{id}/seen` | Mark a rival raid as seen, so the camp screen stops showing it. |
 
 ## Still to do for the first chapter
 
 From the design doc's first playable version:
 
-- The rival raiding your camp, and replays of raids
-- Kamadhenu rising at the shore altar, claiming it, and its grain bonus
 - WebSocket push for finished timers and raid warnings, and the persisted event log

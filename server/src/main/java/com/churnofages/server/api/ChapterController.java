@@ -56,7 +56,8 @@ public class ChapterController {
     }
 
     @PostMapping("/api/defenses/{id}/seen")
-    public void seen(Authentication signedIn, @PathVariable("id") String id) {
+    public ChapterView seen(Authentication signedIn, @PathVariable("id") String id) {
         defenseService.markSeen(signedIn.getName(), id);
+        return chapter(signedIn);
     }
 }

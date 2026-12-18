@@ -37,6 +37,7 @@ export const HEIGHT: Record<BuildingType, number> = {
   BARRACKS: 38,
   WALL: 18,
   ROPE_POST: 20,
+  ALTAR: 14,
 };
 /** Height of a building whose first build hasn't finished. */
 export const SCAFFOLD_HEIGHT = 8;
@@ -60,6 +61,7 @@ const STYLE: Record<BuildingType, { fill: number; accent: number }> = {
   BARRACKS: { fill: INDIGO, accent: RED },
   WALL: { fill: 0x9c6b2f, accent: CREAM },
   ROPE_POST: { fill: OCHRE, accent: INDIGO },
+  ALTAR: { fill: CREAM, accent: OCHRE },
 };
 
 export interface SceneCallbacks {
@@ -294,6 +296,14 @@ function paintMotif(
       const post = onRoof(0.62, 0.34);
       g.lineStyle(7, INK).lineBetween(post.x, post.y, post.x, post.y - 26);
       g.lineStyle(4, accent).lineBetween(post.x, post.y - 1, post.x, post.y - 25);
+      break;
+    }
+    case 'ALTAR': {
+      // A stone plinth with the ward glowing over it: a ring of ochre round a milk-white light.
+      g.lineStyle(3, accent);
+      g.strokeEllipse(c.x, c.y - 4, width * 0.62, width * 0.31);
+      g.fillStyle(MILK).fillCircle(c.x, c.y - 22, 11).lineStyle(2, INK).strokeCircle(c.x, c.y - 22, 11);
+      g.lineStyle(2, accent, 0.8).strokeCircle(c.x, c.y - 22, 17);
       break;
     }
   }

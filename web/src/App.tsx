@@ -13,11 +13,17 @@ import { RopePostPanel } from './churn/RopePostPanel';
 import { RivalPanel } from './rival/RivalPanel';
 import { UserMenu } from './auth/UserMenu';
 import { useRaid } from './raid/useRaid';
+import type { RaidTarget } from './raid/types';
+import { useChapter } from './chapter/useChapter';
+import { KamadhenuBanner } from './chapter/KamadhenuBanner';
+import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
+import type { DefenseView } from './chapter/types';
 
 const RESYNC_MS = 60_000;
 
 // The raid screen loads only when a raid starts, which keeps the camp's first download smaller.
 const RaidScreen = lazy(() => import('./raid/RaidScreen').then((m) => ({ default: m.RaidScreen })));
+const ReplayScreen = lazy(() => import('./chapter/ReplayScreen').then((m) => ({ default: m.ReplayScreen })));
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogView | null>(null);
@@ -121,6 +127,33 @@ export function App() {
   const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
   const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
   const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
+  const [raidTarget, setRaidTarget] = useState<RaidTarget>('CAMP');
+  const [replay, setReplay] = useState<DefenseView | null>(null);
+  const [showComplete, setShowComplete] = useState(false);
+  const raidActive = raid.raid?.status === 'ACTIVE';
+  const story = useChapter({ onCampChanged: refresh, paused: raidActive || replay !== null });
+  const chapter = story.chapter;
+
+  // A raid that just ended may have claimed Kamadhenu: look again so its result card can say so.
+  const raidStatus = raid.raid?.status;
+  const refreshChapter = story.refresh;
+  useEffect(() => {
+    if (raidStatus === 'FINISHED') void refreshChapter();
+  }, [raidStatus, refreshChapter]);
+
+  useEffect(() => {
+    if (chapter?.status === 'WON' && !completeCardSeen()) setShowComplete(true);
+  }, [chapter?.status]);
+
+  const finished = raid.raid;
+  const claimed =
+    finished?.result?.victory &&
+    chapter &&
+    (chapter.status === 'HELD_BY_YOU' || chapter.status === 'WON') &&
+    chapter.heldSince !== null &&
+    Date.parse(chapter.heldSince) >= Date.parse(finished.startedAt)
+      ? chapter.treasure
+      : null;
 
   if (!state || !catalog || !sceneView) {
     return (
@@ -149,7 +182,18 @@ export function App() {
           <UserMenu />
         </div>
       </header>
-      {raid.raid ? (
+      {replay ? (
+        <Suspense fallback={<p className="loading">Loading the replay…</p>}>
+          <ReplayScreen
+            defense={replay}
+            treasure={chapter?.treasure ?? 'Kamadhenu'}
+            onBackToCamp={() => {
+              setReplay(null);
+              void refresh();
+            }}
+          />
+        </Suspense>
+      ) : raid.raid ? (
         <Suspense fallback={<p className="loading">Sailing to the asura camp…</p>}>
           <RaidScreen
             raid={raid.raid}
@@ -158,11 +202,28 @@ export function App() {
             send={raid.send}
             onBackToCamp={() => void raid.backToCamp()}
             onMessage={setMessage}
+            claimed={claimed}
           />
         </Suspense>
       ) : (
         <>
           {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
+          {chapter && (
+            <KamadhenuBanner
+              chapter={chapter}
+              nowMs={nowMs}
+              onAim={(target) => {
+                setRaidTarget(target);
+                setSelectedId(null);
+                document.getElementById('raid-setup')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              onWatchReplay={(defense) => {
+                setReplay(defense);
+                void story.markSeen(defense.id);
+              }}
+              onDismissDefense={(defense) => void story.markSeen(defense.id)}
+            />
+          )}
 
           <main className="body">
             <div className="map-frame">
@@ -226,7 +287,10 @@ export function App() {
                 camp={state.camp}
                 units={catalog.training.units}
                 busy={raid.busy || busy}
-                onStartRaid={(units) => void raid.start(units)}
+                altarOpen={chapter?.altarOpen ?? false}
+                target={raidTarget}
+                onTarget={setRaidTarget}
+                onStartRaid={(units, target) => void raid.start(units, target)}
               />
               <EventLog events={events} specs={specs} units={catalog.training.units} />
             </aside>
@@ -234,6 +298,15 @@ export function App() {
         </>
       )}
 
+      {showComplete && chapter && (
+        <ChapterComplete
+          chapter={chapter}
+          onClose={() => {
+            markCompleteCardSeen();
+            setShowComplete(false);
+          }}
+        />
+      )}
       {message && <div className="toast" role="status">{message}</div>}
     </div>
   );

@@ -1,0 +1,37 @@
+/* Kamadhenu: the banner under the churn meter, the asura raid card and the chapter complete card. */
+.kamadhenu {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 24px; background: var(--cream); border-bottom: 3px solid var(--ink);
+}
+.kamadhenu-status, .kamadhenu-defense {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink); border-left: 10px solid var(--ochre);
+}
+.kamadhenu-status.yours { border-left-color: var(--leaf); }
+.kamadhenu-status.rival { border-left-color: var(--red); }
+.kamadhenu-status h2 { font-size: 19px; color: var(--indigo); }
+.kamadhenu-status p, .kamadhenu-defense p { margin: 2px 0 0; font-size: 14px; }
+.kamadhenu-status strong { font-variant-numeric: tabular-nums; }
+.kamadhenu-status button, .kamadhenu-defense button { flex: none; }
+.kamadhenu-defense { border-left-color: var(--indigo); }
+.kamadhenu-defense.lost { border-left-color: var(--red); }
+.kamadhenu-defense h3 { margin: 0; font-size: 15px; }
+.kamadhenu-defense-actions { display: flex; align-items: center; gap: 10px; }
+
+.chapter-shade {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  background: rgba(26, 20, 16, 0.45);
+}
+.chapter-complete { max-width: 420px; text-align: center; display: grid; gap: 10px; padding: 22px 26px; }
+.chapter-complete h2 { font-size: 28px; color: var(--red); }
+.chapter-kicker {
+  margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--indigo);
+}
+.chapter-complete button { justify-self: center; }
+
+.replay-actions { display: flex; justify-content: center; align-items: center; gap: 14px; }
+
+.raid-target { display: flex; gap: 8px; margin: 6px 0 8px; }
+.raid-target button { flex: 1; }
+.raid-target button[aria-pressed='false'] { background: var(--paper); color: var(--ink); }

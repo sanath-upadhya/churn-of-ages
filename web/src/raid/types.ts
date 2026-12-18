@@ -4,6 +4,8 @@ import type { BuildingType, UnitType } from '../types';
 /** Any unit in a battle, the rival's asura troops included. */
 export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER';
 
+export type RaidTarget = 'CAMP' | 'ALTAR';
+
 export type ChampionState = 'READY' | 'ON_FIELD' | 'FALLEN';
 export type EndReason = 'TIME_UP' | 'RETREAT' | 'ALL_DESTROYED' | 'RAIDERS_GONE';
 
@@ -84,7 +86,12 @@ export interface ResultView {
 
 export interface RaidView {
   id: string;
-  status: 'ACTIVE' | 'FINISHED';
+  /** REPLAY is a rival raid on your camp, played back from its record. */
+  status: 'ACTIVE' | 'FINISHED' | 'REPLAY';
+  /** CAMP: the rival's camp. ALTAR: the shore altar, where a treasure waits to be claimed. */
+  target: RaidTarget;
+  /** False when the raiders have no champion (asura raids). */
+  hasChampion: boolean;
   serverTime: string;
   startedAt: string;
   endsAt: string;
