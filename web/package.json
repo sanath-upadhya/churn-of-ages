@@ -10,14 +10,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@sanath-upadhya/auth": "^1.0.0",
+    "@sanath-upadhya/ui": "^1.0.0",
+    "@tanstack/react-query": "^5.108.8",
     "phaser": "^3.90.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }

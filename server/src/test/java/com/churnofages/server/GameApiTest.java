@@ -13,21 +13,27 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Runs the API against a real MongoDB in Docker. Skipped when Docker isn't available. */
-@SpringBootTest
+/**
+ * Runs the API against a real MongoDB (and the accounts' PostgreSQL) in Docker. Skipped when
+ * Docker isn't available. Calls are signed in as {@link #PLAYER} with {@link #player()}.
+ */
+@SpringBootTest(properties = "auth.jwt-secret=test-secret-test-secret-test-secret-0123")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 @Import(GameApiTest.Config.class)
@@ -42,6 +48,12 @@ class GameApiTest {
         @ServiceConnection
         MongoDBContainer mongoContainer() {
             return new MongoDBContainer("mongo:8");
+        }
+
+        @Bean
+        @ServiceConnection
+        PostgreSQLContainer postgresContainer() {
+            return new PostgreSQLContainer("postgres:16");
         }
 
         @Bean
@@ -68,7 +80,7 @@ class GameApiTest {
 
     @Test
     void firstVisitCreatesADevaCampWithASabha() throws Exception {
-        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/state").with(player()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.camp.faction").value("DEVA"))
                 .andExpect(jsonPath("$.camp.buildings[0].type").value("SABHA"))
@@ -92,7 +104,7 @@ class GameApiTest {
                 .andExpect(jsonPath("$.code").value("BUILDER_BUSY"));
 
         clock.advance(Duration.ofSeconds(20));
-        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/state").with(player()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.camp.buildings[1].level").value(1))
                 .andExpect(jsonPath("$.camp.resources.GRAIN.ratePerHour").value(240.0))
@@ -107,14 +119,14 @@ class GameApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OVERLAPS"));
 
-        mvc.perform(get("/api/state").header("X-Player-Id", PLAYER))
+        mvc.perform(get("/api/state").with(player()))
                 .andExpect(jsonPath("$.camp.buildings.length()").value(1))
                 .andExpect(jsonPath("$.camp.resources.TIMBER.amount").value(500.0));
     }
 
     @Test
-    void requestsWithoutAPlayerIdAreRejected() throws Exception {
-        mvc.perform(get("/api/state")).andExpect(status().isBadRequest());
+    void requestsWithoutASignInAreRejected() throws Exception {
+        mvc.perform(get("/api/state")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -131,9 +143,14 @@ class GameApiTest {
                 {"type":"PLACE_BUILDING","payload":{"buildingType":"%s","x":%d,"y":%d}}
                 """.formatted(type, x, y);
         return mvc.perform(post("/api/commands")
-                .header("X-Player-Id", PLAYER)
+                .with(player())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
+    }
+
+    /** Signed in as {@link #PLAYER}: the token's subject is the account id that owns the camp. */
+    static RequestPostProcessor player() {
+        return jwt().jwt(j -> j.subject(PLAYER));
     }
 
     /** A clock the tests move by hand, so timers can be checked without waiting. */

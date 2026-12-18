@@ -1,4 +1,7 @@
-# Local MongoDB for development. Start it with: docker compose up -d
+# Local databases and mail for development. Start them with: docker compose up -d
+#   mongo     the game (camps)                         localhost:27017
+#   postgres  accounts and sign-up codes (auth-starter) localhost:5432
+#   mailpit   catches sign-up and reset code emails     inbox at http://localhost:8025
 services:
   mongo:
     image: mongo:8
@@ -7,5 +10,24 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: churnofages
+      POSTGRES_USER: churnofages
+      # Local development only. Production gets its own password through DB_PASSWORD.
+      POSTGRES_PASSWORD: churnofages
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   mongo-data:
+  postgres-data:
