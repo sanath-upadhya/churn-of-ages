@@ -1,14 +1,20 @@
 package com.churnofages.server.camp;
 
+import com.churnofages.rules.model.Army;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
+import com.churnofages.rules.model.TrainingBatch;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.server.camp.CampDocument.ArmyDoc;
+import com.churnofages.server.camp.CampDocument.BatchDoc;
 import com.churnofages.server.camp.CampDocument.BuildingDoc;
 import com.churnofages.server.camp.CampDocument.ResourceDoc;
 
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Converts between the rules' camp and the stored document. */
@@ -35,7 +41,8 @@ final class CampMapper {
                 doc.getBuildings().stream()
                         .map(b -> new Building(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt()))
                         .toList(),
-                resources);
+                resources,
+                toArmy(doc.getArmy()));
     }
 
     /** Copies the camp's state onto the document, keeping its id, owner and version. */
@@ -54,5 +61,33 @@ final class CampMapper {
             resources.put(resource.name(), new ResourceDoc(stock.amount(), stock.ratePerHour(), stock.asOf()));
         }
         doc.setResources(resources);
+        doc.setArmy(toArmyDoc(camp.army()));
+    }
+
+    private static Army toArmy(ArmyDoc doc) {
+        if (doc == null) {
+            return Army.EMPTY;
+        }
+        Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
+        if (doc.units() != null) {
+            doc.units().forEach((name, count) -> units.put(UnitType.valueOf(name), count));
+        }
+        return new Army(units,
+                doc.queue() == null ? List.of() : doc.queue().stream()
+                        .map(b -> new TrainingBatch(b.id(), b.type(), b.count(), b.delivered(), b.startsAt(), b.finishesAt()))
+                        .toList(),
+                doc.nextBatchNumber() < 1 ? 1 : doc.nextBatchNumber());
+    }
+
+    private static ArmyDoc toArmyDoc(Army army) {
+        Map<String, Integer> units = new LinkedHashMap<>();
+        for (UnitType type : UnitType.values()) {
+            units.put(type.name(), army.count(type));
+        }
+        return new ArmyDoc(units,
+                army.queue().stream()
+                        .map(b -> new BatchDoc(b.id(), b.type(), b.count(), b.delivered(), b.startsAt(), b.finishesAt()))
+                        .toList(),
+                army.nextBatchNumber());
     }
 }

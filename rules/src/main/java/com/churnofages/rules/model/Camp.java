@@ -10,6 +10,7 @@ import java.util.Optional;
  *
  * @param builders           how many buildings can be under construction at once
  * @param nextBuildingNumber used to give new buildings stable ids (b1, b2, ...)
+ * @param army               trained units and the barracks training queue
  */
 public record Camp(
         Faction faction,
@@ -18,11 +19,19 @@ public record Camp(
         int builders,
         long nextBuildingNumber,
         List<Building> buildings,
-        Map<Resource, ResourceStock> resources) {
+        Map<Resource, ResourceStock> resources,
+        Army army) {
 
     public Camp {
         buildings = List.copyOf(buildings);
         resources = Map.copyOf(new EnumMap<>(resources));
+        army = army == null ? Army.EMPTY : army;
+    }
+
+    /** A camp with no units and nothing in training. */
+    public Camp(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
+                List<Building> buildings, Map<Resource, ResourceStock> resources) {
+        this(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, Army.EMPTY);
     }
 
     public Optional<Building> building(String id) {
@@ -49,14 +58,18 @@ public record Camp(
     }
 
     public Camp withBuildings(List<Building> newBuildings) {
-        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, newBuildings, resources);
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, newBuildings, resources, army);
     }
 
     public Camp withResources(Map<Resource, ResourceStock> newResources) {
-        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, newResources);
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, newResources, army);
+    }
+
+    public Camp withArmy(Army newArmy) {
+        return new Camp(faction, mapWidth, mapHeight, builders, nextBuildingNumber, buildings, resources, newArmy);
     }
 
     public Camp withNextBuildingNumber(long next) {
-        return new Camp(faction, mapWidth, mapHeight, builders, next, buildings, resources);
+        return new Camp(faction, mapWidth, mapHeight, builders, next, buildings, resources, army);
     }
 }

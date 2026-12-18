@@ -2,6 +2,7 @@ package com.churnofages.server.camp;
 
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.UnitType;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -31,6 +32,8 @@ public class CampDocument {
     /** Keyed by resource name: GRAIN, TIMBER. */
     private Map<String, ResourceDoc> resources;
     private Instant createdAt;
+    /** Trained units and the training queue. Missing on camps saved before training existed. */
+    private ArmyDoc army;
 
     /** Stops a rival turn and a player command from overwriting each other. */
     @Version
@@ -40,6 +43,13 @@ public class CampDocument {
     }
 
     public record ResourceDoc(double amount, double ratePerHour, Instant asOf) {
+    }
+
+    /** Units keyed by unit type name: GUARDIAN, SKY_ARCHER. */
+    public record ArmyDoc(Map<String, Integer> units, List<BatchDoc> queue, long nextBatchNumber) {
+    }
+
+    public record BatchDoc(String id, UnitType type, int count, int delivered, Instant startsAt, Instant finishesAt) {
     }
 
     public String getId() { return id; }
@@ -62,6 +72,8 @@ public class CampDocument {
     public void setResources(Map<String, ResourceDoc> resources) { this.resources = resources; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public ArmyDoc getArmy() { return army; }
+    public void setArmy(ArmyDoc army) { this.army = army; }
     public Long getVersion() { return version; }
     public void setVersion(Long version) { this.version = version; }
 }

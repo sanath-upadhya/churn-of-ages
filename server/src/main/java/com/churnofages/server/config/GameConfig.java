@@ -2,6 +2,7 @@ package com.churnofages.server.config;
 
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.UnitCatalog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,7 +24,12 @@ public class GameConfig {
     }
 
     @Bean
-    public Rules rules(BuildingCatalog catalog) {
-        return new Rules(catalog);
+    public UnitCatalog unitCatalog() {
+        return UnitCatalog.standard();
+    }
+
+    @Bean
+    public Rules rules(BuildingCatalog catalog, UnitCatalog unitCatalog) {
+        return new Rules(catalog, unitCatalog);
     }
 }

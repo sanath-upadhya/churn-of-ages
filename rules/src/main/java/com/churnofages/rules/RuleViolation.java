@@ -12,7 +12,13 @@ public final class RuleViolation extends RuntimeException {
         ALREADY_UPGRADING,
         MAX_LEVEL,
         CAPPED_BY_SABHA,
-        NOT_ENOUGH_RESOURCES
+        NOT_ENOUGH_RESOURCES,
+        NO_BARRACKS,
+        UNIT_LOCKED,
+        BAD_COUNT,
+        ARMY_FULL,
+        QUEUE_FULL,
+        UNKNOWN_BATCH
     }
 
     private final Reason reason;

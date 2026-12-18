@@ -64,7 +64,7 @@ public final class BuildingCatalog {
                                 level(3, 800, 200, Duration.ofMinutes(12), 0, 900, 0)),
                         List.of(2, 3, 4)),
                 new BuildingSpec(BuildingType.BARRACKS, "Barracks",
-                        "Trains guardians and sky archers. Training arrives in a later update.",
+                        "Trains guardians and sky archers. Each level adds army space and queue slots; level 2 unlocks sky archers.",
                         3, 3,
                         List.of(
                                 level(1, 200, 300, Duration.ofMinutes(2), 0, 0, 0),

@@ -2,10 +2,13 @@ package com.churnofages.rules;
 
 import com.churnofages.rules.RuleViolation.Reason;
 import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
+import com.churnofages.rules.command.CancelTraining;
 import com.churnofages.rules.command.Command;
 import com.churnofages.rules.command.PlaceBuilding;
+import com.churnofages.rules.command.TrainUnits;
 import com.churnofages.rules.command.UpgradeBuilding;
 import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.GameEvent;
@@ -20,6 +23,7 @@ import com.churnofages.rules.model.ResourceStock;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -38,15 +42,27 @@ public final class Rules {
     public static final long STARTING_TIMBER = 500;
 
     private final BuildingCatalog catalog;
+    private final UnitCatalog unitCatalog;
     private final Settler settler;
+    private final Training training;
 
     public Rules(BuildingCatalog catalog) {
+        this(catalog, UnitCatalog.standard());
+    }
+
+    public Rules(BuildingCatalog catalog, UnitCatalog unitCatalog) {
         this.catalog = catalog;
+        this.unitCatalog = unitCatalog;
         this.settler = new Settler(catalog);
+        this.training = new Training(unitCatalog);
     }
 
     public BuildingCatalog catalog() {
         return catalog;
+    }
+
+    public UnitCatalog unitCatalog() {
+        return unitCatalog;
     }
 
     /** A fresh camp: a level 1 Sabha in the middle of the map and some starting resources. */
@@ -64,7 +80,20 @@ public final class Rules {
 
     /** Applies everything that fell due up to {@code now}. Changes nothing else. */
     public CommandResult settle(Camp camp, Instant now) {
-        return settler.settle(camp, now);
+        CommandResult built = settler.settle(camp, now);
+        CommandResult trained = training.settle(built.camp(), now);
+        if (trained.events().isEmpty()) {
+            return built;
+        }
+        List<GameEvent> events = new ArrayList<>(built.events());
+        events.addAll(trained.events());
+        events.sort(Comparator.comparing(GameEvent::at));
+        return new CommandResult(trained.camp(), events);
+    }
+
+    /** Army space, queue slots and the barracks level that unlocks units. */
+    public TrainingStatus trainingStatus(Camp camp) {
+        return training.status(camp);
     }
 
     /** The most of each resource the camp can store, set by the Sabha's level. */
@@ -78,11 +107,13 @@ public final class Rules {
      * @throws RuleViolation if the rules refuse the command
      */
     public CommandResult apply(Camp camp, Command command, Instant now) {
-        CommandResult settled = settler.settle(camp, now);
+        CommandResult settled = settle(camp, now);
         List<GameEvent> events = new ArrayList<>(settled.events());
         Camp result = switch (command) {
             case PlaceBuilding place -> place(settled.camp(), place, now, events);
             case UpgradeBuilding upgrade -> upgrade(settled.camp(), upgrade, now, events);
+            case TrainUnits train -> training.train(settled.camp(), train, now, events);
+            case CancelTraining cancel -> training.cancel(settled.camp(), cancel, now, events);
         };
         return new CommandResult(result, events);
     }
@@ -155,7 +186,7 @@ public final class Rules {
         }
     }
 
-    private static Camp spend(Camp camp, Cost cost) {
+    static Camp spend(Camp camp, Cost cost) {
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource resource : Resource.values()) {
             ResourceStock stock = camp.stock(resource);

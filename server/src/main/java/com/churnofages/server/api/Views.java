@@ -1,9 +1,16 @@
 package com.churnofages.server.api;
 
+import com.churnofages.rules.TrainingStatus;
+import com.churnofages.rules.catalog.BarracksLevelSpec;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
+import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.catalog.UnitSpec;
 import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.GameEvent;
+import com.churnofages.rules.event.TrainingCancelled;
+import com.churnofages.rules.event.TrainingStarted;
+import com.churnofages.rules.event.UnitsTrained;
 import com.churnofages.rules.event.UpgradeFinished;
 import com.churnofages.rules.event.UpgradeStarted;
 import com.churnofages.rules.model.Building;
@@ -12,6 +19,8 @@ import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
+import com.churnofages.rules.model.TrainingBatch;
+import com.churnofages.rules.model.UnitType;
 
 import java.time.Instant;
 import java.util.EnumMap;
@@ -35,9 +44,10 @@ public final class Views {
             long buildersBusy,
             long storageCap,
             List<BuildingView> buildings,
-            Map<Resource, ResourceView> resources) {
+            Map<Resource, ResourceView> resources,
+            ArmyView army) {
 
-        static CampView of(Camp camp, long storageCap) {
+        static CampView of(Camp camp, long storageCap, TrainingStatus training) {
             Map<Resource, ResourceView> resources = new EnumMap<>(Resource.class);
             for (Resource resource : Resource.values()) {
                 ResourceStock stock = camp.stock(resource);
@@ -45,7 +55,30 @@ public final class Views {
             }
             return new CampView(camp.faction(), camp.mapWidth(), camp.mapHeight(), camp.builders(),
                     camp.buildersBusy(), storageCap,
-                    camp.buildings().stream().map(BuildingView::of).toList(), resources);
+                    camp.buildings().stream().map(BuildingView::of).toList(), resources,
+                    ArmyView.of(camp, training));
+        }
+    }
+
+    /** Trained units, the training queue and the barracks limits. */
+    public record ArmyView(Map<UnitType, Integer> units, List<BatchView> queue, int barracksLevel, int armySpace,
+                           int armyUsed, int queueSlots) {
+        static ArmyView of(Camp camp, TrainingStatus status) {
+            Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
+            for (UnitType type : UnitType.values()) {
+                units.put(type, camp.army().count(type));
+            }
+            return new ArmyView(units, camp.army().queue().stream().map(BatchView::of).toList(),
+                    status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots());
+        }
+    }
+
+    /** {@code nextUnitAt} is when the next unit of this batch joins the army. */
+    public record BatchView(String id, UnitType unitType, int count, int delivered, Instant startsAt,
+                            Instant finishesAt, Instant nextUnitAt) {
+        static BatchView of(TrainingBatch b) {
+            return new BatchView(b.id(), b.type(), b.count(), b.delivered(), b.startsAt(), b.finishesAt(),
+                    b.unitFinishesAt(b.delivered() + 1));
         }
     }
 
@@ -58,19 +91,49 @@ public final class Views {
     public record ResourceView(double amount, double ratePerHour, Instant asOf) {
     }
 
-    /** One line for the event log. */
+    /** One line for the event log. Building events fill the building fields; training events the unit fields. */
     public record EventView(String type, Instant at, String buildingId, BuildingType buildingType, Integer level,
-                            Instant finishesAt) {
+                            Instant finishesAt, String batchId, UnitType unitType, Integer count) {
         static EventView of(GameEvent event) {
             return switch (event) {
-                case BuildingPlaced e -> new EventView("BUILDING_PLACED", e.at(), e.buildingId(), e.type(), 0, e.finishesAt());
-                case UpgradeStarted e -> new EventView("UPGRADE_STARTED", e.at(), e.buildingId(), e.type(), e.toLevel(), e.finishesAt());
-                case UpgradeFinished e -> new EventView("UPGRADE_FINISHED", e.at(), e.buildingId(), e.type(), e.level(), null);
+                case BuildingPlaced e -> building("BUILDING_PLACED", e.at(), e.buildingId(), e.type(), 0, e.finishesAt());
+                case UpgradeStarted e -> building("UPGRADE_STARTED", e.at(), e.buildingId(), e.type(), e.toLevel(), e.finishesAt());
+                case UpgradeFinished e -> building("UPGRADE_FINISHED", e.at(), e.buildingId(), e.type(), e.level(), null);
+                case TrainingStarted e -> training("TRAINING_STARTED", e.at(), e.batchId(), e.unitType(), e.count(), e.finishesAt());
+                case UnitsTrained e -> training("UNITS_TRAINED", e.at(), e.batchId(), e.unitType(), e.count(), null);
+                case TrainingCancelled e -> training("TRAINING_CANCELLED", e.at(), e.batchId(), e.unitType(), e.count(), null);
             };
+        }
+
+        private static EventView building(String type, Instant at, String id, BuildingType buildingType, int level,
+                                          Instant finishesAt) {
+            return new EventView(type, at, id, buildingType, level, finishesAt, null, null, null);
+        }
+
+        private static EventView training(String type, Instant at, String batchId, UnitType unitType, int count,
+                                          Instant finishesAt) {
+            return new EventView(type, at, null, null, null, finishesAt, batchId, unitType, count);
         }
     }
 
-    public record CatalogView(List<BuildingSpecView> buildings) {
+    public record CatalogView(List<BuildingSpecView> buildings, TrainingCatalogView training) {
+    }
+
+    public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels) {
+        static TrainingCatalogView of(UnitCatalog catalog) {
+            return new TrainingCatalogView(catalog.all().stream().map(UnitSpecView::of).toList(),
+                    catalog.barracksLevels());
+        }
+    }
+
+    public record UnitSpecView(UnitType type, String name, String description, long grain, long timber,
+                               long trainSeconds, int housing, int barracksLevel, int hitpoints,
+                               int damagePerSecond, int range) {
+        static UnitSpecView of(UnitSpec u) {
+            return new UnitSpecView(u.type(), u.name(), u.description(), u.cost().grain(), u.cost().timber(),
+                    u.trainTime().toSeconds(), u.housing(), u.barracksLevel(), u.hitpoints(), u.damagePerSecond(),
+                    u.range());
+        }
     }
 
     public record BuildingSpecView(BuildingType type, String name, String description, int width, int height,

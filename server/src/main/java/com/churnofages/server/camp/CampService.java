@@ -2,6 +2,7 @@ package com.churnofages.server.camp;
 
 import com.churnofages.rules.CommandResult;
 import com.churnofages.rules.Rules;
+import com.churnofages.rules.TrainingStatus;
 import com.churnofages.rules.command.Command;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
@@ -71,6 +72,10 @@ public class CampService {
 
     public long storageCap(Camp camp) {
         return rules.storageCap(camp);
+    }
+
+    public TrainingStatus trainingStatus(Camp camp) {
+        return rules.trainingStatus(camp);
     }
 
     private CampDocument loadOrCreate(String playerId, Instant now) {
