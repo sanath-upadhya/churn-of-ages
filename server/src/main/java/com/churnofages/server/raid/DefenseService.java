@@ -1,0 +1,95 @@
+package com.churnofages.server.raid;
+
+import com.churnofages.rules.chapter.KamadhenuRules.RivalRaid;
+import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.raid.RaidSetup;
+import com.churnofages.server.churn.RivalMapper;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * The rival's raids on the player's camp: kept so the player can see how each went and watch
+ * it back. The chapter rules decide when the rival raids and play each raid out; this only
+ * stores and replays them.
+ */
+@Service
+public class DefenseService {
+
+    private final DefenseRepository repository;
+    private final RaidRules rules;
+
+    public DefenseService(DefenseRepository repository, RaidRules rules) {
+        this.repository = repository;
+        this.rules = rules;
+    }
+
+    /** Stores rival raids that the chapter rules just played out. */
+    public void record(String playerId, List<RivalRaid> raids) {
+        for (RivalRaid raid : raids) {
+            RaidSetup setup = raid.planned().setup();
+            DefenseDocument doc = new DefenseDocument();
+            doc.setPlayerId(playerId);
+            doc.setAt(raid.at());
+            doc.setSeed(setup.seed());
+            doc.setAttackers(RaidMapper.names(setup.attackers()));
+            doc.setDefender(RivalMapper.toCampDoc(setup.defender()));
+            doc.setInputs(raid.planned().inputs().stream().map(RaidMapper::toDoc).toList());
+            doc.setResult(RaidMapper.toDoc(raid.planned().result()));
+            doc.setTookTreasure(raid.tookTreasure());
+            repository.insert(doc);
+        }
+    }
+
+    /** The player's latest defenses, newest first. */
+    public List<DefenseDocument> recent(String playerId) {
+        return repository.findTop10ByPlayerIdOrderByAtDesc(playerId);
+    }
+
+    /**
+     * One of the player's defenses replayed to {@code tick} (capped at its end), for watching it back.
+     *
+     * @throws DefenseNotFound if the player has no defense with that id
+     */
+    public Replay replay(String playerId, String id, long tick) {
+        DefenseDocument doc = find(playerId, id);
+        long end = doc.getResult().endTick();
+        long at = Math.max(0, Math.min(tick, end));
+        RaidSetup setup = new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()),
+                RaidMapper.units(doc.getAttackers()));
+        Battle battle = rules.replay(setup, doc.getInputs().stream().map(RaidMapper::toInput)
+                .filter(input -> input.tick() <= at).toList(), at);
+        return new Replay(doc, battle);
+    }
+
+    /** The player has looked at how this defense went. */
+    public void markSeen(String playerId, String id) {
+        DefenseDocument doc = find(playerId, id);
+        if (doc.isSeen()) {
+            return;
+        }
+        doc.setSeen(true);
+        try {
+            repository.save(doc);
+        } catch (OptimisticLockingFailureException ignored) {
+            // Only this flag changes on a stored defense, so whoever won set it too.
+        }
+    }
+
+    private DefenseDocument find(String playerId, String id) {
+        return repository.findByIdAndPlayerId(id, playerId).orElseThrow(() -> new DefenseNotFound(id));
+    }
+
+    /** A stored defense and its battle replayed to some tick. */
+    public record Replay(DefenseDocument doc, Battle battle) {
+    }
+
+    /** No defense with this id belongs to the player. */
+    public static final class DefenseNotFound extends RuntimeException {
+        public DefenseNotFound(String id) {
+            super("No such defense: " + id);
+        }
+    }
+}

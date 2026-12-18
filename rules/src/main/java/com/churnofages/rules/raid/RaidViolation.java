@@ -16,7 +16,8 @@ public final class RaidViolation extends RuntimeException {
         OUT_OF_BOUNDS,
         CHAMPION_ALREADY_DROPPED,
         CHAMPION_NOT_ON_FIELD,
-        ASTRA_USED
+        ASTRA_USED,
+        ALTAR_CLOSED
     }
 
     private final Reason reason;

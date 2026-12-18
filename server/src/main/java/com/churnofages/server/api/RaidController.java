@@ -5,6 +5,7 @@ import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.RaidInput;
 import com.churnofages.server.api.RaidViews.CurrentRaidView;
 import com.churnofages.server.api.RaidViews.RaidView;
+import com.churnofages.server.raid.RaidDocument.Target;
 import com.churnofages.server.raid.RaidService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +24,8 @@ import java.util.function.LongFunction;
  * player's actions; the server steps the battle on its own clock and decides every hit.
  * <pre>
  * GET  /api/raids/current
- * POST /api/raids                  { "units": { "GUARDIAN": 4, "SKY_ARCHER": 2 } }
+ * POST /api/raids                  { "units": { "GUARDIAN": 4, "SKY_ARCHER": 2 }, "target": "CAMP" }
+ *                                  (target CAMP, the default, or ALTAR while the shore altar is open to you)
  * POST /api/raids/current/inputs   { "kind": "DROP_TROOPS", "unit": "GUARDIAN", "count": 3, "x": 0.5, "y": 8 }
  *                                  { "kind": "DROP_CHAMPION", "x": 0.5, "y": 8 }
  *                                  { "kind": "FIRE_ASTRA", "x": 12, "y": 8 }
@@ -46,7 +48,7 @@ public class RaidController {
         this.clock = clock;
     }
 
-    public record StartRaidRequest(Map<String, Integer> units) {
+    public record StartRaidRequest(Map<String, Integer> units, String target) {
     }
 
     public record RaidInputRequest(String kind, String unit, Integer count, Double x, Double y) {
@@ -66,7 +68,13 @@ public class RaidController {
         }
         Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
         request.units().forEach((name, count) -> units.put(unitType(name), count == null ? 0 : count));
-        return RaidView.of(raidService.start(signedIn.getName(), units), rules);
+        Target target;
+        try {
+            target = request.target() == null ? Target.CAMP : Target.valueOf(request.target());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequest("Unknown raid target " + request.target());
+        }
+        return RaidView.of(raidService.start(signedIn.getName(), units, target), rules);
     }
 
     @PostMapping("/current/inputs")

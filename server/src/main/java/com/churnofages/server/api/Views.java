@@ -6,6 +6,7 @@ import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.UnitSpec;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.GameEvent;
 import com.churnofages.rules.event.TrainingCancelled;
@@ -45,7 +46,8 @@ public final class Views {
             long storageCap,
             List<BuildingView> buildings,
             Map<Resource, ResourceView> resources,
-            ArmyView army) {
+            ArmyView army,
+            List<Treasure> treasures) {
 
         static CampView of(Camp camp, long storageCap, TrainingStatus training) {
             Map<Resource, ResourceView> resources = new EnumMap<>(Resource.class);
@@ -56,7 +58,7 @@ public final class Views {
             return new CampView(camp.faction(), camp.mapWidth(), camp.mapHeight(), camp.builders(),
                     camp.buildersBusy(), storageCap,
                     camp.buildings().stream().map(BuildingView::of).toList(), resources,
-                    ArmyView.of(camp, training));
+                    ArmyView.of(camp, training), camp.treasures().stream().sorted().toList());
         }
     }
 

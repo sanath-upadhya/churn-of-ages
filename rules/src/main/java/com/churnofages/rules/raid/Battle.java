@@ -403,10 +403,22 @@ public final class Battle {
             hit(blocker, f.dps * dt);
             return;
         }
-        // Slide along the building: try the larger of the two moves on its own first.
-        double sx = f.x + Math.signum(dx) * step;
-        double sy = f.y + Math.signum(dy) * step;
-        double[][] tries = Math.abs(dx) >= Math.abs(dy)
+        // Slide along the building: try the larger of the two moves on its own first. When the
+        // goal sits straight behind the building, the sideways move heads for the nearer corner,
+        // so the fighter walks round it instead of rocking back and forth against it.
+        boolean alongX = Math.abs(dx) >= Math.abs(dy);
+        double sideX = Math.signum(dx);
+        double sideY = Math.signum(dy);
+        if (blocker != OFF_MAP) {
+            if (alongX && gy >= blocker.y && gy <= blocker.y + blocker.h) {
+                sideY = (f.y - blocker.y) < (blocker.y + blocker.h - f.y) ? -1 : 1;
+            } else if (!alongX && gx >= blocker.x && gx <= blocker.x + blocker.w) {
+                sideX = (f.x - blocker.x) < (blocker.x + blocker.w - f.x) ? -1 : 1;
+            }
+        }
+        double sx = f.x + sideX * step;
+        double sy = f.y + sideY * step;
+        double[][] tries = alongX
                 ? new double[][]{{sx, f.y}, {f.x, sy}}
                 : new double[][]{{f.x, sy}, {sx, f.y}};
         for (double[] t : tries) {

@@ -10,11 +10,13 @@ import com.churnofages.rules.raid.RaidSetup;
 import com.churnofages.rules.raid.RaidViolation;
 import com.churnofages.rules.raid.RaidViolation.Reason;
 import com.churnofages.server.camp.CampService;
+import com.churnofages.server.chapter.ChapterService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.ChurnSnapshot;
 import com.churnofages.server.churn.RivalMapper;
 import com.churnofages.server.raid.RaidDocument.InputDoc;
 import com.churnofages.server.raid.RaidDocument.Status;
+import com.churnofages.server.raid.RaidDocument.Target;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -28,7 +30,8 @@ import java.util.Optional;
 import java.util.function.LongFunction;
 
 /**
- * Live raids on the computer-run rival's camp. The battle runs on the server's clock: every
+ * Live raids on the computer-run rival's camp, or on the shore altar while Kamadhenu waits there
+ * in the player's window. The battle runs on the server's clock: every
  * request replays it from its seed and inputs up to now, so the server alone decides what
  * happened. A raid that ran out of time while nobody was looking is finished on the next request.
  *
@@ -44,15 +47,17 @@ public class RaidService {
     private final RaidRules rules;
     private final CampService campService;
     private final ChurnService churnService;
+    private final ChapterService chapterService;
     private final RaidSeeds seeds;
     private final Clock clock;
 
     public RaidService(RaidRepository repository, RaidRules rules, CampService campService,
-                       ChurnService churnService, RaidSeeds seeds, Clock clock) {
+                       ChurnService churnService, ChapterService chapterService, RaidSeeds seeds, Clock clock) {
         this.repository = repository;
         this.rules = rules;
         this.campService = campService;
         this.churnService = churnService;
+        this.chapterService = chapterService;
         this.seeds = seeds;
         this.clock = clock;
     }
@@ -89,29 +94,42 @@ public class RaidService {
         }
     }
 
-    /**
-     * Starts a raid on the rival's camp with these troops. The rival first catches up to now,
-     * so the raid meets its camp as it stands.
-     *
-     * @throws RaidViolation if a raid is already running or the troops aren't the player's to bring
-     */
+    /** Starts a raid on the rival's camp. See {@link #start(String, Map, Target)}. */
     public RaidState start(String playerId, Map<UnitType, Integer> troops) {
+        return start(playerId, troops, Target.CAMP);
+    }
+
+    /**
+     * Starts a raid with these troops on the rival's camp, or on the shore altar. The rival first
+     * catches up to now, so the raid meets its camp (or its altar guards) as they stand.
+     *
+     * @throws RaidViolation if a raid is already running, the troops aren't the player's to bring,
+     *                       or the altar isn't open to the player
+     */
+    public RaidState start(String playerId, Map<UnitType, Integer> troops, Target target) {
         Optional<RaidState> running = current(playerId);
         if (running.isPresent() && !running.get().battle().ended()) {
             throw new RaidViolation(Reason.RAID_UNDER_WAY, "A raid is already under way");
         }
         dismiss(playerId);
 
+        boolean altar = target == Target.ALTAR;
+        boolean altarOpen = altar && chapterService.state(playerId).state().altarOpen(clock.instant());
         ChurnSnapshot snapshot = churnService.state(playerId);
         Camp raider = snapshot.camp().result().camp();
-        Camp defender = snapshot.rival().camp();
         Instant now = snapshot.serverTime();
         rules.checkStart(raider, troops);
+        if (altar && !altarOpen) {
+            throw new RaidViolation(Reason.ALTAR_CLOSED, "The shore altar isn't yours to raid right now");
+        }
+        Camp defender = altar ? chapterService.rules().altarCamp(snapshot.rival().camp(), now)
+                : snapshot.rival().camp();
 
         RaidDocument doc = new RaidDocument();
         doc.setPlayerId(playerId);
         doc.setActiveFor(playerId);
         doc.setStatus(Status.ACTIVE);
+        doc.setTarget(target);
         doc.setStartedAt(now);
         doc.setSeed(seeds.seeds().getAsLong());
         doc.setAttackers(RaidMapper.names(new RaidSetup(0, defender, troops).attackers()));
@@ -189,7 +207,11 @@ public class RaidService {
         return rules.replay(RaidMapper.setup(doc), RaidMapper.inputs(doc), tick);
     }
 
-    /** Saves the raid as finished, then applies its losses and loot to both camps. */
+    /**
+     * Saves the raid as finished, then applies its losses and loot to both camps. The altar's
+     * guards are the rival's own troops, so their losses come off the rival's camp too. A win
+     * on the altar, or on the rival's camp while it holds Kamadhenu, claims the treasure.
+     */
     private void finish(RaidDocument doc, Battle battle) {
         RaidResult result = battle.result();
         doc.setStatus(Status.FINISHED);
@@ -200,6 +222,9 @@ public class RaidService {
         String playerId = doc.getPlayerId();
         campService.change(playerId, (camp, now) -> rules.applyToRaider(camp, result, now));
         churnService.changeRivalCamp(playerId, (camp, now) -> rules.applyToDefender(camp, result, now));
+        if (result.victory()) {
+            chapterService.raidWon(playerId, doc.getTarget() == Target.ALTAR, doc.getFinishedAt());
+        }
     }
 
     /** A raid and its battle stepped to {@code serverTime} (or to its end, once it has ended). */

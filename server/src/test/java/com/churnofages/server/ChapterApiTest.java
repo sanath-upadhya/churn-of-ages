@@ -1,0 +1,275 @@
+package com.churnofages.server;
+
+import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.server.camp.CampRepository;
+import com.churnofages.server.camp.CampService;
+import com.churnofages.server.churn.CampaignDocument;
+import com.churnofages.server.churn.CampaignDocument.ChurnDoc;
+import com.churnofages.server.churn.CampaignDocument.RisenDoc;
+import com.churnofages.server.churn.CampaignRepository;
+import com.churnofages.server.churn.ChurnService;
+import com.churnofages.server.raid.DefenseRepository;
+import com.churnofages.server.raid.RaidRepository;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Kamadhenu through the API, against a real MongoDB in Docker. Skipped without Docker. Seeds
+ * are fixed and the clock is moved by hand. Kamadhenu's rise is written straight into the
+ * campaign, so the tests don't have to pull the meter to 15% first.
+ */
+@SpringBootTest(properties = "auth.jwt-secret=test-secret-test-secret-test-secret-0123")
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+@Import({GameApiTest.Config.class, RaidApiTest.FixedSeeds.class})
+class ChapterApiTest {
+
+    private static final String PLAYER = "test-player-0005";
+    private static final Instant T0 = Instant.parse("2026-12-18T00:00:00Z");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private GameApiTest.MutableClock clock;
+
+    @Autowired
+    private CampRepository camps;
+
+    @Autowired
+    private CampaignRepository campaigns;
+
+    @Autowired
+    private RaidRepository raids;
+
+    @Autowired
+    private DefenseRepository defenses;
+
+    @Autowired
+    private CampService campService;
+
+    @Autowired
+    private ChurnService churnService;
+
+    @BeforeEach
+    void reset() {
+        camps.deleteAll();
+        campaigns.deleteAll();
+        raids.deleteAll();
+        defenses.deleteAll();
+        clock.set(T0);
+    }
+
+    /** Gives the player troops at home, and strips the rival to its Sabha with the given warriors. */
+    private void armies(int guardians, int rivalWarriors) {
+        campService.change(PLAYER, (camp, now) -> camp.withArmy(
+                Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, guardians))));
+        churnService.changeRivalCamp(PLAYER, (camp, now) -> camp
+                .withBuildings(camp.buildings().stream().filter(b -> b.type() == BuildingType.SABHA).toList())
+                .withArmy(rivalWarriors == 0 ? Army.EMPTY
+                        : Army.EMPTY.withUnits(Map.of(UnitType.DANAVA_WARRIOR, rivalWarriors))));
+    }
+
+    /** Kamadhenu rises now, with the first raid window going to {@code firstRaid}. */
+    private void kamadhenuRises(Faction firstRaid) throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        doc.setChurn(new ChurnDoc(c.progress(), c.limit(), c.asOf(), c.sides(),
+                List.of(new RisenDoc(Treasure.KAMADHENU, clock.instant(), 900, 600, firstRaid))));
+        campaigns.save(doc);
+    }
+
+    @Test
+    void beforeItRisesThereIsNothingToRaid() throws Exception {
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.treasure").value("Kamadhenu"))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.altarOpen").value(false));
+
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"ALTAR\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ALTAR_CLOSED"));
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"MOON\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void winningTheAltarRaidClaimsKamadhenuAndItsGrainBonus() throws Exception {
+        armies(6, 4);
+        kamadhenuRises(Faction.DEVA);
+
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("AT_ALTAR"))
+                .andExpect(jsonPath("$.playerWindow").value(true))
+                .andExpect(jsonPath("$.altarOpen").value(true))
+                .andExpect(jsonPath("$.windowEndsAt").value("2026-12-18T00:15:00Z"))
+                .andExpect(jsonPath("$.guards[0].type").value("DANAVA_WARRIOR"))
+                .andExpect(jsonPath("$.guards[0].count").value(2));
+
+        double rateBefore = grainRate();
+        startRaid("{\"units\":{\"GUARDIAN\":6},\"target\":\"ALTAR\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.target").value("ALTAR"))
+                .andExpect(jsonPath("$.hasChampion").value(true))
+                .andExpect(jsonPath("$.structures[?(@.type == 'ALTAR')]", hasSize(1)));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.altarRaidUnderWay").value(true));
+        dropSix();
+        input("{\"kind\":\"DROP_CHAMPION\",\"x\":0.5,\"y\":9}").andExpect(status().isOk());
+
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player()))
+                .andExpect(jsonPath("$.raid.status").value("FINISHED"))
+                .andExpect(jsonPath("$.raid.result.victory").value(true))
+                .andExpect(jsonPath("$.raid.result.lootGrain").value(0));
+
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"))
+                .andExpect(jsonPath("$.holdEndsAt").exists())
+                .andExpect(jsonPath("$.grainBonusPercent").value(25));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures[0]").value("KAMADHENU"));
+        assertThat(grainRate()).isEqualTo(rateBefore * 1.25);
+    }
+
+    @Test
+    void whenTheRivalGetsTheWindowItTakesKamadhenuAndARaidOnItsCampStealsItBack() throws Exception {
+        armies(6, 0);
+        kamadhenuRises(Faction.ASURA);
+
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_RIVAL"))
+                .andExpect(jsonPath("$.altarOpen").value(false));
+        assertThat(campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp().treasures())
+                .containsExactly(Treasure.KAMADHENU);
+
+        startRaid("{\"units\":{\"GUARDIAN\":6}}").andExpect(status().isOk());
+        dropSix();
+        input("{\"kind\":\"DROP_CHAMPION\",\"x\":0.5,\"y\":7}").andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player()))
+                .andExpect(jsonPath("$.raid.result.victory").value(true));
+
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"));
+        assertThat(campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp().treasures()).isEmpty();
+    }
+
+    @Test
+    void theRivalRaidsAnUndefendedHolderAndThePlayerCanWatchTheReplay() throws Exception {
+        armies(6, 0);
+        kamadhenuRises(Faction.ASURA);
+        // Steal it, then leave the camp empty while the rival trains a big party.
+        startRaid("{\"units\":{\"GUARDIAN\":6}}").andExpect(status().isOk());
+        dropSix();
+        input("{\"kind\":\"DROP_CHAMPION\",\"x\":0.5,\"y\":7}").andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player())).andExpect(jsonPath("$.raid.result.victory").value(true));
+        mvc.perform(post("/api/raids/current/dismiss").with(player())).andExpect(status().isOk());
+        mvc.perform(get("/api/chapter").with(player())).andExpect(jsonPath("$.status").value("HELD_BY_YOU"));
+        armies(0, 20);
+
+        clock.advance(Duration.ofMinutes(6));
+        String chapter = mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_RIVAL"))
+                .andExpect(jsonPath("$.defenses", hasSize(1)))
+                .andExpect(jsonPath("$.defenses[0].held").value(false))
+                .andExpect(jsonPath("$.defenses[0].tookTreasure").value(true))
+                .andExpect(jsonPath("$.defenses[0].seen").value(false))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures", hasSize(0)));
+
+        String id = JsonPath.read(chapter, "$.defenses[0].id");
+        mvc.perform(get("/api/defenses/" + id + "/replay?tick=0").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REPLAY"))
+                .andExpect(jsonPath("$.hasChampion").value(false))
+                .andExpect(jsonPath("$.tick").value(0))
+                .andExpect(jsonPath("$.fighters", hasSize(lessThanOrEqualTo(3))));
+        mvc.perform(get("/api/defenses/" + id + "/replay?tick=5000").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tick", lessThanOrEqualTo(1800)))
+                .andExpect(jsonPath("$.result.victory").value(true));
+        mvc.perform(get("/api/defenses/nope/replay?tick=0").with(player()))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/defenses/" + id + "/seen").with(player())).andExpect(status().isOk());
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.defenses[0].seen").value(true));
+    }
+
+    @Test
+    void holdingItForThirtyMinutesFinishesTheChapter() throws Exception {
+        armies(6, 0);
+        kamadhenuRises(Faction.DEVA);
+        startRaid("{\"units\":{\"GUARDIAN\":6},\"target\":\"ALTAR\"}").andExpect(status().isOk());
+        dropSix();
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player())).andExpect(jsonPath("$.raid.result.victory").value(true));
+        // A big army at home turns away whatever the rival sends.
+        campService.change(PLAYER, (camp, now) -> camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, 60))));
+
+        clock.advance(Duration.ofMinutes(31));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("WON"))
+                .andExpect(jsonPath("$.wonAt").exists())
+                .andExpect(jsonPath("$.nextRivalRaidAt").doesNotExist());
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures[0]").value("KAMADHENU"));
+    }
+
+    private void dropSix() throws Exception {
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());
+    }
+
+    private double grainRate() throws Exception {
+        String json = mvc.perform(get("/api/state").with(player())).andReturn().getResponse().getContentAsString();
+        return JsonPath.<Number>read(json, "$.camp.resources.GRAIN.ratePerHour").doubleValue();
+    }
+
+    private ResultActions startRaid(String body) throws Exception {
+        return mvc.perform(post("/api/raids").with(player()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions input(String body) throws Exception {
+        return mvc.perform(post("/api/raids/current/inputs").with(player())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private static RequestPostProcessor player() {
+        return jwt().jwt(token -> token.subject(PLAYER));
+    }
+}

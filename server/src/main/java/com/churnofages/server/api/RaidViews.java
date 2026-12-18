@@ -30,6 +30,8 @@ public final class RaidViews {
     public record RaidView(
             String id,
             String status,
+            String target,
+            boolean hasChampion,
             Instant serverTime,
             Instant startedAt,
             Instant endsAt,
@@ -51,7 +53,17 @@ public final class RaidViews {
             ResultView result) {
 
         static RaidView of(RaidState state, Rules rules) {
-            Battle battle = state.battle();
+            var doc = state.doc();
+            return of(doc.getId(), doc.getStatus().name(), doc.getTarget().name(), state.serverTime(),
+                    doc.getStartedAt(), state.battle(), rules);
+        }
+
+        /**
+         * A battle as it stands at its current tick. {@code status} is ACTIVE or FINISHED for a
+         * player's raid, REPLAY for a rival raid being watched back; {@code target} is CAMP or ALTAR.
+         */
+        static RaidView of(String id, String status, String target, Instant serverTime, Instant startedAt,
+                           Battle battle, Rules rules) {
             RaidSettings settings = battle.settings();
             List<TroopView> troops = new ArrayList<>();
             Map<UnitType, Integer> remaining = battle.remaining();
@@ -64,13 +76,14 @@ public final class RaidViews {
             RaidSettings.AstraSpec a = settings.astra();
             Battle.AstraBlast blast = battle.astraBlast();
             RaidResult result = battle.result();
-            var doc = state.doc();
             return new RaidView(
-                    doc.getId(),
-                    doc.getStatus().name(),
-                    state.serverTime(),
-                    doc.getStartedAt(),
-                    doc.getStartedAt().plusMillis(settings.durationTicks() * settings.tickMillis()),
+                    id,
+                    status,
+                    target,
+                    battle.hasChampion(),
+                    serverTime,
+                    startedAt,
+                    startedAt.plusMillis(settings.durationTicks() * settings.tickMillis()),
                     battle.tick(),
                     settings.durationTicks(),
                     settings.tickMillis(),
