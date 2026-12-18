@@ -232,10 +232,9 @@ export class RaidScene extends Phaser.Scene {
     const frames = (['blast-0', 'blast-1', 'blast-2'] as const).map((key) =>
       placeArt(this, key, c.x, c.y).setScale(scale).setVisible(false),
     );
-    const times = [0, 160, 420];
-    frames.forEach((frame, i) => {
-      this.time.delayedCall(times[i], () => {
-        frames.forEach((other, k) => other.setVisible(k === i));
+    [0, 160, 420].forEach((at, i) => {
+      this.time.delayedCall(at, () => {
+        frames.forEach((frame, k) => frame.setVisible(k === i));
       });
     });
     this.tweens.add({
