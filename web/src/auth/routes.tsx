@@ -9,7 +9,6 @@ import {
 } from '@sanath-upadhya/auth';
 import { Navigate, type RouteObject } from 'react-router';
 import { App } from '../App';
-import { SignedInBar } from './SignedInBar';
 
 /** The sign-in screens for visitors, and the camp for signed-in players. */
 export const routes: RouteObject[] = [
@@ -24,11 +23,8 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    element: (
-      <RequireAuth>
-        <SignedInBar />
-      </RequireAuth>
-    ),
+    // The camp header holds the user menu (sign out), so the guard needs nothing beside it.
+    element: <RequireAuth />,
     children: [{ path: '/', element: <App /> }],
   },
   { path: '*', element: <Navigate to="/" replace /> },

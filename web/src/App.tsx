@@ -11,6 +11,7 @@ import { useChurn } from './churn/useChurn';
 import { ChurnMeter } from './churn/ChurnMeter';
 import { RopePostPanel } from './churn/RopePostPanel';
 import { RivalPanel } from './rival/RivalPanel';
+import { UserMenu } from './auth/UserMenu';
 
 const RESYNC_MS = 60_000;
 
@@ -119,6 +120,10 @@ export function App() {
   if (!state || !catalog || !sceneView) {
     return (
       <div className="loading">
+        {/* Signing out stays possible even when the camp can't load. */}
+        <div className="loading-user">
+          <UserMenu />
+        </div>
         <h1>Churn of Ages</h1>
         <p>{message ?? 'Opening your camp…'}</p>
       </div>
@@ -134,7 +139,10 @@ export function App() {
           <h1>Churn of Ages</h1>
           <span className="subtitle">Deva camp</span>
         </div>
-        <ResourceBar camp={state.camp} nowMs={nowMs} />
+        <div className="top-right">
+          <ResourceBar camp={state.camp} nowMs={nowMs} />
+          <UserMenu />
+        </div>
       </header>
       {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
 

@@ -53,14 +53,22 @@ button.link {
 .app { display: flex; flex-direction: column; height: 100%; padding-top: 8px; }
 
 .top {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
   padding: 12px 24px; border-bottom: 3px solid var(--ink); background: var(--cream);
+  /* Above the churn meter, so the user menu can open over it. */
+  position: relative; z-index: 20;
+}
+/* The resource cards and the user button. On a narrow window they wrap onto new rows
+   instead of running into each other. */
+.top-right {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px;
+  margin-left: auto;
 }
 .title { display: flex; align-items: baseline; gap: 12px; }
 .title h1 { font-size: 30px; color: var(--red); letter-spacing: 0.5px; }
 .subtitle { font-weight: 700; color: var(--indigo); text-transform: uppercase; letter-spacing: 2px; font-size: 13px; }
 
-.resource-bar { display: flex; gap: 12px; }
+.resource-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 .chip {
   display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: baseline;
   padding: 6px 12px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper);
@@ -77,14 +85,56 @@ button.link {
 .chip.full .chip-rate { color: var(--red); font-weight: 700; }
 
 .body { flex: 1; display: flex; gap: 20px; padding: 20px 24px; min-height: 0; }
-.map-frame { flex: 1; min-width: 0; padding: 10px; }
+/* Room around the map for its painted frame (9px ring, plus 6px of drop shadow). */
+.map-frame { flex: 1; min-width: 0; min-height: 0; display: flex; padding: 12px 18px 18px 12px; }
+/* The space the map is fitted into: everything beside the Build panel, under the churn meter. */
+.camp-map-space {
+  flex: 1; min-width: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center;
+}
 /* The map sits in a painted frame: ink, red band, ink. */
 .camp-map {
-  width: 100%; margin: 0 auto; line-height: 0; background: var(--sand);
+  flex: none; line-height: 0; background: var(--sand);
   border: 3px solid var(--ink);
   box-shadow: 0 0 0 6px var(--red), 0 0 0 9px var(--ink), 6px 6px 0 9px var(--ink);
 }
+.camp-map-canvas { overflow: hidden; }
 .camp-map canvas { display: block; }
+
+/* The user button at the end of the header, and the menu it opens. */
+.user-menu { position: relative; flex: none; }
+button.user-button {
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border-radius: 50%; background: var(--indigo); color: var(--cream);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+button.user-button:hover:not(:disabled) { background: #3a4b80; }
+button.user-button.open,
+button.user-button.open:hover:not(:disabled) {
+  background: #1b2547; transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink);
+}
+button.user-button:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+.user-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 50; min-width: 220px;
+  background: var(--cream); border: 2px solid var(--ink); border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--ink); padding: 10px 0 6px;
+}
+.user-dropdown-who { display: grid; gap: 2px; padding: 0 14px 8px; }
+.user-dropdown-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #6b5d4f;
+}
+.user-dropdown-name { font-size: 16px; font-weight: 700; color: var(--indigo); overflow-wrap: anywhere; }
+.user-dropdown hr { border: none; border-top: 2px dashed var(--ink); margin: 0 0 6px; opacity: 0.35; }
+button.user-dropdown-signout {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px;
+  background: none; border: none; border-radius: 0; box-shadow: none;
+  color: var(--red); font-size: 15px; text-align: left;
+}
+button.user-dropdown-signout:hover:not(:disabled),
+button.user-dropdown-signout:focus-visible { background: #fbe3a9; outline: none; }
+button.user-dropdown-signout:active:not(:disabled) { transform: none; box-shadow: none; }
+
+.loading { position: relative; }
+.loading-user { position: absolute; top: 20px; right: 24px; }
 
 .side { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 
