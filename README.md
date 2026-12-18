@@ -209,10 +209,49 @@ rope post, so the shared meter moves for both sides.
 
 The web app shows this in a separate "Asura rival" panel beside the camp; the map is unchanged.
 
+## Raids
+
+From the rival panel, pick how many trained guardians and sky archers to take and start a
+live raid on the asura rival's camp. The raid screen shows its camp in the same 2.5D view.
+
+- **Playing it.** Pick a troop card and click the shaded band along the map's edge to land a
+  few at a time. Land the champion, Vira, the same way. While Vira is on the field, aim the
+  Agneyastra once anywhere on the map: it burns every asura and building in a circle. Troops
+  fight on their own. End raid calls them home early.
+- **The server runs the battle.** A raid stores its seed, both sides as they were at the start,
+  and every input with the battle tick it landed on. Any request replays those inputs from the
+  seed up to now, so the battle moves on the server's clock and a reload or a second tab sees
+  the same fight. The rules are plain Java in `rules/src/main/java/com/churnofages/rules/raid/`
+  (`Battle` steps the fight, `RaidRules` checks the start and replays).
+- **It ends** when every building falls, every deva who landed has fallen, time runs out, or
+  you end it. It counts as a victory if the Sabha falls or at least half the camp is destroyed
+  (walls don't count toward the share).
+- **Results.** Loot is a share of the rival's stored grain and timber, scaled by how much was
+  destroyed, and capped by your storage. Your fallen troops leave your army and its fallen
+  defenders leave its army. Loot and losses are applied once, when the raid is saved as
+  finished. The rival's buildings stand again after the raid.
+- **The browser polls** the raid four times a second while it runs; the design doc's WebSocket
+  stream can replace the polling later without changing the server's battle.
+- **All of the numbers are placeholders** to tune by playing: the 3-minute timer, drops of 3,
+  the 2-tile drop band, sight and reach, Vira's stats, the Agneyastra's radius and damage,
+  building hitpoints, the 40% loot share and the 50% victory line. They are in
+  `rules/src/main/java/com/churnofages/rules/raid/RaidSettings.java`.
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/raids/current` | The running raid, stepped to now, or a finished one you haven't left yet. `raid` is null when there is none. |
+| `POST /api/raids` | Start a raid: `{"units": {"GUARDIAN": 10, "SKY_ARCHER": 4}}`. |
+| `POST /api/raids/current/inputs` | `{"kind": "DROP_TROOPS", "unit": "GUARDIAN", "count": 3, "x": 0.5, "y": 6}`, `DROP_CHAMPION` and `FIRE_ASTRA` with `x` and `y`, or `RETREAT`. |
+| `POST /api/raids/current/dismiss` | Leave a finished raid's results. |
+
+Refusal codes (`409`): `RAID_UNDER_WAY`, `NO_RAID`, `RAID_OVER`, `NO_TROOPS`, `BAD_COUNT`,
+`NOT_ENOUGH_TROOPS`, `WRONG_SIDE`, `NONE_LEFT`, `OUTSIDE_DROP_ZONE`, `OUT_OF_BOUNDS`,
+`CHAMPION_ALREADY_DROPPED`, `CHAMPION_NOT_ON_FIELD`, `ASTRA_USED`.
+
 ## Still to do for the first chapter
 
 From the design doc's first playable version:
 
-- Live raids on the rival's camp, and replays of its raids on yours
+- The rival raiding your camp, and replays of raids
 - Kamadhenu rising at the shore altar, claiming it, and its grain bonus
 - WebSocket push for finished timers and raid warnings, and the persisted event log

@@ -1,0 +1,89 @@
+package com.churnofages.server.raid;
+
+import com.churnofages.server.churn.CampaignDocument.RivalCampDoc;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One raid, as stored in the {@code raids} collection. The battle itself is never stored: the
+ * seed, the camp that was attacked and the inputs replay it exactly, so the server works it out
+ * again on every request.
+ */
+@Document("raids")
+public class RaidDocument {
+
+    public enum Status { ACTIVE, FINISHED }
+
+    @Id
+    private String id;
+
+    /** The raiding player. */
+    @Indexed
+    private String playerId;
+
+    /**
+     * The player's id while the raid runs, missing once it ends. The unique index on it lets
+     * each player have only one raid running at a time.
+     */
+    @Indexed(unique = true, sparse = true)
+    private String activeFor;
+
+    private Status status;
+    private Instant startedAt;
+    private long seed;
+    /** Troops brought, by unit type name. */
+    private Map<String, Integer> attackers;
+    /** The rival's camp as it was when the raid began. */
+    private RivalCampDoc defender;
+    private List<InputDoc> inputs = new ArrayList<>();
+    private ResultDoc result;
+    private Instant finishedAt;
+    /** The player has seen the result and gone back to their camp. */
+    private boolean seen;
+
+    @Version
+    private Long version;
+
+    /** One thing the player did, at the tick the server received it. */
+    public record InputDoc(String kind, long tick, String unit, Integer count, Double x, Double y) {
+    }
+
+    public record ResultDoc(String reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
+                            boolean victory, long lootGrain, long lootTimber, Map<String, Integer> attackerLosses,
+                            Map<String, Integer> defenderLosses, boolean championFell) {
+    }
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getPlayerId() { return playerId; }
+    public void setPlayerId(String playerId) { this.playerId = playerId; }
+    public String getActiveFor() { return activeFor; }
+    public void setActiveFor(String activeFor) { this.activeFor = activeFor; }
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
+    public Instant getStartedAt() { return startedAt; }
+    public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
+    public long getSeed() { return seed; }
+    public void setSeed(long seed) { this.seed = seed; }
+    public Map<String, Integer> getAttackers() { return attackers; }
+    public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
+    public RivalCampDoc getDefender() { return defender; }
+    public void setDefender(RivalCampDoc defender) { this.defender = defender; }
+    public List<InputDoc> getInputs() { return inputs; }
+    public void setInputs(List<InputDoc> inputs) { this.inputs = inputs; }
+    public ResultDoc getResult() { return result; }
+    public void setResult(ResultDoc result) { this.result = result; }
+    public Instant getFinishedAt() { return finishedAt; }
+    public void setFinishedAt(Instant finishedAt) { this.finishedAt = finishedAt; }
+    public boolean isSeen() { return seen; }
+    public void setSeen(boolean seen) { this.seen = seen; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+}

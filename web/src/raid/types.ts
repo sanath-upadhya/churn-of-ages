@@ -1,0 +1,121 @@
+/** What the raid endpoints send back. Mirrors the server's RaidViews. */
+import type { BuildingType, UnitType } from '../types';
+
+/** Any unit in a battle, the rival's asura troops included. */
+export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER';
+
+export type ChampionState = 'READY' | 'ON_FIELD' | 'FALLEN';
+export type EndReason = 'TIME_UP' | 'RETREAT' | 'ALL_DESTROYED' | 'RAIDERS_GONE';
+
+export interface TroopView {
+  type: UnitType;
+  name: string;
+  brought: number;
+  /** Still waiting to be dropped. */
+  remaining: number;
+  hitpoints: number;
+  damagePerSecond: number;
+  range: number;
+}
+
+export interface ChampionView {
+  name: string;
+  description: string;
+  hitpoints: number;
+  state: ChampionState;
+}
+
+export interface AstraView {
+  name: string;
+  description: string;
+  /** Blast radius in tiles. */
+  radius: number;
+  used: boolean;
+  firedAtTick: number | null;
+  x: number | null;
+  y: number | null;
+}
+
+/** Positions are in map tiles; fighters stand at fractional tiles. */
+export interface FighterView {
+  id: string;
+  side: 'RAIDER' | 'DEFENDER';
+  /** Null for the champion. */
+  type: BattleUnitType | null;
+  name: string;
+  champion: boolean;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface StructureView {
+  id: string;
+  type: BuildingType;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  level: number;
+  hp: number;
+  maxHp: number;
+  destroyed: boolean;
+}
+
+export interface LossView {
+  type: BattleUnitType;
+  name: string;
+  count: number;
+}
+
+export interface ResultView {
+  reason: EndReason;
+  victory: boolean;
+  destructionPercent: number;
+  sabhaDestroyed: boolean;
+  lootGrain: number;
+  lootTimber: number;
+  raiderLosses: LossView[];
+  defenderLosses: LossView[];
+  championFell: boolean;
+}
+
+export interface RaidView {
+  id: string;
+  status: 'ACTIVE' | 'FINISHED';
+  serverTime: string;
+  startedAt: string;
+  endsAt: string;
+  tick: number;
+  durationTicks: number;
+  tickMillis: number;
+  mapWidth: number;
+  mapHeight: number;
+  dropZoneDepth: number;
+  maxDrop: number;
+  troops: TroopView[];
+  champion: ChampionView;
+  astra: AstraView;
+  destructionPercent: number;
+  lootGrain: number;
+  lootTimber: number;
+  fighters: FighterView[];
+  structures: StructureView[];
+  result: ResultView | null;
+}
+
+export interface CurrentRaidView {
+  serverTime: string;
+  raid: RaidView | null;
+}
+
+/** What the player has picked in the tray: a troop type to drop, the champion, or the astra to aim. */
+export type RaidTool = { kind: 'troop'; unit: UnitType } | { kind: 'champion' } | { kind: 'astra' };
+
+export type RaidInputBody =
+  | { kind: 'DROP_TROOPS'; unit: UnitType; count: number; x: number; y: number }
+  | { kind: 'DROP_CHAMPION'; x: number; y: number }
+  | { kind: 'FIRE_ASTRA'; x: number; y: number }
+  | { kind: 'RETREAT' };

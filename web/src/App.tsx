@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, CommandRefused } from './api';
 import type { BuildingSpecView, BuildingType, CatalogView, EventView, StateView } from './types';
 import { CampMap } from './game/CampMap';
@@ -12,8 +12,12 @@ import { ChurnMeter } from './churn/ChurnMeter';
 import { RopePostPanel } from './churn/RopePostPanel';
 import { RivalPanel } from './rival/RivalPanel';
 import { UserMenu } from './auth/UserMenu';
+import { useRaid } from './raid/useRaid';
 
 const RESYNC_MS = 60_000;
+
+// The raid screen loads only when a raid starts, which keeps the camp's first download smaller.
+const RaidScreen = lazy(() => import('./raid/RaidScreen').then((m) => ({ default: m.RaidScreen })));
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogView | null>(null);
@@ -116,6 +120,7 @@ export function App() {
 
   const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
   const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
+  const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
 
   if (!state || !catalog || !sceneView) {
     return (
@@ -144,69 +149,90 @@ export function App() {
           <UserMenu />
         </div>
       </header>
-      {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
-
-      <main className="body">
-        <div className="map-frame">
-          <CampMap
-            view={sceneView}
-            onTileClick={onTileClick}
-            onBuildingClick={(id) => {
-              setSelectedId(id);
-              setPlacing(null);
-            }}
-            onCancelPlacing={() => setPlacing(null)}
+      {raid.raid ? (
+        <Suspense fallback={<p className="loading">Sailing to the asura camp…</p>}>
+          <RaidScreen
+            raid={raid.raid}
+            busy={raid.busy}
+            serverNow={raid.serverNow}
+            send={raid.send}
+            onBackToCamp={() => void raid.backToCamp()}
+            onMessage={setMessage}
           />
-        </div>
-        <aside className="side">
-          {selected ? (
-            <>
-              <BuildingPanel
-                camp={state.camp}
-                building={selected}
-                spec={specs.get(selected.type)!}
-                nowMs={nowMs}
-                busy={busy}
-                onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
-                onClose={() => setSelectedId(null)}
+        </Suspense>
+      ) : (
+        <>
+          {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
+
+          <main className="body">
+            <div className="map-frame">
+              <CampMap
+                view={sceneView}
+                onTileClick={onTileClick}
+                onBuildingClick={(id) => {
+                  setSelectedId(id);
+                  setPlacing(null);
+                }}
+                onCancelPlacing={() => setPlacing(null)}
               />
-              {selected.type === 'BARRACKS' && (
-                <BarracksPanel
+            </div>
+            <aside className="side">
+              {selected ? (
+                <>
+                  <BuildingPanel
+                    camp={state.camp}
+                    building={selected}
+                    spec={specs.get(selected.type)!}
+                    nowMs={nowMs}
+                    busy={busy}
+                    onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
+                    onClose={() => setSelectedId(null)}
+                  />
+                  {selected.type === 'BARRACKS' && (
+                    <BarracksPanel
+                      camp={state.camp}
+                      units={catalog.training.units}
+                      nowMs={nowMs}
+                      busy={busy}
+                      onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
+                      onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                    />
+                  )}
+                </>
+              ) : (
+                <BuildMenu
                   camp={state.camp}
-                  units={catalog.training.units}
+                  catalog={catalog.buildings}
                   nowMs={nowMs}
-                  busy={busy}
-                  onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
-                  onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                  placing={placing}
+                  onPlace={(type) => {
+                    setPlacing(type);
+                    setSelectedId(null);
+                  }}
                 />
               )}
-            </>
-          ) : (
-            <BuildMenu
-              camp={state.camp}
-              catalog={catalog.buildings}
-              nowMs={nowMs}
-              placing={placing}
-              onPlace={(type) => {
-                setPlacing(type);
-                setSelectedId(null);
-              }}
-            />
-          )}
-          {rope.churn && (
-            <RopePostPanel
-              churn={rope.churn}
-              camp={state.camp}
-              nowMs={nowMs}
-              busy={rope.busy || busy}
-              onStart={(workers) => void rope.startShift(workers)}
-              onRecall={() => void rope.recallWorkers()}
-            />
-          )}
-          <RivalPanel nowMs={nowMs} />
-          <EventLog events={events} specs={specs} units={catalog.training.units} />
-        </aside>
-      </main>
+              {rope.churn && (
+                <RopePostPanel
+                  churn={rope.churn}
+                  camp={state.camp}
+                  nowMs={nowMs}
+                  busy={rope.busy || busy}
+                  onStart={(workers) => void rope.startShift(workers)}
+                  onRecall={() => void rope.recallWorkers()}
+                />
+              )}
+              <RivalPanel
+                nowMs={nowMs}
+                camp={state.camp}
+                units={catalog.training.units}
+                busy={raid.busy || busy}
+                onStartRaid={(units) => void raid.start(units)}
+              />
+              <EventLog events={events} specs={specs} units={catalog.training.units} />
+            </aside>
+          </main>
+        </>
+      )}
 
       {message && <div className="toast" role="status">{message}</div>}
     </div>

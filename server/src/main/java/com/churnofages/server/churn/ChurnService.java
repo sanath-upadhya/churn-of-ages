@@ -19,11 +19,13 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -41,14 +43,16 @@ public class ChurnService {
     private final ChurnRules rules;
     private final RivalTurns rivalTurns;
     private final RivalSettings rivalSettings;
+    private final Clock clock;
 
     public ChurnService(CampaignRepository repository, CampService campService, ChurnRules rules,
-                        RivalTurns rivalTurns, RivalSettings rivalSettings) {
+                        RivalTurns rivalTurns, RivalSettings rivalSettings, Clock clock) {
         this.repository = repository;
         this.campService = campService;
         this.rules = rules;
         this.rivalTurns = rivalTurns;
         this.rivalSettings = rivalSettings;
+        this.clock = clock;
     }
 
     /**
@@ -90,6 +94,28 @@ public class ChurnService {
 
     public ChurnRules rules() {
         return rules;
+    }
+
+    /**
+     * Changes the rival's camp with rules from elsewhere, such as what a raid took. The rival
+     * first catches up to now, so {@code change} gets its camp settled to that moment. Retries,
+     * and may call {@code change} again, if another change to the campaign lands first.
+     */
+    public Rival changeRivalCamp(String playerId, BiFunction<Camp, Instant, Camp> change) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampaignDocument doc = loadOrCreate(playerId, now);
+            RivalTurns.Progress progress = catchUp(doc, now);
+            Rival changed = progress.rival().withCamp(change.apply(progress.rival().camp(), now));
+            try {
+                save(doc, progress.churn(), changed);
+                return changed;
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
     }
 
     private ChurnSnapshot execute(String playerId, Function<Faction, ChurnCommand> command) {

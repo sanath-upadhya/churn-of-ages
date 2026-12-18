@@ -1,4 +1,7 @@
+import { useState, type ReactNode } from 'react';
 import { formatDuration, secondsUntil } from '../time';
+import { trainedBy } from '../training';
+import type { CampView, UnitSpecView, UnitType } from '../types';
 import type { RivalView } from './types';
 import { useRival } from './useRival';
 import './rival.css';
@@ -15,7 +18,15 @@ function meterPercent(points: number): string {
  * Stands on its own beside the camp; it doesn't touch the map. `nowMs` is the app's
  * ticking server-time clock, so countdowns move between reads.
  */
-export function RivalPanel({ nowMs }: { nowMs: number }) {
+interface Props {
+  nowMs: number;
+  camp: CampView;
+  units: UnitSpecView[];
+  busy: boolean;
+  onStartRaid(units: Partial<Record<UnitType, number>>): void;
+}
+
+export function RivalPanel({ nowMs, ...raid }: Props) {
   const { rival, failed } = useRival();
 
   if (!rival) {
@@ -26,10 +37,14 @@ export function RivalPanel({ nowMs }: { nowMs: number }) {
       </section>
     );
   }
-  return <RivalDetails rival={rival} nowMs={nowMs} />;
+  return (
+    <RivalDetails rival={rival} nowMs={nowMs}>
+      <RaidSetup nowMs={nowMs} {...raid} />
+    </RivalDetails>
+  );
 }
 
-function RivalDetails({ rival, nowMs }: { rival: RivalView; nowMs: number }) {
+function RivalDetails({ rival, nowMs, children }: { rival: RivalView; nowMs: number; children: ReactNode }) {
   const { army, rope } = rival;
   const building = rival.buildings.filter((b) => b.upgradeFinishesAt !== null);
   const bothSides = rope.totalPull + rope.playerTotalPull;
@@ -95,6 +110,58 @@ function RivalDetails({ rival, nowMs }: { rival: RivalView; nowMs: number }) {
           </ol>
         </>
       )}
+      {children}
     </section>
+  );
+}
+
+/** Pick how many of each trained troop to take, then start a live raid on the rival's camp. */
+function RaidSetup({ nowMs, camp, units, busy, onStartRaid }: Props) {
+  const trained = trainedBy(camp, nowMs);
+  const [picked, setPicked] = useState<Partial<Record<UnitType, number>>>({});
+  const available = units.filter((u) => (trained[u.type] ?? 0) > 0);
+  const chosen = Object.fromEntries(
+    units.map((u) => [u.type, Math.min(picked[u.type] ?? trained[u.type] ?? 0, trained[u.type] ?? 0)] as const).filter(([, n]) => n > 0),
+  ) as Partial<Record<UnitType, number>>;
+  const total = Object.values(chosen).reduce((a, b) => a + (b ?? 0), 0);
+
+  return (
+    <div className="raid-setup">
+      <h3 className="rival-subhead">Raid their camp</h3>
+      {available.length === 0 ? (
+        <p className="hint">Train troops in the barracks to raid the asura camp.</p>
+      ) : (
+        <>
+          <ul>
+            {available.map((u) => {
+              const max = trained[u.type] ?? 0;
+              return (
+                <li key={u.type}>
+                  <label htmlFor={`raid-${u.type}`}>{u.name}s</label>
+                  <span className="count-field">
+                    <input
+                      id={`raid-${u.type}`}
+                      type="number"
+                      min={0}
+                      max={max}
+                      value={chosen[u.type] ?? 0}
+                      onChange={(e) => {
+                        const n = Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0)));
+                        setPicked((old) => ({ ...old, [u.type]: n }));
+                      }}
+                    />
+                    <span className="hint">of {max}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="hint">Troops who fall in the raid leave your army. The rest come home.</p>
+          <button type="button" disabled={busy || total === 0} onClick={() => onStartRaid(chosen)}>
+            Start raid
+          </button>
+        </>
+      )}
+    </div>
   );
 }

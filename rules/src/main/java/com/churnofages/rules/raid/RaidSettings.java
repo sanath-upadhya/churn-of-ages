@@ -1,0 +1,113 @@
+package com.churnofages.rules.raid;
+
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.UnitType;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * The numbers that run a live raid. Every value in {@link #standard()} is a placeholder to tune
+ * in playtests: the design doc sets how a raid plays, not these numbers.
+ *
+ * @param tickMillis          how much game time one battle step covers
+ * @param durationTicks       the raid timer, in steps
+ * @param maxDropPerInput     the most troops one drop puts down ("a few at a time")
+ * @param dropZoneDepth       how far in from the map's edge troops may be dropped, in tiles
+ * @param attackerSight       raiders fight a defender this close instead of going for buildings
+ * @param defenderSight       defenders leave their post for a raider this close
+ * @param meleeReach          how close a hand-to-hand fighter must be to strike, in tiles
+ * @param speed               tiles per second, by unit type
+ * @param buildingHitpoints   hitpoints of a level 1 building, by type
+ * @param hitpointsPerLevel   each level above 1 adds this share of the level 1 hitpoints
+ * @param lootShare           share of the defender's stored grain and timber taken at 100% destruction
+ * @param victoryPercent      destruction that wins the raid even if the Sabha stands
+ */
+public record RaidSettings(
+        long tickMillis,
+        int durationTicks,
+        int maxDropPerInput,
+        double dropZoneDepth,
+        double attackerSight,
+        double defenderSight,
+        double meleeReach,
+        Map<UnitType, Double> speed,
+        ChampionSpec champion,
+        AstraSpec astra,
+        Map<BuildingType, Integer> buildingHitpoints,
+        double hitpointsPerLevel,
+        double lootShare,
+        int victoryPercent) {
+
+    public RaidSettings {
+        speed = Map.copyOf(speed);
+        buildingHitpoints = Map.copyOf(buildingHitpoints);
+        for (UnitType type : UnitType.values()) {
+            if (!speed.containsKey(type)) {
+                throw new IllegalArgumentException("Raid settings are missing a speed for " + type);
+            }
+        }
+        for (BuildingType type : BuildingType.values()) {
+            if (!buildingHitpoints.containsKey(type)) {
+                throw new IllegalArgumentException("Raid settings are missing hitpoints for " + type);
+            }
+        }
+    }
+
+    /**
+     * The deva champion who joins every raid. An original character, not a deity, as the design
+     * doc asks. Comes back after every raid, even if they fell.
+     */
+    public record ChampionSpec(String name, String description, int hitpoints, int damagePerSecond, int range,
+                               double speed) {
+    }
+
+    /** The champion's divine weapon: one blast per raid, fired where the player chooses. */
+    public record AstraSpec(String name, String description, double radius, int unitDamage, int buildingDamage) {
+    }
+
+    public double tickSeconds() {
+        return tickMillis / 1000.0;
+    }
+
+    /** Hitpoints of a building of this type and finished level; one still being built has half. */
+    public double hitpoints(BuildingType type, int level) {
+        int base = buildingHitpoints.get(type);
+        if (level < 1) {
+            return base * 0.5;
+        }
+        return base * (1 + hitpointsPerLevel * (level - 1));
+    }
+
+    public static RaidSettings standard() {
+        Map<UnitType, Double> speed = new EnumMap<>(UnitType.class);
+        speed.put(UnitType.GUARDIAN, 1.0);
+        speed.put(UnitType.SKY_ARCHER, 1.2);
+        speed.put(UnitType.DANAVA_WARRIOR, 1.1);
+        speed.put(UnitType.DAITYA_SLINGER, 1.2);
+        Map<BuildingType, Integer> hitpoints = new EnumMap<>(BuildingType.class);
+        hitpoints.put(BuildingType.SABHA, 1_500);
+        hitpoints.put(BuildingType.FIELDS, 400);
+        hitpoints.put(BuildingType.TIMBER_YARD, 400);
+        hitpoints.put(BuildingType.BARRACKS, 600);
+        hitpoints.put(BuildingType.WALL, 300);
+        hitpoints.put(BuildingType.ROPE_POST, 500);
+        return new RaidSettings(
+                100,
+                1_800,
+                3,
+                2.0,
+                3.0,
+                5.0,
+                0.6,
+                speed,
+                new ChampionSpec("Vira", "The deva champion. Tough and hard-hitting, and carries the Agneyastra.",
+                        600, 30, 1, 1.1),
+                new AstraSpec("Agneyastra", "A blast of divine fire that burns every asura and building in a circle.",
+                        2.5, 200, 300),
+                hitpoints,
+                0.5,
+                0.4,
+                50);
+    }
+}

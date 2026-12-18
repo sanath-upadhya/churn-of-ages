@@ -1,0 +1,683 @@
+package com.churnofages.rules.raid;
+
+import com.churnofages.rules.catalog.BuildingSpec;
+import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.catalog.UnitSpec;
+import com.churnofages.rules.model.Building;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Camp;
+import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.RaidInput.DropChampion;
+import com.churnofages.rules.raid.RaidInput.DropTroops;
+import com.churnofages.rules.raid.RaidInput.FireAstra;
+import com.churnofages.rules.raid.RaidInput.Retreat;
+import com.churnofages.rules.raid.RaidViolation.Reason;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.function.Function;
+
+/**
+ * One live raid, stepped forward a tick at a time. It is the only mutable thing in the rules:
+ * stepping a battle thousands of times through immutable copies would be slow, and a battle
+ * never outlives the request that replays it. Build one with {@link RaidRules#start} or
+ * {@link RaidRules#replay}.
+ *
+ * <p>Everything here is deterministic. The seed only places the defenders; after that the same
+ * inputs at the same ticks always give the same battle, so a raid can be replayed from its seed
+ * and inputs.
+ *
+ * <p>How fighters behave, kept simple for the first playable version:
+ * <ul>
+ *   <li>Raiders fight a defender within sight; otherwise they head for the nearest standing
+ *       building that isn't a wall, and attack it once in reach.</li>
+ *   <li>A building in the way stops them. They break through walls, and step round other
+ *       buildings where they can, breaking through only if they can't.</li>
+ *   <li>Defenders wait at their post by the barracks, leave it for a raider within sight, and
+ *       go back when no raider is near.</li>
+ *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
+ * </ul>
+ */
+public final class Battle {
+
+    public enum Side { RAIDER, DEFENDER }
+
+    public enum EndReason { TIME_UP, RETREAT, ALL_DESTROYED, RAIDERS_GONE }
+
+    public enum ChampionState { READY, ON_FIELD, FALLEN }
+
+    /** The champion's fighter id. */
+    public static final String CHAMPION_ID = "champion";
+
+    private static final double EPSILON = 1e-9;
+
+    private final RaidSettings settings;
+    private final RaidSetup setup;
+    private final int mapWidth;
+    private final int mapHeight;
+    private final List<Fighter> fighters = new ArrayList<>();
+    private final List<Structure> structures = new ArrayList<>();
+    private final Map<UnitType, Integer> remaining = new EnumMap<>(UnitType.class);
+    private final Map<UnitType, Integer> raiderLosses = new EnumMap<>(UnitType.class);
+    private final Map<UnitType, Integer> defenderLosses = new EnumMap<>(UnitType.class);
+    private final long grainAtStart;
+    private final long timberAtStart;
+    private final Faction raiderFaction;
+    private final UnitCatalog unitCatalog;
+
+    private long tick;
+    private long nextRaiderNumber = 1;
+    private ChampionState championState = ChampionState.READY;
+    private AstraBlast astraBlast;
+    private boolean anyDropped;
+    private RaidResult result;
+
+    Battle(RaidSettings settings, RaidSetup setup, Function<BuildingType, BuildingSpec> buildingSpecs,
+           UnitCatalog units) {
+        this.settings = settings;
+        this.setup = setup;
+        Camp defender = setup.defender();
+        this.mapWidth = defender.mapWidth();
+        this.mapHeight = defender.mapHeight();
+        this.raiderFaction = defender.faction() == Faction.DEVA ? Faction.ASURA : Faction.DEVA;
+        this.grainAtStart = (long) Math.floor(defender.stock(Resource.GRAIN).amount());
+        this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
+        this.unitCatalog = units;
+
+        for (Building b : defender.buildings()) {
+            BuildingSpec spec = buildingSpecs.apply(b.type());
+            double hp = settings.hitpoints(b.type(), b.level());
+            structures.add(new Structure(b.id(), b.type(), b.x(), b.y(), spec.width(), spec.height(), b.level(), hp));
+        }
+        for (UnitType type : UnitType.values()) {
+            if (type.faction() == raiderFaction) {
+                remaining.put(type, setup.brought(type));
+            }
+        }
+        placeDefenders(defender, new SplittableRandom(setup.seed()));
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    public long tick() {
+        return tick;
+    }
+
+    public boolean ended() {
+        return result != null;
+    }
+
+    /** How the raid ended, or null while it is still going. */
+    public RaidResult result() {
+        return result;
+    }
+
+    public RaidSettings settings() {
+        return settings;
+    }
+
+    public RaidSetup setup() {
+        return setup;
+    }
+
+    public int mapWidth() {
+        return mapWidth;
+    }
+
+    public int mapHeight() {
+        return mapHeight;
+    }
+
+    /** Troops still waiting to be dropped, by type. */
+    public Map<UnitType, Integer> remaining() {
+        return Map.copyOf(remaining);
+    }
+
+    public ChampionState championState() {
+        return championState;
+    }
+
+    /** Where and when the astra was fired, or null if it hasn't been. */
+    public AstraBlast astraBlast() {
+        return astraBlast;
+    }
+
+    /** Fighters still standing, raiders and defenders. */
+    public List<FighterView> fighters() {
+        return fighters.stream().filter(Fighter::alive).map(Fighter::view).toList();
+    }
+
+    /** Every building, standing or destroyed. */
+    public List<StructureView> structures() {
+        return structures.stream().map(Structure::view).toList();
+    }
+
+    public int destructionPercent() {
+        int total = 0;
+        int destroyed = 0;
+        for (Structure s : structures) {
+            if (s.type == BuildingType.WALL) {
+                continue;
+            }
+            total++;
+            if (!s.standing()) {
+                destroyed++;
+            }
+        }
+        return total == 0 ? 0 : destroyed * 100 / total;
+    }
+
+    public boolean sabhaDestroyed() {
+        return structures.stream().anyMatch(s -> s.type == BuildingType.SABHA && !s.standing());
+    }
+
+    /** Grain taken so far: a share of the defender's stores that grows with destruction. */
+    public long lootGrain() {
+        return loot(grainAtStart);
+    }
+
+    public long lootTimber() {
+        return loot(timberAtStart);
+    }
+
+    private long loot(long stored) {
+        return (long) Math.floor(stored * settings.lootShare() * destructionPercent() / 100.0);
+    }
+
+    /** True when a point is somewhere the raider may drop troops: near the map's edge, not on a building. */
+    public boolean inDropZone(double x, double y) {
+        if (!onMap(x, y)) {
+            return false;
+        }
+        double d = settings.dropZoneDepth();
+        boolean nearEdge = x < d || y < d || x > mapWidth - d || y > mapHeight - d;
+        return nearEdge && structureAt(x, y) == null;
+    }
+
+    // ---------------------------------------------------------------- inputs
+
+    /**
+     * Applies an input at the battle's current tick.
+     *
+     * @throws RaidViolation if the raid is over or the input isn't allowed now
+     */
+    public void apply(RaidInput input) {
+        if (ended()) {
+            throw new RaidViolation(Reason.RAID_OVER, "The raid is over");
+        }
+        if (input.tick() != tick) {
+            throw new IllegalArgumentException("Input for tick " + input.tick() + " applied at tick " + tick);
+        }
+        switch (input) {
+            case DropTroops drop -> dropTroops(drop);
+            case DropChampion drop -> dropChampion(drop);
+            case FireAstra fire -> fireAstra(fire);
+            case Retreat ignored -> finish(EndReason.RETREAT);
+        }
+        checkEnd();
+    }
+
+    private void dropTroops(DropTroops drop) {
+        if (drop.unit().faction() != raiderFaction) {
+            throw new RaidViolation(Reason.WRONG_SIDE, "You can't drop asura troops");
+        }
+        if (drop.count() < 1 || drop.count() > settings.maxDropPerInput()) {
+            throw new RaidViolation(Reason.BAD_COUNT,
+                    "Drop between 1 and " + settings.maxDropPerInput() + " troops at a time");
+        }
+        UnitSpec spec = unitCatalog.spec(drop.unit());
+        int left = remaining.getOrDefault(drop.unit(), 0);
+        if (left < drop.count()) {
+            throw new RaidViolation(Reason.NONE_LEFT,
+                    left == 0 ? "No " + spec.name().toLowerCase() + "s left to drop"
+                            : "Only " + left + " " + spec.name().toLowerCase() + (left == 1 ? "" : "s") + " left to drop");
+        }
+        checkDropPoint(drop.x(), drop.y());
+        for (int i = 0; i < drop.count(); i++) {
+            double[] p = spread(drop.x(), drop.y(), i);
+            fighters.add(Fighter.unit("r" + nextRaiderNumber++, Side.RAIDER, spec, p[0], p[1],
+                    settings.speed().get(drop.unit()), reach(spec.range())));
+        }
+        remaining.put(drop.unit(), left - drop.count());
+        anyDropped = true;
+    }
+
+    private void dropChampion(DropChampion drop) {
+        if (championState != ChampionState.READY) {
+            throw new RaidViolation(Reason.CHAMPION_ALREADY_DROPPED, "The champion is already in the raid");
+        }
+        checkDropPoint(drop.x(), drop.y());
+        RaidSettings.ChampionSpec c = settings.champion();
+        fighters.add(new Fighter(CHAMPION_ID, Side.RAIDER, null, true, drop.x(), drop.y(), c.hitpoints(),
+                c.damagePerSecond(), reach(c.range()), c.speed()));
+        championState = ChampionState.ON_FIELD;
+        anyDropped = true;
+    }
+
+    private void fireAstra(FireAstra fire) {
+        if (astraBlast != null) {
+            throw new RaidViolation(Reason.ASTRA_USED, "The astra has already been fired this raid");
+        }
+        if (championState != ChampionState.ON_FIELD) {
+            throw new RaidViolation(Reason.CHAMPION_NOT_ON_FIELD, "Drop the champion first: the astra is theirs to fire");
+        }
+        if (!onMap(fire.x(), fire.y())) {
+            throw new RaidViolation(Reason.OUT_OF_BOUNDS, "Aim the astra at the camp");
+        }
+        RaidSettings.AstraSpec astra = settings.astra();
+        double r = astra.radius();
+        for (Fighter f : fighters) {
+            if (f.alive() && f.side == Side.DEFENDER && distance(f.x, f.y, fire.x(), fire.y()) <= r + EPSILON) {
+                hit(f, astra.unitDamage());
+            }
+        }
+        for (Structure s : structures) {
+            if (s.standing() && s.distanceTo(fire.x(), fire.y()) <= r + EPSILON) {
+                hit(s, astra.buildingDamage());
+            }
+        }
+        astraBlast = new AstraBlast(tick, fire.x(), fire.y(), r);
+    }
+
+    private void checkDropPoint(double x, double y) {
+        if (!inDropZone(x, y)) {
+            throw new RaidViolation(Reason.OUTSIDE_DROP_ZONE, "Drop troops near the edge of the camp, off the buildings");
+        }
+    }
+
+    /** Where the i-th troop of one drop lands: a small fixed cluster round the point, kept in the drop zone. */
+    private double[] spread(double x, double y, int i) {
+        double[][] offsets = {{0, 0}, {0.35, 0.2}, {-0.2, 0.35}, {0.2, -0.35}, {-0.35, -0.2}};
+        double[] o = offsets[i % offsets.length];
+        double px = x + o[0];
+        double py = y + o[1];
+        return inDropZone(px, py) ? new double[]{px, py} : new double[]{x, y};
+    }
+
+    // ---------------------------------------------------------------- stepping
+
+    /** Steps the battle forward until it reaches {@code target}, or ends first. */
+    public void runTo(long target) {
+        while (!ended() && tick < target) {
+            step();
+        }
+    }
+
+    /** Moves the battle forward one tick. */
+    public void step() {
+        if (ended()) {
+            return;
+        }
+        tick++;
+        double dt = settings.tickSeconds();
+        // A plain index loop: nothing is added while stepping, and fallen fighters stay in the list.
+        for (int i = 0; i < fighters.size(); i++) {
+            Fighter f = fighters.get(i);
+            if (!f.alive()) {
+                continue;
+            }
+            if (f.side == Side.RAIDER) {
+                actRaider(f, dt);
+            } else {
+                actDefender(f, dt);
+            }
+        }
+        checkEnd();
+    }
+
+    private void actRaider(Fighter f, double dt) {
+        Fighter enemy = nearestFighter(Side.DEFENDER, f.x, f.y, settings.attackerSight());
+        if (enemy != null) {
+            engageFighter(f, enemy, dt);
+            return;
+        }
+        Structure target = f.target;
+        if (target == null || !target.standing()) {
+            target = nearestStructure(f.x, f.y);
+            f.target = target;
+        }
+        if (target == null) {
+            return;
+        }
+        if (target.distanceTo(f.x, f.y) <= f.reach + EPSILON) {
+            hit(target, f.dps * dt);
+            return;
+        }
+        double[] goal = target.closestPoint(f.x, f.y);
+        moveToward(f, goal[0], goal[1], dt, target);
+    }
+
+    private void actDefender(Fighter f, double dt) {
+        Fighter enemy = nearestFighter(Side.RAIDER, f.x, f.y, settings.defenderSight());
+        if (enemy != null) {
+            engageFighter(f, enemy, dt);
+        } else if (distance(f.x, f.y, f.homeX, f.homeY) > 0.1) {
+            moveToward(f, f.homeX, f.homeY, dt, null);
+        }
+    }
+
+    private void engageFighter(Fighter f, Fighter enemy, double dt) {
+        if (distance(f.x, f.y, enemy.x, enemy.y) <= f.reach + EPSILON) {
+            hit(enemy, f.dps * dt);
+        } else {
+            moveToward(f, enemy.x, enemy.y, dt, null);
+        }
+    }
+
+    /**
+     * Steps a fighter toward a point. A building in the way blocks the step: the fighter slides
+     * along it if it can; a raider that can't, or that walked into a wall, attacks what blocks it.
+     */
+    private void moveToward(Fighter f, double gx, double gy, double dt, Structure goal) {
+        double dx = gx - f.x;
+        double dy = gy - f.y;
+        double dist = Math.hypot(dx, dy);
+        if (dist < EPSILON) {
+            return;
+        }
+        double step = Math.min(dist, f.speed * dt);
+        double nx = f.x + dx / dist * step;
+        double ny = f.y + dy / dist * step;
+        Structure blocker = blockerAt(nx, ny, goal);
+        if (blocker == null) {
+            f.moveTo(nx, ny);
+            return;
+        }
+        if (f.side == Side.RAIDER && blocker.type == BuildingType.WALL) {
+            hit(blocker, f.dps * dt);
+            return;
+        }
+        // Slide along the building: try the larger of the two moves on its own first.
+        double sx = f.x + Math.signum(dx) * step;
+        double sy = f.y + Math.signum(dy) * step;
+        double[][] tries = Math.abs(dx) >= Math.abs(dy)
+                ? new double[][]{{sx, f.y}, {f.x, sy}}
+                : new double[][]{{f.x, sy}, {sx, f.y}};
+        for (double[] t : tries) {
+            if (Math.abs(t[0] - f.x) + Math.abs(t[1] - f.y) > EPSILON && blockerAt(t[0], t[1], goal) == null) {
+                f.moveTo(t[0], t[1]);
+                return;
+            }
+        }
+        if (f.side == Side.RAIDER) {
+            hit(blocker, f.dps * dt);
+        }
+    }
+
+    /** A standing building other than {@code goal} covering the point, or off the map counts as blocked (null structure but blocked). */
+    private Structure blockerAt(double x, double y, Structure goal) {
+        if (!onMap(x, y)) {
+            return OFF_MAP;
+        }
+        Structure s = structureAt(x, y);
+        return s == goal ? null : s;
+    }
+
+    private Structure structureAt(double x, double y) {
+        for (Structure s : structures) {
+            if (s.standing() && s.contains(x, y)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private Fighter nearestFighter(Side side, double x, double y, double within) {
+        Fighter best = null;
+        double bestDistance = within + EPSILON;
+        for (Fighter f : fighters) {
+            if (!f.alive() || f.side != side) {
+                continue;
+            }
+            double d = distance(x, y, f.x, f.y);
+            if (d < bestDistance) {
+                best = f;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    private Structure nearestStructure(double x, double y) {
+        Structure best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Structure s : structures) {
+            if (!s.standing() || s.type == BuildingType.WALL) {
+                continue;
+            }
+            double d = s.distanceTo(x, y);
+            if (d < bestDistance) {
+                best = s;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    private void hit(Fighter f, double damage) {
+        f.hp -= damage;
+        if (f.hp <= EPSILON) {
+            f.hp = 0;
+            if (f.champion) {
+                championState = ChampionState.FALLEN;
+            } else {
+                Map<UnitType, Integer> losses = f.side == Side.RAIDER ? raiderLosses : defenderLosses;
+                losses.merge(f.unit, 1, Integer::sum);
+            }
+        }
+    }
+
+    private void hit(Structure s, double damage) {
+        if (s == OFF_MAP) {
+            return;
+        }
+        s.hp = Math.max(0, s.hp - damage);
+        if (s.hp <= EPSILON) {
+            s.hp = 0;
+        }
+    }
+
+    private void checkEnd() {
+        if (ended()) {
+            return;
+        }
+        if (structures.stream().noneMatch(s -> s.standing() && s.type != BuildingType.WALL)) {
+            finish(EndReason.ALL_DESTROYED);
+        } else if (anyDropped && nothingLeftToFight()) {
+            finish(EndReason.RAIDERS_GONE);
+        } else if (tick >= settings.durationTicks()) {
+            finish(EndReason.TIME_UP);
+        }
+    }
+
+    private boolean nothingLeftToFight() {
+        boolean raiderStanding = fighters.stream().anyMatch(f -> f.alive() && f.side == Side.RAIDER);
+        boolean troopsLeft = remaining.values().stream().anyMatch(n -> n > 0);
+        return !raiderStanding && !troopsLeft && championState != ChampionState.READY;
+    }
+
+    private void finish(EndReason reason) {
+        int percent = destructionPercent();
+        boolean sabha = sabhaDestroyed();
+        result = new RaidResult(reason, tick, percent, sabha, sabha || percent >= settings.victoryPercent(),
+                lootGrain(), lootTimber(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    /**
+     * Puts the defender's trained troops round their barracks (or the Sabha if there is none),
+     * at spots picked from the seed.
+     */
+    private void placeDefenders(Camp defender, SplittableRandom random) {
+        Structure post = structures.stream().filter(s -> s.type == BuildingType.BARRACKS).findFirst()
+                .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst().orElse(null));
+        if (post == null) {
+            return;
+        }
+        int number = 1;
+        for (UnitType type : UnitType.values()) {
+            if (type.faction() != defender.faction()) {
+                continue;
+            }
+            UnitSpec spec = unitCatalog.spec(type);
+            for (int i = 0; i < defender.army().count(type); i++) {
+                double[] spot = defenderSpot(post, random);
+                Fighter f = Fighter.unit("d" + number++, Side.DEFENDER, spec, spot[0], spot[1],
+                        settings.speed().get(type), reach(spec.range()));
+                fighters.add(f);
+            }
+        }
+    }
+
+    private double[] defenderSpot(Structure post, SplittableRandom random) {
+        double cx = post.x + post.w / 2.0;
+        double cy = post.y + post.h / 2.0;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double ring = Math.max(post.w, post.h) / 2.0 + 0.6 + random.nextDouble() * 1.4;
+            double x = cx + Math.cos(angle) * ring;
+            double y = cy + Math.sin(angle) * ring;
+            if (onMap(x, y) && structureAt(x, y) == null) {
+                return new double[]{x, y};
+            }
+        }
+        // Crowded: stand just off the post's front corner.
+        return new double[]{Math.min(mapWidth - 0.5, post.x + post.w + 0.3), Math.min(mapHeight - 0.5, post.y + post.h + 0.3)};
+    }
+
+    private double reach(int range) {
+        return range <= 1 ? settings.meleeReach() : range;
+    }
+
+    private boolean onMap(double x, double y) {
+        return x >= 0 && y >= 0 && x <= mapWidth && y <= mapHeight;
+    }
+
+    private static double distance(double x1, double y1, double x2, double y2) {
+        return Math.hypot(x1 - x2, y1 - y2);
+    }
+
+    // ---------------------------------------------------------------- state
+
+    /** Stands for the map's edge when a step would leave the map. */
+    private static final Structure OFF_MAP = new Structure("edge", BuildingType.WALL, -1, -1, 0, 0, 0, 0);
+
+    private static final class Fighter {
+        final String id;
+        final Side side;
+        final UnitType unit;
+        final boolean champion;
+        final double maxHp;
+        final double dps;
+        final double reach;
+        final double speed;
+        final double homeX;
+        final double homeY;
+        double x;
+        double y;
+        double hp;
+        Structure target;
+
+        Fighter(String id, Side side, UnitType unit, boolean champion, double x, double y, double hp, double dps,
+                double reach, double speed) {
+            this.id = id;
+            this.side = side;
+            this.unit = unit;
+            this.champion = champion;
+            this.x = x;
+            this.y = y;
+            this.homeX = x;
+            this.homeY = y;
+            this.hp = hp;
+            this.maxHp = hp;
+            this.dps = dps;
+            this.reach = reach;
+            this.speed = speed;
+        }
+
+        static Fighter unit(String id, Side side, UnitSpec spec, double x, double y, double speed, double reach) {
+            return new Fighter(id, side, spec.type(), false, x, y, spec.hitpoints(), spec.damagePerSecond(), reach, speed);
+        }
+
+        boolean alive() {
+            return hp > 0;
+        }
+
+        void moveTo(double nx, double ny) {
+            x = nx;
+            y = ny;
+        }
+
+        FighterView view() {
+            return new FighterView(id, side, unit, champion, x, y, hp, maxHp);
+        }
+    }
+
+    private static final class Structure {
+        final String id;
+        final BuildingType type;
+        final int x;
+        final int y;
+        final int w;
+        final int h;
+        final int level;
+        final double maxHp;
+        double hp;
+
+        Structure(String id, BuildingType type, int x, int y, int w, int h, int level, double hp) {
+            this.id = id;
+            this.type = type;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+            this.level = level;
+            this.hp = hp;
+            this.maxHp = hp;
+        }
+
+        boolean standing() {
+            return hp > 0;
+        }
+
+        boolean contains(double px, double py) {
+            return px > x && px < x + w && py > y && py < y + h;
+        }
+
+        double[] closestPoint(double px, double py) {
+            return new double[]{Math.clamp(px, x, x + w), Math.clamp(py, y, y + h)};
+        }
+
+        double distanceTo(double px, double py) {
+            double[] c = closestPoint(px, py);
+            return Math.hypot(px - c[0], py - c[1]);
+        }
+
+        StructureView view() {
+            return new StructureView(id, type, x, y, w, h, level, hp, maxHp);
+        }
+    }
+
+    /** A fighter as it stands now. {@code unit} is null for the champion. */
+    public record FighterView(String id, Side side, UnitType unit, boolean champion, double x, double y, double hp,
+                              double maxHp) {
+    }
+
+    /** A building in the battle; destroyed when {@code hp} is 0. */
+    public record StructureView(String id, BuildingType type, int x, int y, int width, int height, int level,
+                                double hp, double maxHp) {
+        public boolean destroyed() {
+            return hp <= 0;
+        }
+    }
+
+    /** The astra's blast: when, where and how wide. */
+    public record AstraBlast(long tick, double x, double y, double radius) {
+    }
+}

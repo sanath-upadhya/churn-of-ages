@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RaidMap } from './RaidMap';
+import { clock, dropCount, inDropZone, secondsLeft } from './dropZone';
+import type { LossView, RaidInputBody, RaidTool, RaidView } from './types';
+import './raid.css';
+
+interface Props {
+  raid: RaidView;
+  busy: boolean;
+  serverNow(): number;
+  send(body: RaidInputBody): Promise<boolean>;
+  onBackToCamp(): void;
+  onMessage(message: string): void;
+}
+
+const REASONS = {
+  ALL_DESTROYED: 'Every building in the asura camp fell.',
+  TIME_UP: 'Time ran out.',
+  RETREAT: 'You called the raid off.',
+  RAIDERS_GONE: 'Every deva who landed fell.',
+} as const;
+
+/**
+ * A live raid on the asura rival's camp: the timer and score on top, the battle in the middle,
+ * and the tray of troops, champion and astra below. Each click sends one input to the server,
+ * which steps the battle on its own clock.
+ */
+export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessage }: Props) {
+  const [tool, setTool] = useState<RaidTool | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [nowMs, setNowMs] = useState(serverNow());
+  const active = raid.status === 'ACTIVE';
+
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => setNowMs(serverNow()), 250);
+    return () => window.clearInterval(id);
+  }, [active, serverNow]);
+
+  // Put the tool down once it has nothing left to do.
+  useEffect(() => {
+    if (!tool) return;
+    const done =
+      !active ||
+      (tool.kind === 'troop' && (raid.troops.find((t) => t.type === tool.unit)?.remaining ?? 0) === 0) ||
+      (tool.kind === 'champion' && raid.champion.state !== 'READY') ||
+      (tool.kind === 'astra' && (raid.astra.used || raid.champion.state !== 'ON_FIELD'));
+    if (done) setTool(null);
+  }, [tool, raid, active]);
+
+  const onGroundClick = useCallback(
+    (x: number, y: number) => {
+      if (!tool || !active) return;
+      const at = { x: round(x), y: round(y) };
+      if (tool.kind === 'astra') {
+        void send({ kind: 'FIRE_ASTRA', ...at });
+        setTool(null);
+        return;
+      }
+      if (!inDropZone(raid, at.x, at.y)) {
+        onMessage('Land troops on the shaded band along the edge, away from buildings.');
+        return;
+      }
+      if (tool.kind === 'champion') {
+        void send({ kind: 'DROP_CHAMPION', ...at });
+        return;
+      }
+      const troop = raid.troops.find((t) => t.type === tool.unit);
+      const count = troop ? dropCount(troop.remaining, raid.maxDrop) : 0;
+      if (count > 0) void send({ kind: 'DROP_TROOPS', unit: tool.unit, count, ...at });
+    },
+    [tool, active, raid, send, onMessage],
+  );
+
+  const view = useMemo(() => ({ raid, tool }), [raid, tool]);
+  // Once the raid is over, the clock stops where the battle ended.
+  const timeLeft = active
+    ? secondsLeft(Date.parse(raid.endsAt), nowMs)
+    : Math.floor(((raid.durationTicks - raid.tick) * raid.tickMillis) / 1000);
+
+  return (
+    <div className="raid">
+      <div className="raid-bar">
+        <div className="raid-title">
+          <h2>Raid on the asura camp</h2>
+          <span className="hint">{hintFor(raid, tool)}</span>
+        </div>
+        <dl className="raid-score">
+          <div>
+            <dt>Time left</dt>
+            <dd className={timeLeft <= 30 && active ? 'raid-urgent' : undefined}>{clock(timeLeft)}</dd>
+          </div>
+          <div>
+            <dt>Destroyed</dt>
+            <dd>{raid.destructionPercent}%</dd>
+          </div>
+          <div>
+            <dt>Loot</dt>
+            <dd>
+              <span className="cost-grain">{raid.lootGrain} grain</span>{' '}
+              <span className="cost-timber">{raid.lootTimber} timber</span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="raid-field">
+        <RaidMap view={view} onGroundClick={onGroundClick} onCancel={() => setTool(null)} />
+        {raid.result && <ResultCard raid={raid} busy={busy} onBackToCamp={onBackToCamp} />}
+      </div>
+
+      <div className="raid-tray" role="toolbar" aria-label="Raid tray">
+        {raid.troops.map((t) => {
+          const picked = tool?.kind === 'troop' && tool.unit === t.type;
+          return (
+            <button
+              type="button"
+              key={t.type}
+              className={`raid-card${picked ? ' picked' : ''}`}
+              disabled={!active || t.remaining === 0}
+              aria-pressed={picked}
+              onClick={() => setTool(picked ? null : { kind: 'troop', unit: t.type })}
+            >
+              <span className="raid-card-name">{t.name}s</span>
+              <span className="raid-card-count">
+                {t.remaining} of {t.brought} left
+              </span>
+              <span className="raid-card-note">{dropCount(t.remaining, raid.maxDrop)} a click</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`raid-card champion${tool?.kind === 'champion' ? ' picked' : ''}`}
+          disabled={!active || raid.champion.state !== 'READY'}
+          aria-pressed={tool?.kind === 'champion'}
+          title={raid.champion.description}
+          onClick={() => setTool(tool?.kind === 'champion' ? null : { kind: 'champion' })}
+        >
+          <span className="raid-card-name">{raid.champion.name}</span>
+          <span className="raid-card-count">{championLine(raid)}</span>
+          <span className="raid-card-note">Champion</span>
+        </button>
+        <button
+          type="button"
+          className={`raid-card astra${tool?.kind === 'astra' ? ' picked' : ''}`}
+          disabled={!active || raid.astra.used || raid.champion.state !== 'ON_FIELD'}
+          aria-pressed={tool?.kind === 'astra'}
+          title={raid.astra.description}
+          onClick={() => setTool(tool?.kind === 'astra' ? null : { kind: 'astra' })}
+        >
+          <span className="raid-card-name">{raid.astra.name}</span>
+          <span className="raid-card-count">{astraLine(raid)}</span>
+          <span className="raid-card-note">Fire once</span>
+        </button>
+        <div className="raid-end">
+          {confirmEnd ? (
+            <>
+              <span className="hint">Call the raid off now?</span>
+              <button
+                type="button"
+                disabled={!active}
+                onClick={() => {
+                  setConfirmEnd(false);
+                  void send({ kind: 'RETREAT' });
+                }}
+              >
+                Yes, end it
+              </button>
+              <button type="button" className="link" onClick={() => setConfirmEnd(false)}>
+                Keep fighting
+              </button>
+            </>
+          ) : (
+            <button type="button" className="raid-end-button" disabled={!active} onClick={() => setConfirmEnd(true)}>
+              End raid
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResultCard({ raid, busy, onBackToCamp }: { raid: RaidView; busy: boolean; onBackToCamp(): void }) {
+  const result = raid.result!;
+  return (
+    <div className="raid-result-shade">
+      <section className="panel raid-result" aria-live="polite">
+        <h2 className={result.victory ? 'raid-win' : 'raid-loss'}>{result.victory ? 'Victory' : 'Defeat'}</h2>
+        <p className="hint">{REASONS[result.reason]}</p>
+        <dl className="stats">
+          <dt>Destroyed</dt>
+          <dd>
+            {result.destructionPercent}%{result.sabhaDestroyed ? ', Sabha included' : ''}
+          </dd>
+          <dt>Loot</dt>
+          <dd>
+            <span className="cost-grain">{result.lootGrain} grain</span>,{' '}
+            <span className="cost-timber">{result.lootTimber} timber</span>
+          </dd>
+          <dt>You lost</dt>
+          <dd>{losses(result.raiderLosses, result.championFell ? raid.champion.name : null)}</dd>
+          <dt>Asuras lost</dt>
+          <dd>{losses(result.defenderLosses, null)}</dd>
+        </dl>
+        <button type="button" disabled={busy} onClick={onBackToCamp}>
+          Back to camp
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function losses(list: LossView[], champion: string | null): string {
+  const parts = list.filter((l) => l.count > 0).map((l) => `${l.count} ${l.count === 1 ? l.name : `${l.name}s`}`);
+  if (champion) parts.push(`${champion} fell`);
+  return parts.length > 0 ? parts.join(', ') : 'Nobody';
+}
+
+function championLine(raid: RaidView): string {
+  switch (raid.champion.state) {
+    case 'READY':
+      return 'Ready to land';
+    case 'ON_FIELD': {
+      const me = raid.fighters.find((f) => f.champion);
+      return me ? `${Math.ceil(me.hp)} of ${me.maxHp} hp` : 'On the field';
+    }
+    case 'FALLEN':
+      return 'Fallen';
+  }
+}
+
+function astraLine(raid: RaidView): string {
+  if (raid.astra.used) return 'Fired';
+  if (raid.champion.state === 'READY') return `Land ${raid.champion.name} first`;
+  if (raid.champion.state === 'FALLEN') return `Lost with ${raid.champion.name}`;
+  return 'Ready';
+}
+
+function hintFor(raid: RaidView, tool: RaidTool | null): string {
+  if (raid.status !== 'ACTIVE') return 'The raid is over.';
+  if (!tool) return 'Pick troops below, then click the shaded edge to land them.';
+  if (tool.kind === 'astra') return `Click where ${raid.astra.name} should strike. Right-click to put it down.`;
+  if (tool.kind === 'champion') return `Click the shaded edge to land ${raid.champion.name}.`;
+  return 'Click the shaded edge to land troops. Right-click to put them down.';
+}
+
+function round(n: number): number {
+  return Math.round(n * 100) / 100;
+}
