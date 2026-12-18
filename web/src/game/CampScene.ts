@@ -2,10 +2,44 @@ import Phaser from 'phaser';
 import type { BuildingSpecView, BuildingType, BuildingView, CampView } from '../types';
 import { fits } from '../rules';
 import { formatDuration } from '../time';
+import {
+  boxOutline,
+  campLayout,
+  depthOrder,
+  footprint,
+  gridToScreen,
+  pointInPolygon,
+  tileAt,
+  type CampLayout,
+  type IsoGrid,
+  type LayoutOptions,
+  type Point,
+} from './iso';
 
-export const TILE = 40;
-/** Height of the band of ocean drawn above the camp. */
-export const SEA_BAND = 76;
+/**
+ * Size of the tilted 2.5D map: each tile is a diamond tileW wide and tileH tall, with room
+ * above for tall buildings at the back and below for the edge of the ground.
+ */
+export const LAYOUT_OPTIONS: LayoutOptions = { tileW: 56, tileH: 28, top: 104, bottom: 44, side: 28 };
+
+export function layoutFor(camp: { mapWidth: number; mapHeight: number }): CampLayout {
+  return campLayout(camp.mapWidth, camp.mapHeight, LAYOUT_OPTIONS);
+}
+
+/** How far the ground's edge drops below the camp, so the camp reads as a raised island. */
+const GROUND_DEPTH = 16;
+
+/** Wall height of each building in pixels. Placeholder numbers, picked to read at a glance. */
+const HEIGHT: Record<BuildingType, number> = {
+  SABHA: 60,
+  FIELDS: 6,
+  TIMBER_YARD: 22,
+  BARRACKS: 38,
+  WALL: 18,
+  ROPE_POST: 20,
+};
+/** Height of a building whose first build hasn't finished. */
+const SCAFFOLD_HEIGHT = 8;
 
 // Pattachitra-inspired placeholder palette: bold ink outlines, flat red, ochre, indigo and cream.
 const INK = 0x1a1410;
@@ -16,6 +50,8 @@ const MILK = 0xe4ebf0;
 const INDIGO = 0x2b3a67;
 const RED = 0xb3261e;
 const OCHRE = 0xd99a2b;
+const EARTH = 0xa8743a;
+const EARTH_DARK = 0x7f5328;
 
 const STYLE: Record<BuildingType, { fill: number; accent: number }> = {
   SABHA: { fill: RED, accent: OCHRE },
@@ -40,27 +76,54 @@ export interface SceneView {
   placing: BuildingSpecView | null;
 }
 
+/** Multiplies a colour's red, green and blue by f, for the shaded sides of a building. */
+function shade(color: number, f: number): number {
+  const r = Math.round(((color >> 16) & 0xff) * f);
+  const g = Math.round(((color >> 8) & 0xff) * f);
+  const b = Math.round((color & 0xff) * f);
+  return (r << 16) | (g << 8) | b;
+}
+
+/** A building's drawn box: where it stands and how tall it is. */
+interface Box {
+  building: BuildingView;
+  spec: BuildingSpecView;
+  height: number;
+}
+
 /**
- * Draws the camp map. It only shows state and reports clicks; React sends the commands
- * and the server decides what happens.
+ * Draws the camp map as a tilted 2.5D view: square tiles become diamonds and each building is
+ * a flat-coloured box showing its roof and the two sides that face the viewer. It only shows
+ * state and reports clicks; React sends the commands and the server decides what happens.
  */
 export class CampScene extends Phaser.Scene {
   private view: SceneView | null = null;
+  private readonly layout: CampLayout;
+  private readonly grid: IsoGrid;
   private layer?: Phaser.GameObjects.Container;
+  private labels?: Phaser.GameObjects.Container;
   private ghost?: Phaser.GameObjects.Graphics;
   private hover: { x: number; y: number } | null = null;
+  /** Buildings in drawing order, back to front, as last drawn. */
+  private drawn: Box[] = [];
 
-  constructor(private readonly callbacks: SceneCallbacks) {
+  constructor(
+    private readonly callbacks: SceneCallbacks,
+    private readonly map: { mapWidth: number; mapHeight: number },
+  ) {
     super('camp');
+    this.layout = layoutFor(map);
+    this.grid = this.layout.grid;
   }
 
   create(): void {
     this.drawBackdrop();
     this.layer = this.add.container(0, 0);
     this.ghost = this.add.graphics();
+    this.labels = this.add.container(0, 0);
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      this.hover = this.tileAt(pointer.worldX, pointer.worldY);
+      this.hover = this.groundTile(pointer.worldX, pointer.worldY);
       this.drawGhost();
     });
     this.input.on('pointerout', () => {
@@ -72,12 +135,12 @@ export class CampScene extends Phaser.Scene {
         this.callbacks.onCancelPlacing();
         return;
       }
-      const tile = this.tileAt(pointer.worldX, pointer.worldY);
-      if (!tile || !this.view) return;
+      if (!this.view) return;
       if (this.view.placing) {
-        this.callbacks.onTileClick(tile.x, tile.y);
+        const tile = this.groundTile(pointer.worldX, pointer.worldY);
+        if (tile) this.callbacks.onTileClick(tile.x, tile.y);
       } else {
-        this.callbacks.onBuildingClick(this.buildingAt(tile.x, tile.y)?.id ?? null);
+        this.callbacks.onBuildingClick(this.buildingAtPoint(pointer.worldX, pointer.worldY)?.id ?? null);
       }
     });
     this.input.keyboard?.on('keydown-ESC', () => this.callbacks.onCancelPlacing());
@@ -92,23 +155,33 @@ export class CampScene extends Phaser.Scene {
   }
 
   private redraw(): void {
-    if (!this.layer || !this.view) return;
+    if (!this.layer || !this.labels || !this.view) return;
+    const view = this.view;
     this.layer.removeAll(true);
-    for (const building of this.view.camp.buildings) {
-      this.drawBuilding(building);
-    }
+    this.labels.removeAll(true);
+
+    const boxes: Box[] = view.camp.buildings.map((building) => ({
+      building,
+      spec: view.specs.get(building.type)!,
+      height: building.level === 0 ? SCAFFOLD_HEIGHT : HEIGHT[building.type],
+    }));
+    const order = depthOrder(
+      boxes.map((b) => ({ x: b.building.x, y: b.building.y, w: b.spec.width, h: b.spec.height })),
+    );
+    this.drawn = order.map((i) => boxes[i]);
+    for (const box of this.drawn) this.drawBuilding(box);
     this.drawGhost();
   }
 
   private drawBackdrop(): void {
-    const width = this.scale.width;
+    const { width, height } = this.layout;
     const g = this.add.graphics();
 
-    // Kshira Sagara, the ocean of milk, along the top of the camp.
-    g.fillStyle(MILK).fillRect(0, 0, width, SEA_BAND);
-    g.lineStyle(2, INDIGO, 0.55);
-    for (let row = 0; row < 3; row++) {
-      const y = 22 + row * 18;
+    // Kshira Sagara, the ocean of milk, all around the camp.
+    g.fillStyle(MILK).fillRect(0, 0, width, height);
+    g.lineStyle(2, INDIGO, 0.4);
+    for (let row = 0; row * 18 < height + 18; row++) {
+      const y = 14 + row * 18;
       const offset = row % 2 === 0 ? 0 : 14;
       for (let x = -28 + offset; x < width + 28; x += 28) {
         g.beginPath();
@@ -116,64 +189,112 @@ export class CampScene extends Phaser.Scene {
         g.strokePath();
       }
     }
+
+    // The camp ground: a raised diamond with its two front edges showing as earth.
+    const mapW = this.map.mapWidth;
+    const mapH = this.map.mapHeight;
+    const edge = footprint(this.grid, 0, 0, mapW, mapH);
+    const drop = (p: Point): Point => ({ x: p.x, y: p.y + GROUND_DEPTH });
+    g.fillStyle(EARTH).fillPoints([edge.left, edge.bottom, drop(edge.bottom), drop(edge.left)], true);
+    g.fillStyle(EARTH_DARK).fillPoints([edge.bottom, edge.right, drop(edge.right), drop(edge.bottom)], true);
+    g.fillStyle(SAND).fillPoints([edge.top, edge.right, edge.bottom, edge.left], true);
+
+    // A faint tile grid.
+    g.lineStyle(1, SAND_LINE, 0.8);
+    for (let x = 1; x < mapW; x++) {
+      const a = gridToScreen(this.grid, x, 0);
+      const b = gridToScreen(this.grid, x, mapH);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    }
+    for (let y = 1; y < mapH; y++) {
+      const a = gridToScreen(this.grid, 0, y);
+      const b = gridToScreen(this.grid, mapW, y);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    }
+
+    // Bold ink outline round the island, as in the painted style.
+    g.lineStyle(3, INK);
+    g.strokePoints([edge.top, edge.right, drop(edge.right), drop(edge.bottom), drop(edge.left), edge.left], true);
+    g.lineStyle(2, INK).strokePoints([edge.left, edge.bottom, edge.right], false);
+
     this.add
-      .text(16, 8, 'Kshira Sagara', {
+      .text(16, 10, 'Kshira Sagara', {
         fontFamily: '"Yatra One", serif',
-        fontSize: '20px',
+        fontSize: '22px',
         color: '#2b3a67',
         backgroundColor: '#e4ebf0',
         padding: { x: 6, y: 0 },
       })
       .setDepth(1);
-
-    // The shore line.
-    g.fillStyle(INK).fillRect(0, SEA_BAND - 4, width, 4);
-
-    // The camp ground with a faint tile grid.
-    const top = SEA_BAND;
-    g.fillStyle(SAND).fillRect(0, top, width, this.scale.height - top);
-    g.lineStyle(1, SAND_LINE, 0.8);
-    for (let x = TILE; x < width; x += TILE) g.lineBetween(x, top, x, this.scale.height);
-    for (let y = top + TILE; y < this.scale.height; y += TILE) g.lineBetween(0, y, width, y);
   }
 
-  private drawBuilding(b: BuildingView): void {
+  private drawBuilding(box: Box): void {
     const view = this.view!;
-    const spec = view.specs.get(b.type)!;
+    const { building: b, spec, height } = box;
     const style = STYLE[b.type];
-    const x = b.x * TILE;
-    const y = SEA_BAND + b.y * TILE;
-    const w = spec.width * TILE;
-    const h = spec.height * TILE;
-    const inset = b.type === 'WALL' ? 2 : 4;
     const g = this.add.graphics();
     this.layer!.add(g);
 
-    const building = b.upgradeFinishesAt !== null;
+    const underway = b.upgradeFinishesAt !== null;
     const unfinished = b.level === 0;
+    // Leave a little ground showing between neighbours.
+    const inset = b.type === 'WALL' ? 0.06 : 0.1;
+    const x = b.x + inset;
+    const y = b.y + inset;
+    const w = spec.width - inset * 2;
+    const h = spec.height - inset * 2;
+    const base = footprint(this.grid, x, y, w, h);
+    const roof = footprint(this.grid, x, y, w, h, height);
+    // A point on the roof, from (0, 0) at its back corner to (1, 1) at its front corner.
+    const onRoof = (u: number, v: number): Point => {
+      const p = gridToScreen(this.grid, x + u * w, y + v * h);
+      return { x: p.x, y: p.y - height };
+    };
 
-    // Shadow, body and bold outline.
-    g.fillStyle(INK, 0.25).fillRect(x + inset + 3, y + inset + 3, w - inset * 2, h - inset * 2);
+    // A soft shadow cast down and to the right.
+    g.fillStyle(INK, 0.2).fillPoints(
+      [base.top, base.right, base.bottom, base.left].map((p) => ({ x: p.x + 7, y: p.y + 2 })),
+      true,
+    );
+
+    const roofColor = unfinished ? CREAM : style.fill;
+    const leftFace = [roof.left, roof.bottom, base.bottom, base.left];
+    const rightFace = [roof.bottom, roof.right, base.right, base.bottom];
+    const top = [roof.top, roof.right, roof.bottom, roof.left];
+    g.fillStyle(shade(roofColor, 0.8)).fillPoints(leftFace, true);
+    g.fillStyle(shade(roofColor, 0.62)).fillPoints(rightFace, true);
+    g.fillStyle(roofColor).fillPoints(top, true);
+
     if (unfinished) {
-      this.drawScaffold(g, x + inset, y + inset, w - inset * 2, h - inset * 2, style.fill);
+      this.drawScaffold(g, onRoof, style.fill);
     } else {
-      g.fillStyle(style.fill).fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-      this.drawMotif(g, b.type, x + inset, y + inset, w - inset * 2, h - inset * 2, style.accent);
+      this.drawMotif(g, box, onRoof, base, roof, style.accent);
     }
-    g.lineStyle(3, INK).strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+
+    g.lineStyle(3, INK);
+    g.strokePoints(leftFace, true);
+    g.strokePoints(rightFace, true);
+    g.strokePoints(top, true);
     if (b.type !== 'WALL') {
-      g.lineStyle(2, CREAM, unfinished ? 0.4 : 0.9).strokeRect(x + inset + 5, y + inset + 5, w - inset * 2 - 10, h - inset * 2 - 10);
+      // The cream inner border of a painted panel.
+      const inner = [onRoof(0.12, 0.12), onRoof(0.88, 0.12), onRoof(0.88, 0.88), onRoof(0.12, 0.88)];
+      g.lineStyle(2, CREAM, unfinished ? 0.4 : 0.9).strokePoints(inner, true);
     }
 
     if (b.id === view.selectedId) {
-      g.lineStyle(4, RED).strokeRect(x + 1, y + 1, w - 2, h - 2);
+      const ground = footprint(this.grid, b.x, b.y, spec.width, spec.height);
+      g.lineStyle(4, RED);
+      g.strokePoints([ground.top, ground.right, ground.bottom, ground.left], true);
+      g.strokePoints(top, true);
     }
 
-    // Name and level. Wall segments are too small for a label.
+    // Name and level above the roof, kept on top of every building so none is hidden.
+    const centre = onRoof(0.5, 0.5);
+    const labelY = centre.y - (b.type === 'SABHA' && !unfinished ? 36 : 10);
     if (b.type !== 'WALL') {
       const label = unfinished ? spec.name : `${spec.name} ${b.level}`;
       const text = this.add
-        .text(x + w / 2, y + (building ? h / 2 - 10 : h / 2), label, {
+        .text(centre.x, labelY, label, {
           fontFamily: '"Source Sans 3", sans-serif',
           fontSize: spec.width >= 3 ? '15px' : '13px',
           fontStyle: 'bold',
@@ -181,23 +302,27 @@ export class CampScene extends Phaser.Scene {
           stroke: '#1a1410',
           strokeThickness: 4,
           align: 'center',
-          wordWrap: { width: w - 12 },
+          wordWrap: { width: Math.max(base.right.x - base.left.x - 8, 60) },
         })
-        .setOrigin(0.5);
-      this.layer!.add(text);
+        .setOrigin(0.5, 1);
+      this.labels!.add(text);
     } else if (!unfinished) {
+      // Wall level as dots along its right side.
       for (let i = 0; i < b.level; i++) {
-        g.fillStyle(CREAM).fillCircle(x + 10 + i * 10, y + h - 10, 3);
+        const t = (i + 1) / (b.level + 1);
+        const px = base.bottom.x + (base.right.x - base.bottom.x) * t;
+        const py = base.bottom.y + (base.right.y - base.bottom.y) * t - height / 2;
+        g.fillStyle(CREAM).fillCircle(px, py, 2.5);
       }
     }
 
-    if (building) {
-      this.drawTimer(b, spec, x, y, w, h);
+    if (underway) {
+      this.drawTimer(b, spec, centre.x, b.type === 'WALL' ? centre.y - 6 : labelY + 4, base.right.x - base.left.x);
     }
   }
 
-  /** Countdown and progress bar for a building under construction. */
-  private drawTimer(b: BuildingView, spec: BuildingSpecView, x: number, y: number, w: number, h: number): void {
+  /** Countdown and progress bar for a building under construction, drawn above everything. */
+  private drawTimer(b: BuildingView, spec: BuildingSpecView, cx: number, barY: number, footprintWidth: number): void {
     const view = this.view!;
     const finishesAt = Date.parse(b.upgradeFinishesAt!);
     const total = spec.levels[b.level]?.buildSeconds ?? 1;
@@ -205,17 +330,16 @@ export class CampScene extends Phaser.Scene {
     const done = total <= 0 ? 1 : Math.min(1, 1 - left / total);
 
     const g = this.add.graphics();
-    this.layer!.add(g);
-    const barW = Math.max(w - 16, 28);
-    const barX = x + (w - barW) / 2;
-    const barY = b.type === 'WALL' ? y + h - 9 : y + h / 2 + 8;
+    this.labels!.add(g);
+    const barW = Math.max(footprintWidth * 0.55, 28);
+    const barX = cx - barW / 2;
     g.fillStyle(INK).fillRect(barX - 1, barY - 1, barW + 2, 8);
     g.fillStyle(CREAM).fillRect(barX, barY, barW, 6);
     g.fillStyle(OCHRE).fillRect(barX, barY, barW * done, 6);
 
     if (b.type !== 'WALL') {
       const text = this.add
-        .text(x + w / 2, barY + 16, left > 0 ? formatDuration(left) : 'Finishing', {
+        .text(cx, barY + 10, left > 0 ? formatDuration(left) : 'Finishing', {
           fontFamily: '"Source Sans 3", sans-serif',
           fontSize: '12px',
           fontStyle: 'bold',
@@ -224,66 +348,89 @@ export class CampScene extends Phaser.Scene {
           padding: { x: 4, y: 1 },
         })
         .setOrigin(0.5, 0);
-      this.layer!.add(text);
+      this.labels!.add(text);
     }
   }
 
-  /** A building whose first build hasn't finished: cream ground with hatching. */
-  private drawScaffold(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number): void {
-    g.fillStyle(CREAM).fillRect(x, y, w, h);
+  /** A building whose first build hasn't finished: a low cream platform with hatching. */
+  private drawScaffold(g: Phaser.GameObjects.Graphics, onRoof: (u: number, v: number) => Point, color: number): void {
     g.lineStyle(2, color, 0.55);
-    for (let d = -h; d < w; d += 10) {
-      const x1 = Math.max(x, x + d);
-      const y1 = y + Math.max(0, -d);
-      const x2 = Math.min(x + w, x + d + h);
-      const y2 = y + Math.min(h, w - d);
-      g.lineBetween(x1, y1, x2, y2);
+    for (let t = 0.1; t < 1; t += 0.15) {
+      const a = onRoof(t, 0.04);
+      const b = onRoof(t, 0.96);
+      g.lineBetween(a.x, a.y, b.x, b.y);
     }
   }
 
   /** Simple flat motifs so each building reads at a glance until real art arrives. */
-  private drawMotif(g: Phaser.GameObjects.Graphics, type: BuildingType, x: number, y: number, w: number, h: number, accent: number): void {
+  private drawMotif(
+    g: Phaser.GameObjects.Graphics,
+    box: Box,
+    onRoof: (u: number, v: number) => Point,
+    base: ReturnType<typeof footprint>,
+    roof: ReturnType<typeof footprint>,
+    accent: number,
+  ): void {
+    const width = roof.right.x - roof.left.x;
+    const c = onRoof(0.5, 0.5);
     g.fillStyle(accent);
     g.lineStyle(2, INK);
-    switch (type) {
+    switch (box.building.type) {
       case 'SABHA': {
-        // A temple spire over a plinth.
-        g.fillTriangle(x + w / 2, y + 12, x + w * 0.22, y + h * 0.42, x + w * 0.78, y + h * 0.42);
-        g.strokeTriangle(x + w / 2, y + 12, x + w * 0.22, y + h * 0.42, x + w * 0.78, y + h * 0.42);
-        g.fillRect(x + w * 0.18, y + h * 0.72, w * 0.64, 8).strokeRect(x + w * 0.18, y + h * 0.72, w * 0.64, 8);
+        // A temple spire rising from the roof.
+        const half = width * 0.16;
+        g.fillTriangle(c.x, c.y - 44, c.x - half, c.y + 2, c.x + half, c.y + 2);
+        g.strokeTriangle(c.x, c.y - 44, c.x - half, c.y + 2, c.x + half, c.y + 2);
+        g.fillStyle(RED).fillCircle(c.x, c.y - 46, 4).strokeCircle(c.x, c.y - 46, 4);
+        // A painted band round the plinth.
+        const band = box.height * 0.3;
+        g.lineStyle(3, accent);
+        g.lineBetween(base.left.x, base.left.y - band, base.bottom.x, base.bottom.y - band);
+        g.lineBetween(base.bottom.x, base.bottom.y - band, base.right.x, base.right.y - band);
         break;
       }
       case 'FIELDS': {
+        // Furrows of grain across the field.
         g.lineStyle(3, accent, 0.9);
-        for (let row = y + 12; row < y + h - 8; row += 9) g.lineBetween(x + 10, row, x + w - 10, row);
+        for (let v = 0.22; v < 0.85; v += 0.14) {
+          const a = onRoof(0.12, v);
+          const b = onRoof(0.88, v);
+          g.lineBetween(a.x, a.y, b.x, b.y);
+        }
         break;
       }
       case 'TIMBER_YARD': {
+        // A stack of log ends.
         for (let i = 0; i < 3; i++) {
-          const cx = x + w / 2 + (i - 1) * 16;
-          g.fillCircle(cx, y + h * 0.3, 6).strokeCircle(cx, y + h * 0.3, 6);
+          const p = onRoof(0.5 + (i - 1) * 0.2, 0.5 - (i - 1) * 0.2);
+          g.fillCircle(p.x, p.y - 7, 6).strokeCircle(p.x, p.y - 7, 6);
         }
         break;
       }
       case 'BARRACKS': {
-        // A pennant.
-        g.lineStyle(3, INK).lineBetween(x + w * 0.25, y + 14, x + w * 0.25, y + h * 0.42);
-        g.fillTriangle(x + w * 0.25, y + 14, x + w * 0.25 + 26, y + 21, x + w * 0.25, y + 28);
-        g.lineStyle(2, INK).strokeTriangle(x + w * 0.25, y + 14, x + w * 0.25 + 26, y + 21, x + w * 0.25, y + 28);
+        // A pennant on a pole.
+        const p = onRoof(0.3, 0.3);
+        g.lineStyle(3, INK).lineBetween(p.x, p.y, p.x, p.y - 30);
+        g.fillTriangle(p.x, p.y - 30, p.x + 24, p.y - 24, p.x, p.y - 17);
+        g.lineStyle(2, INK).strokeTriangle(p.x, p.y - 30, p.x + 24, p.y - 24, p.x, p.y - 17);
         break;
       }
       case 'WALL': {
+        // A line of mortar along both sides.
+        const mid = box.height / 2;
         g.lineStyle(1, accent, 0.7);
-        g.lineBetween(x, y + h / 2, x + w, y + h / 2);
-        g.lineBetween(x + w / 2, y, x + w / 2, y + h / 2);
-        g.lineBetween(x + w / 4, y + h / 2, x + w / 4, y + h);
-        g.lineBetween(x + (3 * w) / 4, y + h / 2, x + (3 * w) / 4, y + h);
+        g.lineBetween(base.left.x, base.left.y - mid, base.bottom.x, base.bottom.y - mid);
+        g.lineBetween(base.bottom.x, base.bottom.y - mid, base.right.x, base.right.y - mid);
         break;
       }
       case 'ROPE_POST': {
-        // Coils of Vasuki's rope.
+        // A post with coils of Vasuki's rope beside it.
+        const coil = onRoof(0.32, 0.62);
         g.lineStyle(3, accent);
-        for (let i = 0; i < 3; i++) g.strokeEllipse(x + w * 0.3, y + h * 0.32, 26 - i * 7, 12 - i * 3);
+        for (let i = 0; i < 3; i++) g.strokeEllipse(coil.x, coil.y, 26 - i * 7, 13 - i * 3.5);
+        const post = onRoof(0.62, 0.34);
+        g.lineStyle(7, INK).lineBetween(post.x, post.y, post.x, post.y - 26);
+        g.lineStyle(4, accent).lineBetween(post.x, post.y - 1, post.x, post.y - 25);
         break;
       }
     }
@@ -297,25 +444,32 @@ export class CampScene extends Phaser.Scene {
     const spec = view.placing;
     const ok = fits(view.camp, view.specs, spec, this.hover.x, this.hover.y);
     const color = ok ? 0x2f7d32 : RED;
-    const x = this.hover.x * TILE;
-    const y = SEA_BAND + this.hover.y * TILE;
-    this.ghost.fillStyle(color, 0.3).fillRect(x, y, spec.width * TILE, spec.height * TILE);
-    this.ghost.lineStyle(3, color).strokeRect(x, y, spec.width * TILE, spec.height * TILE);
+    const f = footprint(this.grid, this.hover.x, this.hover.y, spec.width, spec.height);
+    const points = [f.top, f.right, f.bottom, f.left];
+    this.ghost.fillStyle(color, 0.3).fillPoints(points, true);
+    this.ghost.lineStyle(3, color).strokePoints(points, true);
   }
 
-  private tileAt(px: number, py: number): { x: number; y: number } | null {
-    if (!this.view || py < SEA_BAND) return null;
-    const x = Math.floor(px / TILE);
-    const y = Math.floor((py - SEA_BAND) / TILE);
-    if (x < 0 || y < 0 || x >= this.view.camp.mapWidth || y >= this.view.camp.mapHeight) return null;
-    return { x, y };
+  /** The ground tile under a screen point, used for placing. */
+  private groundTile(px: number, py: number): { x: number; y: number } | null {
+    return tileAt(this.grid, px, py, this.map.mapWidth, this.map.mapHeight);
   }
 
-  private buildingAt(tx: number, ty: number): BuildingView | undefined {
-    const view = this.view!;
-    return view.camp.buildings.find((b) => {
-      const s = view.specs.get(b.type)!;
-      return tx >= b.x && tx < b.x + s.width && ty >= b.y && ty < b.y + s.height;
-    });
+  /**
+   * The building under a screen point. A tall building covers tiles behind it on screen, so
+   * this tests each building's drawn outline, nearest first, before falling back to the
+   * building standing on the ground tile under the point.
+   */
+  private buildingAtPoint(px: number, py: number): BuildingView | undefined {
+    const point = { x: px, y: py };
+    for (let i = this.drawn.length - 1; i >= 0; i--) {
+      const { building: b, spec, height } = this.drawn[i];
+      if (pointInPolygon(point, boxOutline(this.grid, b.x, b.y, spec.width, spec.height, height))) return b;
+    }
+    const tile = this.groundTile(px, py);
+    if (!tile) return undefined;
+    return this.drawn.find(({ building: b, spec }) => {
+      return tile.x >= b.x && tile.x < b.x + spec.width && tile.y >= b.y && tile.y < b.y + spec.height;
+    })?.building;
   }
 }

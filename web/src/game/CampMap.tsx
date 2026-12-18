@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
-import { CampScene, SEA_BAND, TILE, type SceneCallbacks, type SceneView } from './CampScene';
+import { CampScene, layoutFor, type SceneCallbacks, type SceneView } from './CampScene';
 
 interface Props extends SceneCallbacks {
   view: SceneView;
@@ -14,22 +14,25 @@ export function CampMap({ view, onTileClick, onBuildingClick, onCancelPlacing }:
   const callbacksRef = useRef<SceneCallbacks>({ onTileClick, onBuildingClick, onCancelPlacing });
   callbacksRef.current = { onTileClick, onBuildingClick, onCancelPlacing };
 
-  const width = view.camp.mapWidth * TILE;
-  const height = SEA_BAND + view.camp.mapHeight * TILE;
+  const { mapWidth, mapHeight } = view.camp;
+  const { width, height } = layoutFor(view.camp);
 
   useEffect(() => {
-    const scene = new CampScene({
-      onTileClick: (x, y) => callbacksRef.current.onTileClick(x, y),
-      onBuildingClick: (id) => callbacksRef.current.onBuildingClick(id),
-      onCancelPlacing: () => callbacksRef.current.onCancelPlacing(),
-    });
+    const scene = new CampScene(
+      {
+        onTileClick: (x, y) => callbacksRef.current.onTileClick(x, y),
+        onBuildingClick: (id) => callbacksRef.current.onBuildingClick(id),
+        onCancelPlacing: () => callbacksRef.current.onCancelPlacing(),
+      },
+      { mapWidth, mapHeight },
+    );
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: parentRef.current!,
       width,
       height,
-      backgroundColor: '#e8d2a2',
+      backgroundColor: '#e4ebf0',
       scene,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
       banner: false,
@@ -38,7 +41,7 @@ export function CampMap({ view, onTileClick, onBuildingClick, onCancelPlacing }:
       sceneRef.current = null;
       game.destroy(true);
     };
-  }, [width, height]);
+  }, [mapWidth, mapHeight, width, height]);
 
   useEffect(() => {
     sceneRef.current?.setView(view);
