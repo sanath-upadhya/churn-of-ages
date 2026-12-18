@@ -4,27 +4,31 @@ import com.churnofages.rules.churn.Churn;
 import com.churnofages.rules.churn.ChurnCommand;
 import com.churnofages.rules.churn.ChurnCommand.RecallWorkers;
 import com.churnofages.rules.churn.ChurnCommand.StartShift;
+import com.churnofages.rules.churn.ChurnEvent;
 import com.churnofages.rules.churn.ChurnResult;
 import com.churnofages.rules.churn.ChurnRules;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
+import com.churnofages.rules.rival.Rival;
+import com.churnofages.rules.rival.RivalTurns;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.camp.CampService.Snapshot;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Loads a player's campaign, settles the churn meter to now and applies rope post commands
- * through the churn rules. The player's camp is read and charged through {@link CampService},
+ * Loads a player's campaign, runs the asura rival's due turns, settles the churn meter to now
+ * and applies rope post commands through the churn rules. The player's camp is read and charged through {@link CampService},
  * so its timers and resources settle the same way as everywhere else.
  */
 @Service
@@ -35,28 +39,37 @@ public class ChurnService {
     private final CampaignRepository repository;
     private final CampService campService;
     private final ChurnRules rules;
-    private final Clock clock;
+    private final RivalTurns rivalTurns;
+    private final RivalSettings rivalSettings;
 
-    public ChurnService(CampaignRepository repository, CampService campService, ChurnRules rules, Clock clock) {
+    public ChurnService(CampaignRepository repository, CampService campService, ChurnRules rules,
+                        RivalTurns rivalTurns, RivalSettings rivalSettings) {
         this.repository = repository;
         this.campService = campService;
         this.rules = rules;
-        this.clock = clock;
+        this.rivalTurns = rivalTurns;
+        this.rivalSettings = rivalSettings;
     }
 
-    /** The meter and the player's camp, both settled to now. Both are created on first visit. */
+    /**
+     * The meter, the player's camp and the asura rival, all settled to now. The rival first
+     * takes every turn that fell due since the last visit, so the meter shows both sides' pull.
+     * Everything is created on first visit.
+     */
     public ChurnSnapshot state(String playerId) {
         Snapshot camp = campService.state(playerId);
         for (int attempt = 1; ; attempt++) {
             Instant now = camp.serverTime();
             CampaignDocument doc = loadOrCreate(playerId, now);
-            ChurnResult settled = rules.settle(ChurnMapper.toChurn(doc.getChurn()), now);
-            if (settled.events().isEmpty()) {
-                return new ChurnSnapshot(settled, camp);
+            boolean hadRival = doc.getRival() != null;
+            RivalTurns.Progress progress = catchUp(doc, now);
+            ChurnResult settled = new ChurnResult(progress.churn(), null, progress.churnEvents());
+            if (hadRival && progress.turnsRun() == 0 && progress.churnEvents().isEmpty()) {
+                return new ChurnSnapshot(settled, camp, progress.rival());
             }
             try {
-                save(doc, settled.churn());
-                return new ChurnSnapshot(settled, camp);
+                save(doc, progress.churn(), progress.rival());
+                return new ChurnSnapshot(settled, camp, progress.rival());
             } catch (OptimisticLockingFailureException e) {
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;
@@ -84,15 +97,19 @@ public class ChurnService {
         // The camp is saved first, with its version check, so the grain is paid exactly once.
         Snapshot camp = campService.change(playerId, (settledCamp, now) -> {
             CampaignDocument doc = loadOrCreate(playerId, now);
-            ChurnResult result = rules.apply(ChurnMapper.toChurn(doc.getChurn()), settledCamp,
-                    command.apply(settledCamp.faction()), now);
+            // The rival's turns due by now come first, so its pull is on the meter before the player's command.
+            RivalTurns.Progress progress = catchUp(doc, now);
+            ChurnResult applied1 = rules.apply(progress.churn(), settledCamp, command.apply(settledCamp.faction()), now);
+            List<ChurnEvent> events = new ArrayList<>(progress.churnEvents());
+            events.addAll(applied1.events());
+            ChurnResult result = new ChurnResult(applied1.churn(), applied1.camp(), events);
             double grainSpent = grain(settledCamp) - grain(result.camp());
-            applied[0] = new Applied(doc, result, grainSpent);
+            applied[0] = new Applied(doc, result, progress.rival(), grainSpent);
             return result.camp();
         });
         Applied done = applied[0];
         try {
-            save(done.doc(), done.result().churn());
+            save(done.doc(), done.result().churn(), done.rival());
         } catch (OptimisticLockingFailureException e) {
             // Another rope command for this campaign landed first. Give the grain back and
             // let the player try again.
@@ -101,7 +118,18 @@ public class ChurnService {
             }
             throw e;
         }
-        return new ChurnSnapshot(done.result(), camp);
+        return new ChurnSnapshot(done.result(), camp, done.rival());
+    }
+
+    /**
+     * Runs the rival's due turns against the stored meter, settling both to {@code now}. A
+     * campaign saved before the rival existed gets a fresh rival here, starting now.
+     */
+    private RivalTurns.Progress catchUp(CampaignDocument doc, Instant now) {
+        Rival rival = doc.getRival() != null
+                ? RivalMapper.toRival(doc.getRival())
+                : rivalTurns.newRival(rivalSettings.difficulty(), rivalSettings.seeds().getAsLong(), now);
+        return rivalTurns.catchUp(rival, ChurnMapper.toChurn(doc.getChurn()), now);
     }
 
     private CampaignDocument loadOrCreate(String playerId, Instant now) {
@@ -113,6 +141,8 @@ public class ChurnService {
         doc.setPlayerId(playerId);
         doc.setCreatedAt(now);
         doc.setChurn(ChurnMapper.toDoc(rules.newChurn(now)));
+        doc.setRival(RivalMapper.toDoc(
+                rivalTurns.newRival(rivalSettings.difficulty(), rivalSettings.seeds().getAsLong(), now)));
         try {
             return repository.insert(doc);
         } catch (DuplicateKeyException e) {
@@ -120,8 +150,9 @@ public class ChurnService {
         }
     }
 
-    private void save(CampaignDocument doc, Churn churn) {
+    private void save(CampaignDocument doc, Churn churn, Rival rival) {
         doc.setChurn(ChurnMapper.toDoc(churn));
+        doc.setRival(RivalMapper.toDoc(rival));
         repository.save(doc);
     }
 
@@ -136,11 +167,14 @@ public class ChurnService {
         return camp.withResources(resources);
     }
 
-    private record Applied(CampaignDocument doc, ChurnResult result, double grainSpent) {
+    private record Applied(CampaignDocument doc, ChurnResult result, Rival rival, double grainSpent) {
     }
 
-    /** The settled meter with the events it caused, and the player's camp at the same moment. */
-    public record ChurnSnapshot(ChurnResult result, Snapshot camp) {
+    /**
+     * The settled meter with the events it caused (the rival's rope shifts included), the
+     * player's camp and the asura rival, all at the same moment.
+     */
+    public record ChurnSnapshot(ChurnResult result, Snapshot camp, Rival rival) {
 
         public Instant serverTime() {
             return camp.serverTime();

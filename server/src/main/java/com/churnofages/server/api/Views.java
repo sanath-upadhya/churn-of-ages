@@ -64,9 +64,12 @@ public final class Views {
     public record ArmyView(Map<UnitType, Integer> units, List<BatchView> queue, int barracksLevel, int armySpace,
                            int armyUsed, int queueSlots) {
         static ArmyView of(Camp camp, TrainingStatus status) {
+            // Only the camp's own side's units: a deva camp never has asura units, and the other way round.
             Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
             for (UnitType type : UnitType.values()) {
-                units.put(type, camp.army().count(type));
+                if (type.faction() == camp.faction()) {
+                    units.put(type, camp.army().count(type));
+                }
             }
             return new ArmyView(units, camp.army().queue().stream().map(BatchView::of).toList(),
                     status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots());
@@ -120,8 +123,9 @@ public final class Views {
     }
 
     public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels) {
-        static TrainingCatalogView of(UnitCatalog catalog) {
-            return new TrainingCatalogView(catalog.all().stream().map(UnitSpecView::of).toList(),
+        /** The units one side trains, with the barracks levels. */
+        static TrainingCatalogView of(UnitCatalog catalog, Faction faction) {
+            return new TrainingCatalogView(catalog.forFaction(faction).stream().map(UnitSpecView::of).toList(),
                     catalog.barracksLevels());
         }
     }

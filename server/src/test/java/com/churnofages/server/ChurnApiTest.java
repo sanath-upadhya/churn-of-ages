@@ -17,6 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.hamcrest.Matchers.closeTo;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -93,15 +94,17 @@ class ChurnApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SHIFT_RUNNING"));
 
+        // The computer-run asura rival pulls the same meter, so check the deva side's own pull.
+        // Its turns split the settling into smaller steps, so allow for rounding.
         clock.advance(Duration.ofHours(1));
         mvc.perform(get("/api/churn").with(player()))
-                .andExpect(jsonPath("$.churn.progress").value(150.0));
+                .andExpect(jsonPath("$.churn.sides.DEVA.totalPull", closeTo(150.0, 1e-6)));
 
         clock.advance(Duration.ofHours(2));
         mvc.perform(get("/api/churn").with(player()))
-                .andExpect(jsonPath("$.churn.progress").value(300.0))
+                .andExpect(jsonPath("$.churn.sides.DEVA.totalPull", closeTo(300.0, 1e-6)))
                 .andExpect(jsonPath("$.churn.sides.DEVA.workers").isEmpty())
-                .andExpect(jsonPath("$.churn.events[0].type").value("SHIFT_ENDED"));
+                .andExpect(jsonPath("$.churn.events[?(@.side == 'DEVA')].type").value("SHIFT_ENDED"));
     }
 
     @Test
@@ -115,8 +118,8 @@ class ChurnApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"RECALL_WORKERS\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.churn.progress").value(50.0))
-                .andExpect(jsonPath("$.churn.events[0].recalled").value(true));
+                .andExpect(jsonPath("$.churn.sides.DEVA.totalPull", closeTo(50.0, 1e-6)))
+                .andExpect(jsonPath("$.churn.events[?(@.side == 'DEVA')].recalled").value(true));
     }
 
     @Test

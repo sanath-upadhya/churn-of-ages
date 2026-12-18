@@ -18,7 +18,8 @@ public final class RuleViolation extends RuntimeException {
         BAD_COUNT,
         ARMY_FULL,
         QUEUE_FULL,
-        UNKNOWN_BATCH
+        UNKNOWN_BATCH,
+        WRONG_FACTION
     }
 
     private final Reason reason;

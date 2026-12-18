@@ -1,6 +1,7 @@
 package com.churnofages.rules.catalog;
 
 import com.churnofages.rules.model.Cost;
+import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.UnitType;
 
 import java.time.Duration;
@@ -44,6 +45,11 @@ public final class UnitCatalog {
         return Arrays.stream(UnitType.values()).map(units::get).toList();
     }
 
+    /** The units one side can train, in catalog order. */
+    public List<UnitSpec> forFaction(Faction faction) {
+        return all().stream().filter(u -> u.type().faction() == faction).toList();
+    }
+
     public List<BarracksLevelSpec> barracksLevels() {
         return barracksLevels;
     }
@@ -64,7 +70,15 @@ public final class UnitCatalog {
                                 new Cost(40, 0), Duration.ofSeconds(20), 1, 1, 120, 10, 1),
                         new UnitSpec(UnitType.SKY_ARCHER, "Sky archer",
                                 "Archers who loose arrows from range. Strong behind guardians, fragile up close.",
-                                new Cost(60, 20), Duration.ofSeconds(30), 1, 2, 60, 14, 4)),
+                                new Cost(60, 20), Duration.ofSeconds(30), 1, 2, 60, 14, 4),
+                        // The asura units. Placeholder numbers, like the deva ones: a little
+                        // cheaper and tougher, as the design doc's asuras are (many, strong).
+                        new UnitSpec(UnitType.DANAVA_WARRIOR, "Danava warrior",
+                                "Asura infantry. Cheaper than guardians and hit harder, but carry no shields.",
+                                new Cost(35, 0), Duration.ofSeconds(18), 1, 1, 140, 9, 1),
+                        new UnitSpec(UnitType.DAITYA_SLINGER, "Daitya slinger",
+                                "Asura slingers who hurl stones from range. Hard-hitting and fragile.",
+                                new Cost(50, 25), Duration.ofSeconds(28), 1, 2, 55, 15, 4)),
                 List.of(
                         new BarracksLevelSpec(1, 20, 3),
                         new BarracksLevelSpec(2, 35, 4),

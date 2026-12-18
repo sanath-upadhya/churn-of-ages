@@ -158,10 +158,9 @@ meter stops at 15%, where Kamadhenu rises.
   adds 0.5% to the meter an hour. You can call them home early; the grain isn't refunded.
 - **Pull share:** the server counts each side's pull since the last treasure. When a treasure
   rises, the side that pulled more gets the first raid window on it (raids come later).
-- **The asura side:** the meter already has an asura side, which pulls with the same rules
-  (`ChurnRules.apply` with `StartShift(ASURA, n)` and the rival's own camp). Nothing starts
-  asura shifts yet; the rival director will. Asura workers pull harder (0.65% an hour each);
-  their venom fatigue comes with the asura side.
+- **The asura side:** the computer-run rival (below) pulls the asura side with the same rules
+  (`ChurnRules.apply` with `StartShift(ASURA, n)` and its own camp). Asura workers pull harder
+  (0.65% an hour each); their venom fatigue comes later.
 - Like build timers, nothing ticks. The meter stores where it was and the shifts pulling it,
   and the server works out where it is on every read: shifts that ended, treasures that rose,
   and the meter stopping, each at the exact moment it happened.
@@ -176,11 +175,44 @@ meter stops at 15%, where Kamadhenu rises.
 Refusal codes: `NO_ROPE_POST`, `BAD_WORKER_COUNT`, `SHIFT_RUNNING`, `NO_SHIFT`, `METER_AT_LIMIT`,
 `NOT_ENOUGH_GRAIN`, `WRONG_SIDE`.
 
+## The asura rival
+
+Every player has a computer-run asura rival with a base camp of its own. It plays on the
+server's clock with the same rules as the player: it places and raises buildings, trains asura
+troops (Danava warriors, and Daitya slingers from a level 2 barracks), and sends workers to its
+rope post, so the shared meter moves for both sides.
+
+- **Nothing ticks here either.** The rival stores when its next turn is due. Whenever the
+  player's meter or rival is read, the server first runs every turn the rival was due since
+  then, in order, each at its own moment. A long absence is capped at a set number of turns,
+  spread across the gap, so a returning player isn't met by an impossible camp.
+- **How it decides**, each turn: send workers to the rope (enough to keep pace with the
+  player's workers, fewer when it is well ahead), then the next step of its build order, then
+  train troops with what's left, keeping grain back for the next building. Each move goes
+  through `Rules.apply` / `ChurnRules.apply`; a move the rules refuse is skipped.
+- **Deterministic.** Turn timing and building spots come from a seed stored with the rival, so
+  the same seed and the same clock give the same rival. Tests fix the seed.
+- **Difficulty** is `NORMAL` by default; set `RIVAL_DIFFICULTY` to `EASY`, `NORMAL` or `HARD`.
+- **All of its numbers are placeholders** to tune by playing: turn spacing, the build order,
+  how much it spends on troops, how hard it matches your pull, and the asura unit stats. They
+  are in `rules/src/main/java/com/churnofages/rules/rival/RivalPacing.java` and
+  `catalog/UnitCatalog.java`.
+- The rules are in `rules/src/main/java/com/churnofages/rules/rival/`. The rival is stored
+  inside the player's campaign document (`campaigns`), next to the meter, so a turn's camp and
+  rope changes are saved together. Its camp is an ordinary camp with buildings and troops, ready
+  for raids to target.
+- A camp can only train its own side's troops (`WRONG_FACTION`).
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/rival` | The rival's camp level, buildings, army, its pull on the meter next to the player's, and its latest moves, settled to now. |
+
+The web app shows this in a separate "Asura rival" panel beside the camp; the map is unchanged.
+
 ## Still to do for the first chapter
 
 From the design doc's first playable version:
 
-- The computer-run asura rival (easy difficulty) and its camp
 - Live raids on the rival's camp, and replays of its raids on yours
 - Kamadhenu rising at the shore altar, claiming it, and its grain bonus
 - WebSocket push for finished timers and raid warnings, and the persisted event log

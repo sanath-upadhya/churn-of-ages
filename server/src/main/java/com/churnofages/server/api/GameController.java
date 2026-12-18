@@ -2,6 +2,7 @@ package com.churnofages.server.api;
 
 import com.churnofages.rules.catalog.BuildingCatalog;
 import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.model.Faction;
 import com.churnofages.server.api.Views.BuildingSpecView;
 import com.churnofages.server.api.Views.CampView;
 import com.churnofages.server.api.Views.CatalogView;
@@ -47,11 +48,14 @@ public class GameController {
         return view(campService.execute(player.getName(), request.toCommand()));
     }
 
-    /** Building costs, timers and limits, so the browser can show them without copying the rules. */
+    /**
+     * Building costs, timers and limits, so the browser can show them without copying the rules.
+     * Players are devas in the first playable version, so only deva units are listed.
+     */
     @GetMapping("/catalog")
     public CatalogView catalog() {
         return new CatalogView(catalog.all().stream().map(BuildingSpecView::of).toList(),
-                TrainingCatalogView.of(unitCatalog));
+                TrainingCatalogView.of(unitCatalog, Faction.DEVA));
     }
 
     private StateView view(Snapshot snapshot) {

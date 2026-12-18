@@ -102,6 +102,9 @@ final class Training {
         if (command.count() < 1) {
             throw new RuleViolation(Reason.BAD_COUNT, "Train at least one " + spec.name().toLowerCase());
         }
+        if (spec.type().faction() != camp.faction()) {
+            throw new RuleViolation(Reason.WRONG_FACTION, "Your camp can't train " + plural(spec));
+        }
         TrainingStatus status = status(camp);
         if (status.barracksLevel() < 1) {
             throw new RuleViolation(Reason.NO_BARRACKS, "Build a barracks before training units");

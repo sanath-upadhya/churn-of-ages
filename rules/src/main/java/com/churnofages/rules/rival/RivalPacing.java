@@ -1,0 +1,97 @@
+package com.churnofages.rules.rival;
+
+import com.churnofages.rules.model.BuildingType;
+
+import java.time.Duration;
+import java.util.List;
+
+import static com.churnofages.rules.rival.BuildStep.build;
+import static com.churnofages.rules.rival.BuildStep.raise;
+
+/**
+ * Every number that sets how the computer-run rival plays, in one place.
+ *
+ * <p><b>All of these are placeholders</b>, picked to make chapter one playable. The design doc
+ * says only that the rival follows a scripted build order per difficulty and keeps its pull
+ * near the player's; none of the values below come from it. Tune them in playtests.
+ *
+ * @param turnInterval        how often the rival looks at its camp and the rope
+ * @param turnJitter          up to this much is added to each wait, so turns don't land like clockwork
+ * @param buildOrder          the build steps, in order; the rival works on the first one not yet done
+ * @param armyFillShare       share of its army space the rival keeps filled (0 to 1)
+ * @param minDefenseShare     share of its army space it fills before saving grain for its next
+ *                            build; above this, training only spends grain the next build doesn't need
+ * @param slingerShare        share of its army it wants as daitya slingers once they unlock
+ * @param maxBatch            the most units it adds to the training queue in one turn
+ * @param grainReserve        grain it keeps back from building and training, so it can feed rope workers
+ * @param pullMatch           how hard it pulls compared with the player's pull right now (1 = the same)
+ * @param minWorkers          workers it always sends when its rope is idle, so the meter moves
+ *                            even if the player stalls
+ * @param leadCap             meter points it may get ahead of the player in total pull before it
+ *                            drops back to {@code minWorkers}
+ * @param maxCatchUpTurns     the most turns worked through in one catch-up; after a long absence the
+ *                            turns are spread out to fit, so the rival keeps up without running
+ *                            thousands of turns in one request
+ */
+public record RivalPacing(
+        Duration turnInterval,
+        Duration turnJitter,
+        List<BuildStep> buildOrder,
+        double armyFillShare,
+        double minDefenseShare,
+        double slingerShare,
+        int maxBatch,
+        long grainReserve,
+        double pullMatch,
+        int minWorkers,
+        double leadCap,
+        int maxCatchUpTurns) {
+
+    public RivalPacing {
+        buildOrder = List.copyOf(buildOrder);
+        if (turnInterval.isZero() || turnInterval.isNegative()) {
+            throw new IllegalArgumentException("Rival turns need a positive interval");
+        }
+        if (maxCatchUpTurns < 1) {
+            throw new IllegalArgumentException("Rival catch-up needs at least one turn");
+        }
+    }
+
+    /** Placeholder pacing for each difficulty. */
+    public static RivalPacing standard(Difficulty difficulty) {
+        return switch (difficulty) {
+            case EASY -> new RivalPacing(Duration.ofMinutes(3), Duration.ofSeconds(45), CHAPTER_ONE_ORDER,
+                    0.5, 0.2, 0.3, 5, 120, 0.7, 1, 0, 2_000);
+            case NORMAL -> new RivalPacing(Duration.ofMinutes(2), Duration.ofSeconds(30), CHAPTER_ONE_ORDER,
+                    0.75, 0.25, 0.4, 8, 90, 1.0, 1, 150, 2_000);
+            case HARD -> new RivalPacing(Duration.ofSeconds(90), Duration.ofSeconds(20), CHAPTER_ONE_ORDER,
+                    1.0, 0.35, 0.5, 10, 60, 1.2, 2, 400, 2_000);
+        };
+    }
+
+    /**
+     * Placeholder chapter-one build order: grain and timber first, then the rope post and
+     * barracks, then a second round once the Sabha reaches level 2. Every step stays inside
+     * the Sabha's building limits.
+     */
+    public static final List<BuildStep> CHAPTER_ONE_ORDER = List.of(
+            build(BuildingType.FIELDS, 1),
+            build(BuildingType.TIMBER_YARD, 1),
+            build(BuildingType.ROPE_POST, 1),
+            build(BuildingType.FIELDS, 2),
+            build(BuildingType.BARRACKS, 1),
+            build(BuildingType.TIMBER_YARD, 2),
+            raise(BuildingType.SABHA, 1, 2),
+            raise(BuildingType.FIELDS, 1, 2),
+            raise(BuildingType.ROPE_POST, 1, 2),
+            raise(BuildingType.TIMBER_YARD, 1, 2),
+            raise(BuildingType.BARRACKS, 1, 2),
+            raise(BuildingType.FIELDS, 2, 2),
+            build(BuildingType.FIELDS, 3),
+            raise(BuildingType.TIMBER_YARD, 2, 2),
+            raise(BuildingType.SABHA, 1, 3),
+            raise(BuildingType.ROPE_POST, 1, 3),
+            raise(BuildingType.BARRACKS, 1, 3),
+            raise(BuildingType.FIELDS, 1, 3),
+            raise(BuildingType.FIELDS, 2, 3));
+}
