@@ -108,10 +108,17 @@ Commands:
 ```json
 { "type": "PLACE_BUILDING", "payload": { "buildingType": "FIELDS", "x": 2, "y": 3 } }
 { "type": "UPGRADE_BUILDING", "payload": { "buildingId": "b2" } }
+{ "type": "TRAIN_UNITS", "payload": { "unitType": "GUARDIAN", "count": 5 } }
+{ "type": "CANCEL_TRAINING", "payload": { "batchId": "t3" } }
 ```
 
 Refusal codes: `OUT_OF_BOUNDS`, `OVERLAPS`, `LIMIT_REACHED`, `BUILDER_BUSY`,
-`ALREADY_UPGRADING`, `MAX_LEVEL`, `CAPPED_BY_SABHA`, `NOT_ENOUGH_RESOURCES`, `UNKNOWN_BUILDING`.
+`ALREADY_UPGRADING`, `MAX_LEVEL`, `CAPPED_BY_SABHA`, `NOT_ENOUGH_RESOURCES`, `UNKNOWN_BUILDING`,
+and for training `NO_BARRACKS`, `UNIT_LOCKED`, `BAD_COUNT`, `ARMY_FULL`, `QUEUE_FULL`, `UNKNOWN_BATCH`.
+
+`/api/state` includes `camp.army`: trained units, the training queue, army space and queue slots.
+`/api/catalog` includes `training`: unit costs, training times and stats, and what each barracks
+level adds.
 
 ## The base camp today
 
@@ -124,11 +131,26 @@ Refusal codes: `OUT_OF_BOUNDS`, `OVERLAPS`, `LIMIT_REACHED`, `BUILDER_BUSY`,
   They're starting values to tune in playtests.
 - Art is placeholder shapes in a Pattachitra-inspired palette.
 
+## Barracks training
+
+- Two deva units: **guardians** (40 grain, 20 seconds each) and **sky archers** (60 grain and
+  20 timber, 30 seconds each, unlocked at barracks level 2).
+- The camp has one training queue. Batches train one after another, and the units in a batch
+  join the army one at a time, so the first guardian of ten arrives after 20 seconds.
+- Each finished barracks adds army space (20, 35 or 50 by level) and queue slots (3, 4 or 5).
+  Trained units and units still in the queue both take space.
+- You pay for a whole batch when you queue it. Cancelling a batch gives back the full cost of
+  its untrained units, and the batches behind it move up.
+- Training carries on while a barracks is being upgraded.
+- Like build timers, nothing ticks: each batch stores when it starts and finishes, and settling
+  the camp delivers every unit that finished by then.
+- Numbers live in `rules/src/main/java/com/churnofages/rules/catalog/UnitCatalog.java`, as
+  starting values to tune in playtests. Hitpoints, damage and range are for raids, which come later.
+
 ## Still to do for the first chapter
 
 From the design doc's first playable version:
 
-- Training guardians and sky archers in the barracks
 - Rope post workers and the churn meter up to 15%
 - The computer-run asura rival (easy difficulty) and its camp
 - Live raids on the rival's camp, and replays of its raids on yours

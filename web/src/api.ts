@@ -1,4 +1,4 @@
-import type { ApiError, BuildingType, CatalogView, StateView } from './types';
+import type { ApiError, BuildingType, CatalogView, StateView, UnitType } from './types';
 import { authHeader, signOutIfRejected } from './auth/session';
 
 export class CommandRefused extends Error {
@@ -42,5 +42,15 @@ export const api = {
     request<StateView>('/api/commands', {
       method: 'POST',
       body: JSON.stringify({ type: 'UPGRADE_BUILDING', payload: { buildingId } }),
+    }),
+  trainUnits: (unitType: UnitType, count: number) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'TRAIN_UNITS', payload: { unitType, count } }),
+    }),
+  cancelTraining: (batchId: string) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'CANCEL_TRAINING', payload: { batchId } }),
     }),
 };

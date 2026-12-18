@@ -6,6 +6,7 @@ import { ResourceBar } from './components/ResourceBar';
 import { BuildMenu } from './components/BuildMenu';
 import { BuildingPanel } from './components/BuildingPanel';
 import { EventLog } from './components/EventLog';
+import { BarracksPanel } from './components/BarracksPanel';
 
 const RESYNC_MS = 60_000;
 
@@ -52,9 +53,9 @@ export function App() {
       setNowMs(now);
       if (!state) return;
       const sinceLast = Date.now() - lastRefreshRef.current;
-      const timerDone = state.camp.buildings.some(
-        (b) => b.upgradeFinishesAt !== null && Date.parse(b.upgradeFinishesAt) <= now,
-      );
+      const timerDone =
+        state.camp.buildings.some((b) => b.upgradeFinishesAt !== null && Date.parse(b.upgradeFinishesAt) <= now) ||
+        state.camp.army.queue.some((t) => Date.parse(t.nextUnitAt) <= now);
       if ((timerDone && sinceLast > 2_000) || sinceLast > RESYNC_MS) {
         void refresh();
       }
@@ -143,15 +144,27 @@ export function App() {
         </div>
         <aside className="side">
           {selected ? (
-            <BuildingPanel
-              camp={state.camp}
-              building={selected}
-              spec={specs.get(selected.type)!}
-              nowMs={nowMs}
-              busy={busy}
-              onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
-              onClose={() => setSelectedId(null)}
-            />
+            <>
+              <BuildingPanel
+                camp={state.camp}
+                building={selected}
+                spec={specs.get(selected.type)!}
+                nowMs={nowMs}
+                busy={busy}
+                onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
+                onClose={() => setSelectedId(null)}
+              />
+              {selected.type === 'BARRACKS' && (
+                <BarracksPanel
+                  camp={state.camp}
+                  units={catalog.training.units}
+                  nowMs={nowMs}
+                  busy={busy}
+                  onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
+                  onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                />
+              )}
+            </>
           ) : (
             <BuildMenu
               camp={state.camp}
@@ -164,7 +177,7 @@ export function App() {
               }}
             />
           )}
-          <EventLog events={events} specs={specs} />
+          <EventLog events={events} specs={specs} units={catalog.training.units} />
         </aside>
       </main>
 

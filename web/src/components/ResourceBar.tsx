@@ -16,6 +16,10 @@ export function ResourceBar({ camp, nowMs }: Props) {
         cap={camp.storageCap} rate={camp.resources.GRAIN.ratePerHour} />
       <Resource label="Timber" className="timber" amount={projectedAmount(camp, 'TIMBER', nowMs)}
         cap={camp.storageCap} rate={camp.resources.TIMBER.ratePerHour} />
+      <div className="chip army" title="Trained units and units in training, against the space your barracks give">
+        <span className="chip-label">Army</span>
+        <span className="chip-value">{camp.army.armyUsed} / {camp.army.armySpace}</span>
+      </div>
       <div className="chip builders" title="Each builder works on one building at a time">
         <span className="chip-label">Builders</span>
         <span className="chip-value">{camp.builders - busy} of {camp.builders} free</span>

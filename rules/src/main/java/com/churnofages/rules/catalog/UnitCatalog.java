@@ -1,0 +1,73 @@
+package com.churnofages.rules.catalog;
+
+import com.churnofages.rules.model.Cost;
+import com.churnofages.rules.model.UnitType;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Unit and barracks training data for the first playable version. The design doc names the
+ * two deva units and says deva units are costly; the numbers here are starting values to tune
+ * in playtests.
+ */
+public final class UnitCatalog {
+
+    private final Map<UnitType, UnitSpec> units;
+    private final List<BarracksLevelSpec> barracksLevels;
+
+    public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels) {
+        Map<UnitType, UnitSpec> byType = new EnumMap<>(UnitType.class);
+        for (UnitSpec spec : units) {
+            byType.put(spec.type(), spec);
+        }
+        for (UnitType type : UnitType.values()) {
+            if (!byType.containsKey(type)) {
+                throw new IllegalArgumentException("Unit catalog is missing " + type);
+            }
+        }
+        if (barracksLevels.isEmpty()) {
+            throw new IllegalArgumentException("Unit catalog needs at least one barracks level");
+        }
+        this.units = Map.copyOf(byType);
+        this.barracksLevels = List.copyOf(barracksLevels);
+    }
+
+    public UnitSpec spec(UnitType type) {
+        return units.get(type);
+    }
+
+    public List<UnitSpec> all() {
+        return Arrays.stream(UnitType.values()).map(units::get).toList();
+    }
+
+    public List<BarracksLevelSpec> barracksLevels() {
+        return barracksLevels;
+    }
+
+    /** What a barracks of this finished level adds; level 0 (still being built) adds nothing. */
+    public BarracksLevelSpec barracksLevel(int level) {
+        if (level < 1) {
+            return new BarracksLevelSpec(0, 0, 0);
+        }
+        return barracksLevels.get(Math.min(level, barracksLevels.size()) - 1);
+    }
+
+    public static UnitCatalog standard() {
+        return new UnitCatalog(
+                List.of(
+                        new UnitSpec(UnitType.GUARDIAN, "Guardian",
+                                "Shield-bearing deva infantry. They hold the line and soak up blows while others strike.",
+                                new Cost(40, 0), Duration.ofSeconds(20), 1, 1, 120, 10, 1),
+                        new UnitSpec(UnitType.SKY_ARCHER, "Sky archer",
+                                "Archers who loose arrows from range. Strong behind guardians, fragile up close.",
+                                new Cost(60, 20), Duration.ofSeconds(30), 1, 2, 60, 14, 4)),
+                List.of(
+                        new BarracksLevelSpec(1, 20, 3),
+                        new BarracksLevelSpec(2, 35, 4),
+                        new BarracksLevelSpec(3, 50, 5)));
+    }
+}
