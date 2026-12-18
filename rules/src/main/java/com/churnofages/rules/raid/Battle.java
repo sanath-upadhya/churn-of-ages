@@ -68,6 +68,8 @@ public final class Battle {
     private final long grainAtStart;
     private final long timberAtStart;
     private final Faction raiderFaction;
+    /** Only the devas have a champion so far; asura raids are troops alone. */
+    private final boolean hasChampion;
     private final UnitCatalog unitCatalog;
 
     private long tick;
@@ -85,6 +87,7 @@ public final class Battle {
         this.mapWidth = defender.mapWidth();
         this.mapHeight = defender.mapHeight();
         this.raiderFaction = defender.faction() == Faction.DEVA ? Faction.ASURA : Faction.DEVA;
+        this.hasChampion = raiderFaction == Faction.DEVA;
         this.grainAtStart = (long) Math.floor(defender.stock(Resource.GRAIN).amount());
         this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
         this.unitCatalog = units;
@@ -140,6 +143,11 @@ public final class Battle {
 
     public ChampionState championState() {
         return championState;
+    }
+
+    /** Whether the raiders have a champion to drop at all. Asura raiders have none yet. */
+    public boolean hasChampion() {
+        return hasChampion;
     }
 
     /** Where and when the astra was fired, or null if it hasn't been. */
@@ -248,6 +256,9 @@ public final class Battle {
     }
 
     private void dropChampion(DropChampion drop) {
+        if (!hasChampion) {
+            throw new RaidViolation(Reason.WRONG_SIDE, "These raiders have no champion");
+        }
         if (championState != ChampionState.READY) {
             throw new RaidViolation(Reason.CHAMPION_ALREADY_DROPPED, "The champion is already in the raid");
         }
@@ -392,10 +403,22 @@ public final class Battle {
             hit(blocker, f.dps * dt);
             return;
         }
-        // Slide along the building: try the larger of the two moves on its own first.
-        double sx = f.x + Math.signum(dx) * step;
-        double sy = f.y + Math.signum(dy) * step;
-        double[][] tries = Math.abs(dx) >= Math.abs(dy)
+        // Slide along the building: try the larger of the two moves on its own first. When the
+        // goal sits straight behind the building, the sideways move heads for the nearer corner,
+        // so the fighter walks round it instead of rocking back and forth against it.
+        boolean alongX = Math.abs(dx) >= Math.abs(dy);
+        double sideX = Math.signum(dx);
+        double sideY = Math.signum(dy);
+        if (blocker != OFF_MAP) {
+            if (alongX && gy >= blocker.y && gy <= blocker.y + blocker.h) {
+                sideY = (f.y - blocker.y) < (blocker.y + blocker.h - f.y) ? -1 : 1;
+            } else if (!alongX && gx >= blocker.x && gx <= blocker.x + blocker.w) {
+                sideX = (f.x - blocker.x) < (blocker.x + blocker.w - f.x) ? -1 : 1;
+            }
+        }
+        double sx = f.x + sideX * step;
+        double sy = f.y + sideY * step;
+        double[][] tries = alongX
                 ? new double[][]{{sx, f.y}, {f.x, sy}}
                 : new double[][]{{f.x, sy}, {sx, f.y}};
         for (double[] t : tries) {
@@ -498,7 +521,8 @@ public final class Battle {
     private boolean nothingLeftToFight() {
         boolean raiderStanding = fighters.stream().anyMatch(f -> f.alive() && f.side == Side.RAIDER);
         boolean troopsLeft = remaining.values().stream().anyMatch(n -> n > 0);
-        return !raiderStanding && !troopsLeft && championState != ChampionState.READY;
+        boolean championLeft = hasChampion && championState == ChampionState.READY;
+        return !raiderStanding && !troopsLeft && !championLeft;
     }
 
     private void finish(EndReason reason) {
@@ -511,12 +535,13 @@ public final class Battle {
     // ---------------------------------------------------------------- setup
 
     /**
-     * Puts the defender's trained troops round their barracks (or the Sabha if there is none),
-     * at spots picked from the seed.
+     * Puts the defender's trained troops round their barracks (or the Sabha if there is none,
+     * or the shore altar on an altar raid), at spots picked from the seed.
      */
     private void placeDefenders(Camp defender, SplittableRandom random) {
         Structure post = structures.stream().filter(s -> s.type == BuildingType.BARRACKS).findFirst()
-                .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst().orElse(null));
+                .or(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst())
+                .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.ALTAR).findFirst().orElse(null));
         if (post == null) {
             return;
         }

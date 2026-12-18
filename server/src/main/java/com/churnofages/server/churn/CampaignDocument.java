@@ -21,8 +21,9 @@ import java.util.Map;
 /**
  * A single player campaign as stored in the {@code campaigns} collection: the shared churn
  * meter and the computer-run asura rival, with its camp. Both live in one document so a rival
- * turn changes its camp and the meter together, under one version check. The chapter and
- * treasure holders come with the Kamadhenu work.
+ * turn changes its camp and the meter together, under one version check. Where Kamadhenu
+ * stands in chapter one lives here too, for the same reason: a rival raid for it changes the
+ * rival's camp and the chapter together.
  */
 @Document("campaigns")
 public class CampaignDocument {
@@ -38,6 +39,8 @@ public class CampaignDocument {
     /** The asura rival. Missing on campaigns saved before the rival existed; one is made on next load. */
     private RivalDoc rival;
     private Instant createdAt;
+    /** Chapter one's treasure. Missing until Kamadhenu first matters. */
+    private KamadhenuDoc kamadhenu;
 
     @Version
     private Long version;
@@ -65,7 +68,14 @@ public class CampaignDocument {
     }
 
     public record RivalCampDoc(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
-                               List<BuildingDoc> buildings, Map<String, ResourceDoc> resources, ArmyDoc army) {
+                               List<BuildingDoc> buildings, Map<String, ResourceDoc> resources, ArmyDoc army,
+                               List<Treasure> treasures) {
+    }
+
+    /** See {@code KamadhenuState} in the rules for what each field means. {@code holder} is null before it rises. */
+    public record KamadhenuDoc(Instant roseAt, String holder, boolean playerWindow, Instant windowEndsAt,
+                               Instant heldSince, Instant holdEndsAt, Instant nextRivalRaidAt, int rivalRaidsLaunched,
+                               int rivalRaidsThisHold, Instant wonAt) {
     }
 
     public record MoveDoc(Instant at, RivalMove.Kind kind, BuildingType building, Integer level, UnitType unit,
@@ -82,6 +92,8 @@ public class CampaignDocument {
     public void setRival(RivalDoc rival) { this.rival = rival; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public KamadhenuDoc getKamadhenu() { return kamadhenu; }
+    public void setKamadhenu(KamadhenuDoc kamadhenu) { this.kamadhenu = kamadhenu; }
     public Long getVersion() { return version; }
     public void setVersion(Long version) { this.version = version; }
 }

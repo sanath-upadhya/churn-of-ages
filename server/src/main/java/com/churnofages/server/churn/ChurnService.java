@@ -1,5 +1,6 @@
 package com.churnofages.server.churn;
 
+import com.churnofages.rules.chapter.KamadhenuState;
 import com.churnofages.rules.churn.Churn;
 import com.churnofages.rules.churn.ChurnCommand;
 import com.churnofages.rules.churn.ChurnCommand.RecallWorkers;
@@ -116,6 +117,48 @@ public class ChurnService {
                 }
             }
         }
+    }
+
+    /**
+     * Works out a change to the whole campaign (the rival and where Kamadhenu stands) with rules
+     * from elsewhere, and saves it under the campaign's version check. The rival first catches up
+     * to now. {@code change} must have no side effects: it runs again if another change to the
+     * campaign lands first. Nothing is saved if it reports no change and the rival took no turn.
+     */
+    public <T> T changeCampaign(String playerId, CampaignChange<T> change) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampaignDocument doc = loadOrCreate(playerId, now);
+            RivalTurns.Progress progress = catchUp(doc, now);
+            Campaign campaign = new Campaign(progress.churn(), progress.rival(),
+                    KamadhenuMapper.toState(doc.getKamadhenu()));
+            Outcome<T> outcome = change.apply(campaign, now);
+            if (!outcome.changed() && progress.turnsRun() == 0 && progress.churnEvents().isEmpty()) {
+                return outcome.value();
+            }
+            doc.setKamadhenu(KamadhenuMapper.toDoc(outcome.kamadhenu()));
+            try {
+                save(doc, progress.churn(), outcome.rival());
+                return outcome.value();
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** The campaign caught up to a moment: the meter, the rival, and where Kamadhenu stands. */
+    public record Campaign(Churn churn, Rival rival, KamadhenuState kamadhenu) {
+    }
+
+    /** What a {@link CampaignChange} decided: the campaign's new rival and Kamadhenu, and a value for the caller. */
+    public record Outcome<T>(Rival rival, KamadhenuState kamadhenu, boolean changed, T value) {
+    }
+
+    @FunctionalInterface
+    public interface CampaignChange<T> {
+        Outcome<T> apply(Campaign campaign, Instant now);
     }
 
     private ChurnSnapshot execute(String playerId, Function<Faction, ChurnCommand> command) {

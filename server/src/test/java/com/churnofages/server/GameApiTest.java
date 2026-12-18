@@ -130,10 +130,10 @@ class GameApiTest {
     }
 
     @Test
-    void theCatalogListsAllSixBuildings() throws Exception {
+    void theCatalogListsEveryBuilding() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.buildings.length()").value(6))
+                .andExpect(jsonPath("$.buildings.length()").value(7))
                 .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
                 .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30));
     }

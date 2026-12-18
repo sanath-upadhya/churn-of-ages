@@ -86,7 +86,13 @@ public final class BuildingCatalog {
                                 level(1, 150, 250, Duration.ofMinutes(2), 0, 0, 0),
                                 level(2, 400, 700, Duration.ofMinutes(8), 0, 0, 0),
                                 level(3, 1_000, 1_800, Duration.ofMinutes(25), 0, 0, 0)),
-                        List.of(1, 1, 1))));
+                        List.of(1, 1, 1)),
+                // Not buildable (no camp may have one): it stands only on an altar raid's map.
+                new BuildingSpec(BuildingType.ALTAR, "Shore altar",
+                        "Where the treasures rise from the ocean. Break its ward to claim the treasure.",
+                        2, 2,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,

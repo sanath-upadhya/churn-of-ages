@@ -5,23 +5,31 @@ package com.churnofages.rules.churn;
  * starting values, in meter points (100 points = 1%).
  */
 public enum Treasure {
-    KAMADHENU("Kamadhenu", 1_500, false),
-    UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false),
-    HALAHALA("Halahala", 4_500, true),
-    AIRAVATA("Airavata", 5_500, false),
-    KAUSTUBHA("Kaustubha gem", 7_000, false),
-    PARIJATA("Parijata tree", 7_500, false),
-    KALPAVRIKSHA("Kalpavriksha", 9_000, false),
-    AMRITA("Amrita", 10_000, true);
+    // Kamadhenu's +25% grain is a placeholder. The later treasures' bonuses come with their chapters.
+    KAMADHENU("Kamadhenu", 1_500, false, 25),
+    UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0),
+    HALAHALA("Halahala", 4_500, true, 0),
+    AIRAVATA("Airavata", 5_500, false, 0),
+    KAUSTUBHA("Kaustubha gem", 7_000, false, 0),
+    PARIJATA("Parijata tree", 7_500, false, 0),
+    KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0),
+    AMRITA("Amrita", 10_000, true, 0);
 
     private final String displayName;
     private final long points;
     private final boolean event;
+    private final int grainBonusPercent;
 
-    Treasure(String displayName, long points, boolean event) {
+    Treasure(String displayName, long points, boolean event, int grainBonusPercent) {
         this.displayName = displayName;
         this.points = points;
         this.event = event;
+        this.grainBonusPercent = grainBonusPercent;
+    }
+
+    /** How much more grain the holder's camp makes while it holds this treasure, in percent. */
+    public int grainBonusPercent() {
+        return grainBonusPercent;
     }
 
     public String displayName() {

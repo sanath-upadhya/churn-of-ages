@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CommandRefused } from '../api';
 import type { UnitType } from '../types';
 import { raidApi } from './raidApi';
-import type { RaidInputBody, RaidView } from './types';
+import type { RaidInputBody, RaidTarget, RaidView } from './types';
 
 /** How often to ask the server for the battle while a raid runs. The server steps it on its own clock. */
 const POLL_MS = 250;
@@ -73,10 +73,10 @@ export function useRaid({ onError, onBackToCamp }: Options) {
   );
 
   const start = useCallback(
-    async (units: Partial<Record<UnitType, number>>) => {
+    async (units: Partial<Record<UnitType, number>>, target: RaidTarget = 'CAMP') => {
       setBusy(true);
       try {
-        const view = await raidApi.start(units);
+        const view = await raidApi.start(units, target);
         accept(view, view.serverTime);
       } catch (e) {
         fail(e);

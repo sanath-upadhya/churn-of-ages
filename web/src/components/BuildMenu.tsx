@@ -22,7 +22,7 @@ export function BuildMenu({ camp, catalog, nowMs, placing, onPlace }: Props) {
       )}
       <ul className="build-list">
         {catalog
-          .filter((spec) => spec.type !== 'SABHA')
+          .filter((spec) => spec.type !== 'SABHA' && spec.maxCountBySabhaLevel.some((n) => n > 0))
           .map((spec) => {
             const have = countOf(camp, spec.type);
             const max = maxCount(spec, camp);

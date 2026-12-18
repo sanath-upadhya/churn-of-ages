@@ -1,0 +1,225 @@
+package com.churnofages.rules.chapter;
+
+import com.churnofages.rules.Rules;
+import com.churnofages.rules.chapter.KamadhenuState.Holder;
+import com.churnofages.rules.churn.Churn;
+import com.churnofages.rules.churn.RisenTreasure;
+import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.Building;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Camp;
+import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.ResourceStock;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.RaidResult;
+import com.churnofages.rules.raid.RaidRules;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Chapter one's ending, as plain rules. Kamadhenu rises when the churn meter reaches it. The
+ * side that pulled more since the start gets the first raid window at the shore altar: if
+ * that's the player, they raid the altar to claim it, and if their window closes unclaimed the
+ * rival takes it. If the rival had the window, it takes Kamadhenu home at once. A treasure in
+ * the rival's camp is stolen by winning a raid on that camp.
+ *
+ * <p>While the player holds Kamadhenu their grain production goes up, and the rival raids their
+ * camp for it: soon after the claim, then every so often while it is strong enough. If the
+ * player still holds it when the hold timer ends, the chapter is won and they keep it for good.
+ *
+ * <p>Like the rest of the rules, nothing here ticks: {@link #advance} works out everything that
+ * fell due up to a moment, in time order.
+ */
+public final class KamadhenuRules {
+
+    /** Safety stop for {@link #advance}: far more steps than a real campaign can reach between visits. */
+    private static final int MAX_STEPS = 200;
+
+    private final Rules rules;
+    private final RaidRules raidRules;
+    private final ChapterSettings settings;
+    private final RivalRaidPlanner planner;
+
+    public KamadhenuRules(Rules rules, RaidRules raidRules, ChapterSettings settings) {
+        this.rules = rules;
+        this.raidRules = raidRules;
+        this.settings = settings;
+        this.planner = new RivalRaidPlanner(raidRules, rules.unitCatalog());
+    }
+
+    public ChapterSettings settings() {
+        return settings;
+    }
+
+    public RivalRaidPlanner planner() {
+        return planner;
+    }
+
+    /**
+     * Everything that fell due up to {@code now}: Kamadhenu rising, the player's altar window
+     * closing, the rival's raids on the player's camp, and the hold timer running out.
+     *
+     * @param rivalCamp        the rival's camp, caught up to {@code now}
+     * @param rivalSeed        the rival's seed, so its raids play out the same on every replay
+     * @param playerCamp       the player's camp settled to {@code now}; the rival raids this camp
+     * @param altarRaidUnderWay whether the player is raiding the altar right now: their window
+     *                         stays open until that raid ends
+     */
+    public Advance advance(KamadhenuState state, Churn churn, Camp rivalCamp, long rivalSeed, Camp playerCamp,
+                           Instant now, boolean altarRaidUnderWay) {
+        KamadhenuState s = state;
+        if (!s.risen()) {
+            Optional<RisenTreasure> risen = churn.risen().stream()
+                    .filter(r -> r.treasure() == Treasure.KAMADHENU).findFirst();
+            if (risen.isEmpty()) {
+                return new Advance(state, rivalCamp, List.of(), false);
+            }
+            s = rise(risen.get(), playerCamp.faction());
+        }
+
+        Camp rival = rivalCamp;
+        Camp player = playerCamp;
+        List<RivalRaid> raids = new ArrayList<>();
+        for (int step = 0; step < MAX_STEPS && !s.won(); step++) {
+            if (s.holder() == Holder.ALTAR) {
+                if (now.isBefore(s.windowEndsAt()) || altarRaidUnderWay) {
+                    break;
+                }
+                s = s.takenBy(Holder.RIVAL, s.windowEndsAt());
+                continue;
+            }
+            if (s.holder() != Holder.PLAYER) {
+                break;
+            }
+            Instant raidAt = s.nextRivalRaidAt();
+            Instant holdEnds = s.holdEndsAt();
+            if (!holdEnds.isAfter(raidAt)) {
+                if (holdEnds.isAfter(now)) {
+                    break;
+                }
+                s = s.wonAt(holdEnds);
+                break;
+            }
+            if (raidAt.isAfter(now)) {
+                break;
+            }
+            Map<UnitType, Integer> party = planner.share(rival, settings.rivalRaidShare());
+            boolean first = s.rivalRaidsThisHold() == 0;
+            if (!planner.raids(party, player, settings.rivalRaidMargin(), first)) {
+                s = s.rivalWaits(raidAt.plus(settings.rivalRaidInterval()));
+                continue;
+            }
+            RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, s.rivalRaidsLaunched()), player, party);
+            RaidResult result = planned.result();
+            rival = raidRules.applyToRaider(rival, result, now);
+            player = raidRules.applyToDefender(player, result, now);
+            raids.add(new RivalRaid(raidAt, planned, result.victory()));
+            s = s.afterRivalRaid(raidAt, result.victory(), settings);
+        }
+
+        boolean rivalShouldHold = s.rivalHolds();
+        if (rival.holds(Treasure.KAMADHENU) != rivalShouldHold) {
+            rival = rules.withTreasures(rival, withOrWithout(rival.treasures(), rivalShouldHold), now);
+        }
+        boolean changed = !s.equals(state) || rival != rivalCamp;
+        return new Advance(s, rival, List.copyOf(raids), changed);
+    }
+
+    /**
+     * The player won a raid that claims Kamadhenu: on the shore altar while it waits there, or
+     * on the rival's camp while the rival holds it. The hold timer starts again from {@code at}.
+     * Anything else changes nothing.
+     *
+     * @param onAltar whether the raid was on the altar (else on the rival's camp)
+     */
+    public KamadhenuState claim(KamadhenuState state, boolean onAltar, Instant at) {
+        if (!state.risen() || state.won()) {
+            return state;
+        }
+        boolean claims = onAltar ? state.holder() == Holder.ALTAR : state.holder() == Holder.RIVAL;
+        return claims ? state.claimedByPlayer(at, settings) : state;
+    }
+
+    /**
+     * The map of an altar raid: the shore altar in the middle, guarded by a share of the rival's
+     * army. It holds no grain or timber, so an altar raid brings no loot.
+     */
+    public Camp altarCamp(Camp rivalCamp, Instant now) {
+        int width = rules.catalog().spec(BuildingType.ALTAR).width();
+        int height = rules.catalog().spec(BuildingType.ALTAR).height();
+        Building altar = new Building("altar", BuildingType.ALTAR, (rivalCamp.mapWidth() - width) / 2,
+                (rivalCamp.mapHeight() - height) / 2, 1, null);
+        Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
+        for (Resource r : Resource.values()) {
+            resources.put(r, new ResourceStock(0, 0, now));
+        }
+        return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.of(altar),
+                resources, new Army(guards(rivalCamp), List.of(), 1));
+    }
+
+    /** The share of the rival's troops that guard the altar. */
+    public Map<UnitType, Integer> guards(Camp rivalCamp) {
+        return planner.share(rivalCamp, settings.guardShare());
+    }
+
+    /**
+     * The player's camp holding Kamadhenu or not, as the chapter says it should, with its grain
+     * rate to match. {@code camp} should be settled to {@code now}.
+     */
+    public Camp withKamadhenu(Camp camp, boolean holds, Instant now) {
+        if (camp.holds(Treasure.KAMADHENU) == holds) {
+            return camp;
+        }
+        return rules.withTreasures(camp, withOrWithout(camp.treasures(), holds), now);
+    }
+
+    private KamadhenuState rise(RisenTreasure risen, Faction playerFaction) {
+        Instant at = risen.roseAt();
+        // A tie goes to the player.
+        boolean playerWindow = risen.firstRaid() == null || risen.firstRaid() == playerFaction;
+        if (playerWindow) {
+            return new KamadhenuState(at, Holder.ALTAR, true, at.plus(settings.altarWindow()), null, null, null,
+                    0, 0, null);
+        }
+        return new KamadhenuState(at, Holder.RIVAL, false, null, at, null, null, 0, 0, null);
+    }
+
+    private static Set<Treasure> withOrWithout(Set<Treasure> treasures, boolean with) {
+        Set<Treasure> next = treasures.isEmpty() ? EnumSet.noneOf(Treasure.class) : EnumSet.copyOf(treasures);
+        if (with) {
+            next.add(Treasure.KAMADHENU);
+        } else {
+            next.remove(Treasure.KAMADHENU);
+        }
+        return next;
+    }
+
+    /** Each rival raid gets its own seed from the rival's, so its battle replays the same. */
+    static long raidSeed(long rivalSeed, int raidNumber) {
+        return rivalSeed ^ (0x9E3779B97F4A7C15L * (raidNumber + 1L));
+    }
+
+    /**
+     * What {@link #advance} worked out.
+     *
+     * @param rivalCamp the rival's camp after its raids, holding Kamadhenu or not as {@code state} says
+     * @param raids     the rival's raids on the player's camp, oldest first. Their losses and loot are
+     *                  already in {@code rivalCamp}; the player's camp still needs them
+     * @param changed   whether anything needs saving
+     */
+    public record Advance(KamadhenuState state, Camp rivalCamp, List<RivalRaid> raids, boolean changed) {
+    }
+
+    /** One rival raid on the player's camp, and whether it took Kamadhenu. */
+    public record RivalRaid(Instant at, RivalRaidPlanner.Planned planned, boolean tookTreasure) {
+    }
+}

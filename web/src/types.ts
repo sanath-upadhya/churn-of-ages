@@ -1,6 +1,7 @@
 // The JSON shapes the server sends. They mirror server/src/main/java/.../api/Views.java.
 
-export type BuildingType = 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST';
+/** ALTAR is the shore altar on the Kamadhenu raid map; nobody builds one in a camp. */
+export type BuildingType = 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR';
 export type ResourceName = 'GRAIN' | 'TIMBER';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER';
 
@@ -29,6 +30,8 @@ export interface CampView {
   buildings: BuildingView[];
   resources: Record<ResourceName, ResourceView>;
   army: ArmyView;
+  /** Treasures from the churn the camp holds, such as KAMADHENU. */
+  treasures: string[];
 }
 
 export interface BatchView {

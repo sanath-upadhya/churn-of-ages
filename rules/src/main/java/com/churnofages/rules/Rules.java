@@ -1,10 +1,12 @@
 package com.churnofages.rules;
 
+
 import com.churnofages.rules.RuleViolation.Reason;
 import com.churnofages.rules.catalog.BuildingCatalog;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.command.CancelTraining;
 import com.churnofages.rules.command.Command;
 import com.churnofages.rules.command.PlaceBuilding;
@@ -27,6 +29,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The game rules: a function of (state, command, now) that returns the new state and the
@@ -89,6 +92,15 @@ public final class Rules {
         events.addAll(trained.events());
         events.sort(Comparator.comparing(GameEvent::at));
         return new CommandResult(trained.camp(), events);
+    }
+
+    /**
+     * The camp holding these treasures from {@code now} on, with production rates to match.
+     * Pass a camp already settled to {@code now}, so the old rates apply up to that moment.
+     */
+    public Camp withTreasures(Camp camp, Set<Treasure> treasures, Instant now) {
+        Camp settled = settle(camp, now).camp();
+        return settler.withCurrentRates(settled.withTreasures(treasures));
     }
 
     /** Army space, queue slots and the barracks level that unlocks units. */

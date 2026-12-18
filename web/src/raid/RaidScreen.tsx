@@ -11,6 +11,8 @@ interface Props {
   send(body: RaidInputBody): Promise<boolean>;
   onBackToCamp(): void;
   onMessage(message: string): void;
+  /** Set when a won raid claimed a treasure from the churn, such as Kamadhenu. */
+  claimed?: string | null;
 }
 
 const REASONS = {
@@ -20,12 +22,14 @@ const REASONS = {
   RAIDERS_GONE: 'Every deva who landed fell.',
 } as const;
 
+const ALTAR_REASONS = { ...REASONS, ALL_DESTROYED: "You broke the altar's ward." } as const;
+
 /**
  * A live raid on the asura rival's camp: the timer and score on top, the battle in the middle,
  * and the tray of troops, champion and astra below. Each click sends one input to the server,
  * which steps the battle on its own clock.
  */
-export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessage }: Props) {
+export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessage, claimed = null }: Props) {
   const [tool, setTool] = useState<RaidTool | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [nowMs, setNowMs] = useState(serverNow());
@@ -82,7 +86,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
     <div className="raid">
       <div className="raid-bar">
         <div className="raid-title">
-          <h2>Raid on the asura camp</h2>
+          <h2>{raid.target === 'ALTAR' ? 'Raid on the shore altar' : 'Raid on the asura camp'}</h2>
           <span className="hint">{hintFor(raid, tool)}</span>
         </div>
         <dl className="raid-score">
@@ -106,7 +110,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
 
       <div className="raid-field">
         <RaidMap view={view} onGroundClick={onGroundClick} onCancel={() => setTool(null)} />
-        {raid.result && <ResultCard raid={raid} busy={busy} onBackToCamp={onBackToCamp} />}
+        {raid.result && <ResultCard raid={raid} busy={busy} claimed={claimed} onBackToCamp={onBackToCamp} />}
       </div>
 
       <div className="raid-tray" role="toolbar" aria-label="Raid tray">
@@ -129,6 +133,8 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
             </button>
           );
         })}
+        {raid.hasChampion && (
+        <>
         <button
           type="button"
           className={`raid-card champion${tool?.kind === 'champion' ? ' picked' : ''}`}
@@ -153,6 +159,8 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
           <span className="raid-card-count">{astraLine(raid)}</span>
           <span className="raid-card-note">Fire once</span>
         </button>
+        </>
+        )}
         <div className="raid-end">
           {confirmEnd ? (
             <>
@@ -182,13 +190,20 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
   );
 }
 
-function ResultCard({ raid, busy, onBackToCamp }: { raid: RaidView; busy: boolean; onBackToCamp(): void }) {
+function ResultCard({ raid, busy, claimed, onBackToCamp }: {
+  raid: RaidView;
+  busy: boolean;
+  claimed: string | null;
+  onBackToCamp(): void;
+}) {
   const result = raid.result!;
+  const reasons = raid.target === 'ALTAR' ? ALTAR_REASONS : REASONS;
   return (
     <div className="raid-result-shade">
       <section className="panel raid-result" aria-live="polite">
         <h2 className={result.victory ? 'raid-win' : 'raid-loss'}>{result.victory ? 'Victory' : 'Defeat'}</h2>
-        <p className="hint">{REASONS[result.reason]}</p>
+        <p className="hint">{reasons[result.reason]}</p>
+        {claimed && <p className="raid-claim">{claimed} is yours. Hold her to finish chapter one.</p>}
         <dl className="stats">
           <dt>Destroyed</dt>
           <dd>

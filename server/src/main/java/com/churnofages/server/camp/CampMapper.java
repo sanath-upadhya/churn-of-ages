@@ -16,6 +16,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Converts between the rules' camp and the stored document. */
 public final class CampMapper {
@@ -42,7 +43,8 @@ public final class CampMapper {
                         .map(b -> new Building(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt()))
                         .toList(),
                 resources,
-                toArmy(doc.getArmy()));
+                toArmy(doc.getArmy()),
+                doc.getTreasures() == null ? Set.of() : Set.copyOf(doc.getTreasures()));
     }
 
     /** Copies the camp's state onto the document, keeping its id, owner and version. */
@@ -62,6 +64,7 @@ public final class CampMapper {
         }
         doc.setResources(resources);
         doc.setArmy(toArmyDoc(camp.army()));
+        doc.setTreasures(camp.treasures().stream().sorted().toList());
     }
 
     private static Army toArmy(ArmyDoc doc) {

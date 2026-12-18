@@ -21,6 +21,8 @@ public class RaidDocument {
 
     public enum Status { ACTIVE, FINISHED }
 
+    public enum Target { CAMP, ALTAR }
+
     @Id
     private String id;
 
@@ -36,6 +38,8 @@ public class RaidDocument {
     private String activeFor;
 
     private Status status;
+    /** What was raided: the rival's camp, or the shore altar while a treasure waits there. */
+    private Target target = Target.CAMP;
     private Instant startedAt;
     private long seed;
     /** Troops brought, by unit type name. */
@@ -82,6 +86,9 @@ public class RaidDocument {
     public void setResult(ResultDoc result) { this.result = result; }
     public Instant getFinishedAt() { return finishedAt; }
     public void setFinishedAt(Instant finishedAt) { this.finishedAt = finishedAt; }
+    /** Raids saved before altar raids existed were all on the rival's camp. */
+    public Target getTarget() { return target == null ? Target.CAMP : target; }
+    public void setTarget(Target target) { this.target = target; }
     public boolean isSeen() { return seen; }
     public void setSeen(boolean seen) { this.seen = seen; }
     public Long getVersion() { return version; }

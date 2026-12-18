@@ -41,3 +41,4 @@ button.raid-end-button:hover:not(:disabled) { background: #3a2e24; }
 .raid-result h2 { font-size: 32px; }
 .raid-win { color: var(--leaf); }
 .raid-loss { color: var(--red); }
+.raid-claim { margin: 0; font-weight: 700; color: var(--leaf); }

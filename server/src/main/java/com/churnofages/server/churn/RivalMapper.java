@@ -36,6 +36,7 @@ public final class RivalMapper {
         camp.setBuildings(c.buildings());
         camp.setResources(c.resources());
         camp.setArmy(c.army());
+        camp.setTreasures(c.treasures());
         return CampMapper.toCamp(camp);
     }
 
@@ -45,7 +46,7 @@ public final class RivalMapper {
         CampMapper.copyInto(rulesCamp, camp);
         return new RivalCampDoc(camp.getFaction(), camp.getMapWidth(), camp.getMapHeight(),
                 camp.getBuilders(), camp.getNextBuildingNumber(), camp.getBuildings(), camp.getResources(),
-                camp.getArmy());
+                camp.getArmy(), camp.getTreasures());
     }
 
     static RivalDoc toDoc(Rival rival) {
