@@ -116,16 +116,31 @@ export function App() {
     [placing, busy, run],
   );
 
+  const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
+  const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
+
+  // The rope post's plaque on the map shows how many workers are on the shift right now.
+  const churnView = rope.churn;
+  const mine = churnView ? churnView.sides[churnView.playerSide] : null;
+  const onShift = mine !== null && mine.shiftEndsAt !== null && Date.parse(mine.shiftEndsAt) > nowMs;
+  const ropeWorkers = churnView ? (onShift ? mine?.workers ?? 0 : 0) : null;
+  const ropeSlots = churnView ? churnView.ropePost.workerSlots : null;
+
   const sceneView = useMemo(
     () =>
       state && catalog
-        ? { camp: state.camp, specs, nowMs, selectedId, placing: placing ? specs.get(placing) ?? null : null }
+        ? {
+            camp: state.camp,
+            specs,
+            nowMs,
+            selectedId,
+            placing: placing ? specs.get(placing) ?? null : null,
+            ropeShift: ropeWorkers === null || ropeSlots === null ? null : { workers: ropeWorkers, slots: ropeSlots },
+          }
         : null,
-    [state, catalog, specs, nowMs, selectedId, placing],
+    [state, catalog, specs, nowMs, selectedId, placing, ropeWorkers, ropeSlots],
   );
 
-  const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
-  const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
   const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
   const [raidTarget, setRaidTarget] = useState<RaidTarget>('CAMP');
   const [replay, setReplay] = useState<DefenseView | null>(null);

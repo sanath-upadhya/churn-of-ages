@@ -16,3 +16,6 @@ web/dist/
 # Local settings
 .env
 .env.*
+
+# Python
+__pycache__/
