@@ -1,0 +1,155 @@
+package com.churnofages.server.api;
+
+import com.churnofages.rules.Rules;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.RaidResult;
+import com.churnofages.rules.raid.RaidSettings;
+import com.churnofages.server.raid.RaidService.RaidState;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** The JSON shapes for raids. */
+public final class RaidViews {
+
+    private RaidViews() {
+    }
+
+    /** GET /api/raids/current: the running raid, or the one that just ended, or null. */
+    public record CurrentRaidView(Instant serverTime, RaidView raid) {
+    }
+
+    /**
+     * A raid as of {@code serverTime}, or as it ended. Positions are in map tiles, the same
+     * grid as the camp map; fighters stand at fractional tiles.
+     */
+    public record RaidView(
+            String id,
+            String status,
+            Instant serverTime,
+            Instant startedAt,
+            Instant endsAt,
+            long tick,
+            long durationTicks,
+            long tickMillis,
+            int mapWidth,
+            int mapHeight,
+            double dropZoneDepth,
+            int maxDrop,
+            List<TroopView> troops,
+            ChampionView champion,
+            AstraView astra,
+            int destructionPercent,
+            long lootGrain,
+            long lootTimber,
+            List<FighterView> fighters,
+            List<StructureView> structures,
+            ResultView result) {
+
+        static RaidView of(RaidState state, Rules rules) {
+            Battle battle = state.battle();
+            RaidSettings settings = battle.settings();
+            List<TroopView> troops = new ArrayList<>();
+            Map<UnitType, Integer> remaining = battle.remaining();
+            battle.setup().attackers().forEach((type, brought) -> {
+                var spec = rules.unitCatalog().spec(type);
+                troops.add(new TroopView(type, spec.name(), brought, remaining.getOrDefault(type, 0),
+                        spec.hitpoints(), spec.damagePerSecond(), spec.range()));
+            });
+            RaidSettings.ChampionSpec c = settings.champion();
+            RaidSettings.AstraSpec a = settings.astra();
+            Battle.AstraBlast blast = battle.astraBlast();
+            RaidResult result = battle.result();
+            var doc = state.doc();
+            return new RaidView(
+                    doc.getId(),
+                    doc.getStatus().name(),
+                    state.serverTime(),
+                    doc.getStartedAt(),
+                    doc.getStartedAt().plusMillis(settings.durationTicks() * settings.tickMillis()),
+                    battle.tick(),
+                    settings.durationTicks(),
+                    settings.tickMillis(),
+                    battle.mapWidth(),
+                    battle.mapHeight(),
+                    settings.dropZoneDepth(),
+                    settings.maxDropPerInput(),
+                    troops,
+                    new ChampionView(c.name(), c.description(), c.hitpoints(), battle.championState().name()),
+                    new AstraView(a.name(), a.description(), a.radius(), blast != null,
+                            blast == null ? null : blast.tick(), blast == null ? null : blast.x(),
+                            blast == null ? null : blast.y()),
+                    battle.destructionPercent(),
+                    battle.lootGrain(),
+                    battle.lootTimber(),
+                    battle.fighters().stream().map(f -> FighterView.of(f, rules)).toList(),
+                    battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
+                    result == null ? null : ResultView.of(result, rules));
+        }
+    }
+
+    /** Troops the raider brought of one type: how many, and how many still wait to be dropped. */
+    public record TroopView(UnitType type, String name, int brought, int remaining, int hitpoints,
+                            int damagePerSecond, int range) {
+    }
+
+    /** {@code state} is READY (not dropped yet), ON_FIELD or FALLEN. */
+    public record ChampionView(String name, String description, int hitpoints, String state) {
+    }
+
+    public record AstraView(String name, String description, double radius, boolean used, Long firedAtTick,
+                            Double x, Double y) {
+    }
+
+    /** {@code side} is RAIDER or DEFENDER; {@code type} is null for the champion. */
+    public record FighterView(String id, String side, UnitType type, String name, boolean champion, double x,
+                              double y, double hp, double maxHp) {
+        static FighterView of(Battle.FighterView f, Rules rules) {
+            String name = f.champion() ? "Champion" : rules.unitCatalog().spec(f.unit()).name();
+            return new FighterView(f.id(), f.side().name(), f.unit(), name, f.champion(), round(f.x()), round(f.y()),
+                    round(f.hp()), f.maxHp());
+        }
+    }
+
+    public record StructureView(String id, BuildingType type, String name, int x, int y, int width, int height,
+                                int level, double hp, double maxHp, boolean destroyed) {
+        static StructureView of(Battle.StructureView s, Rules rules) {
+            return new StructureView(s.id(), s.type(), rules.catalog().spec(s.type()).name(), s.x(), s.y(),
+                    s.width(), s.height(), s.level(), round(s.hp()), s.maxHp(), s.destroyed());
+        }
+    }
+
+    /** How the raid ended. {@code reason} is TIME_UP, RETREAT, ALL_DESTROYED or RAIDERS_GONE. */
+    public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
+                             long lootGrain, long lootTimber, List<LossView> raiderLosses,
+                             List<LossView> defenderLosses, boolean championFell) {
+        static ResultView of(RaidResult r, Rules rules) {
+            return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
+                    r.lootGrain(), r.lootTimber(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
+                    r.championFell());
+        }
+    }
+
+    public record LossView(UnitType type, String name, int count) {
+    }
+
+    private static List<LossView> losses(Map<UnitType, Integer> losses, Rules rules) {
+        List<LossView> out = new ArrayList<>();
+        for (UnitType type : UnitType.values()) {
+            int n = losses.getOrDefault(type, 0);
+            if (n > 0) {
+                out.add(new LossView(type, rules.unitCatalog().spec(type).name(), n));
+            }
+        }
+        return out;
+    }
+
+    /** Two decimals is plenty for drawing, and keeps the polled JSON small. */
+    private static double round(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+}
