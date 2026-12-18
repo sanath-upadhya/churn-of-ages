@@ -93,10 +93,16 @@ It needs only Python 3, and writes the SVG files and `web/src/game/artManifest.t
 where each drawing's anchor sits (a building's back corner, a fighter's feet). Change the
 drawings in `tools/art/camp_art.py` and `tools/art/characters.py`, then run it again.
 
-Besides the pictures the maps use today, it exports the frames for later animation: the four
-crop stages (`fields-0` to `fields-3`), Vasuki's tail pulling (`rope-post-pull-1` to `-3`), the
-Sabha's flag (`sabha-0` to `-2`), the shore altar with its ward broken, and walking and strike
-poses for every fighter.
+It also exports animation frames. The camp map plays three of them (`web/src/game/animation.ts`):
+the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field
+starting at its own point so they don't grow in step; the Sabha's flag (`sabha-0` to `-2`)
+waves; and Vasuki's tail (`rope-post-pull-1` to `-3`) ripples only while your own rope shift
+is running, with the live worker count on the rope post's plaque. The sea's waves drift too.
+The animations are client-only, and when the system asks for reduced motion the map shows ripe
+crops, a still flag and a lifted (still) tail instead. Still unused: the shore altar with its
+ward broken, and walking and strike poses for every fighter. To change an animation's timing,
+edit its durations in `animation.ts`; to change how it looks, change the drawings and export
+again.
 
 ## How timers work
 
