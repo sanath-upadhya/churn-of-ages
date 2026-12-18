@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+# A new push to the same branch or pull request cancels the run still going for the old one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Token for reading private packages from GitHub Packages (for example the shared auth
+  # module). GITHUB_TOKEN can only read packages that grant this repository access. If a
+  # package lives under another repository and doesn't, add a repository secret named
+  # PACKAGES_READ_TOKEN holding a token with the read:packages scope, and it's used instead.
+  PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+
+jobs:
+  server:
+    name: Server (Maven, JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # Writes a Maven settings.xml with a "github" server, so a <repository> with
+          # id "github" (https://maven.pkg.github.com/OWNER/REPO) can be added to a pom later.
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: PACKAGES_TOKEN
+
+      # The API tests start MongoDB (mongo:8) with Testcontainers, using the Docker engine
+      # that GitHub's Ubuntu runners come with.
+      - name: Build and test
+        run: mvn -B -ntp verify
+
+      - name: Check the MongoDB API tests ran
+        run: |
+          # The API tests skip themselves when Docker is missing. In CI that would hide
+          # failures, so fail the build if any test was skipped for that reason.
+          shopt -s nullglob
+          reports=(server/target/surefire-reports/TEST-*.xml)
+          if [ ${#reports[@]} -eq 0 ]; then
+            echo "::error::No server test reports found."
+            exit 1
+          fi
+          skipped=$(grep -h '<testsuite ' "${reports[@]}" | grep -o 'skipped="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
+          echo "Skipped server tests: ${skipped}"
+          if [ "${skipped}" != "0" ]; then
+            echo "::error::${skipped} server test(s) were skipped. Is Docker available on the runner?"
+            exit 1
+          fi
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-test-reports
+          path: '**/target/surefire-reports/'
+          retention-days: 7
+
+  web:
+    name: Web app (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        env:
+          # Picked up by an .npmrc line such as
+          # //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          # if the web app later pulls a package from GitHub Packages.
+          NODE_AUTH_TOKEN: ${{ env.PACKAGES_TOKEN }}
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test --if-present
+
+      - name: Build
+        run: npm run build
