@@ -41,6 +41,12 @@ inbox at http://localhost:8025. Your camp is created the first time you sign in.
 To use a different MongoDB, set `MONGODB_URI`, for example
 `MONGODB_URI=mongodb://localhost:27018/churnofages mvn -pl server -am spring-boot:run`.
 
+## Hosting
+
+Production runs beside the Texas Hold'em app on the same server, behind its Caddy, at
+https://churn.sanathupadhya.com: version tags build images, `scripts/deploy.sh` runs them, and
+backups go to B2 nightly. Setup, releases, deploys and restores: [docs/hosting.md](docs/hosting.md).
+
 ## Sign-in
 
 Sign-in is the auth module published from the Texas Hold'em Poker repo, used as a dependency

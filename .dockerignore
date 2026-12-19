@@ -1,0 +1,13 @@
+# Keeps the image builds small and free of local files. The server image builds from the repo
+# root (it needs the parent pom and the rules module); the web image builds from web/.
+**/target/
+**/node_modules/
+web/dist/
+tools/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*

@@ -1,0 +1,11 @@
+# Churn of Ages behind the Hold'em app's Caddy (HTTPS). scripts/deploy.sh fills in the two
+# placeholders from /etc/churn/churn.env, writes the result to /etc/caddy-sites/churn.caddy (the
+# Hold'em Caddyfile imports that folder) and reloads Caddy. Caddy gets and renews the Let's
+# Encrypt certificate by itself once DNS for the name points at the server.
+__CHURN_DOMAIN__ {
+	header Strict-Transport-Security "max-age=31536000"
+	encode zstd gzip
+	# The web container (nginx), published on this machine only. Caddy puts the player's address
+	# in X-Forwarded-For; nginx trusts it from here (web/nginx.conf).
+	reverse_proxy 127.0.0.1:__CHURN_PORT__
+}

@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The release workflow runs these same checks before it builds any image.
+  workflow_call:
 
 permissions:
   contents: read
@@ -129,3 +131,76 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The production images and docker-compose.prod.yml, as the server runs them: builds the three
+  # images, starts the stack with throwaway secrets, checks the site answers through nginx, then
+  # makes a backup and restores it. Skipped when the release workflow calls this file (it builds
+  # and pushes the images itself right after).
+  prod-stack:
+    name: Production stack (Docker)
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      CHURN_IMAGES: churn-ci
+      CHURN_VERSION: ci
+      CHURN_SECRETS_DIR: /tmp/churn-secrets
+      # Nothing is emailed in this job; the server only needs a value to start.
+      MAIL_HOST: smtp.example.invalid
+      BACKUP_REMOTE: /backups/remote
+      BACKUP_RCLONE_CONFIG: /tmp/rclone.conf
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the images
+        run: |
+          docker build -q -t churn-ci-server:ci -f server/Dockerfile .
+          docker build -q -t churn-ci-web:ci web
+          docker build -q -t churn-ci-backup:ci deploy/backup
+
+      - name: Throwaway secrets and backup key
+        run: |
+          install -d -m 700 "$CHURN_SECRETS_DIR"
+          openssl rand -base64 32 | tr -d '\n' > "$CHURN_SECRETS_DIR/JWT_SECRET"
+          openssl rand -base64 24 | tr -d '\n' > "$CHURN_SECRETS_DIR/DB_PASSWORD"
+          echo unused > "$CHURN_SECRETS_DIR/MAIL_PASSWORD"
+          sudo chown 10001:10001 "$CHURN_SECRETS_DIR"/*
+          sudo chmod 400 "$CHURN_SECRETS_DIR"/*
+          touch /tmp/rclone.conf
+          docker run --rm --entrypoint age-keygen churn-ci-backup:ci > /tmp/age-key.txt 2> /tmp/age-pub.txt
+          echo "BACKUP_AGE_RECIPIENT=$(grep -o 'age1.*' /tmp/age-pub.txt)" >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        run: docker compose up --detach --wait --wait-timeout 300
+
+      - name: The site answers through nginx
+        run: |
+          curl -fsS http://127.0.0.1:3200/health | grep -q '"UP"'
+          curl -fsS http://127.0.0.1:3200/ | grep -q '<title>Churn of Ages</title>'
+          curl -fsS http://127.0.0.1:3200/login | grep -q '<title>Churn of Ages</title>'
+          curl -fsS -o /dev/null http://127.0.0.1:3200/api/catalog
+          curl -fsS -o /dev/null http://127.0.0.1:3200/art/barracks.svg
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3200/api/state)" = 401 ]
+          # The player's address from Caddy's X-Forwarded-For reaches the server's request log.
+          curl -s -o /dev/null -X POST http://127.0.0.1:3200/api/auth/login -H 'Content-Type: application/json' \
+            -H 'X-Forwarded-For: 203.0.113.7' -d '{"login":"nobody","password":"wrong-password"}'
+          sleep 1
+          docker compose logs server | grep 'POST /api/auth/login 401' | grep -q 'ip=203.0.113.7'
+
+      - name: Back up and restore
+        run: |
+          docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.insertOne({n: 42})'
+          docker compose exec -T postgres psql -U churnofages -d churnofages -qc 'CREATE TABLE ci_check (n int); INSERT INTO ci_check VALUES (7);'
+          docker compose exec -T backup backup.sh
+          f=$(docker compose exec -T backup sh -c 'ls /backups/remote/daily/churn-*.tar.age | tail -1' | tr -d '\r')
+          docker compose cp "backup:$f" /tmp/backup.tar.age
+          docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.drop()'
+          docker compose exec -T postgres psql -U churnofages -d churnofages -qc 'DROP TABLE ci_check;'
+          echo yes | CHURN_ENV_FILE=/dev/null ./scripts/restore-backup.sh /tmp/backup.tar.age /tmp/age-key.txt
+          [ "$(docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.findOne().n')" = 42 ]
+          [ "$(docker compose exec -T postgres psql -U churnofages -d churnofages -tAc 'SELECT n FROM ci_check')" = 7 ]
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --tail 200
