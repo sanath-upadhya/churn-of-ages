@@ -4,7 +4,7 @@ Figures face right, feet at (0, 0), y grows downward, units are pixels at map si
 """
 import math
 from camp_art import (INK, CREAM, CONCH, RED, RED_D, OCHRE, OCHRE_D, INDIGO, INDIGO_D, GREEN, GREEN_D,
-                 GOLD, EARTH_D, MILK, SAND, f, pts, poly, line, pline, circle, ellipse, path, svg, P, lerp)
+                 GOLD, EARTH, EARTH_D, MILK, SAND, f, pts, poly, line, pline, circle, ellipse, path, svg, P, lerp)
 
 DEVA_SKIN = '#f0c27a'
 ASURA_SKIN = '#7d9a5a'
@@ -446,6 +446,128 @@ def blast(frame):
 
 
 # ---------------------------------------------------------------- sheet pieces
+
+# ---------------------------------------------------------------- the builder
+
+BUILDER_POSES = ['raise', 'swing', 'strike', 'follow']
+BUILDER_TOP = 62
+# The builder's drawing is wider than a fighter's, for the stone block at their side.
+BUILDER_VIEWBOX = (-34, -BUILDER_TOP, 76, BUILDER_TOP + 18)
+STONE = '#ddd0b0'
+STONE_TOP = '#efe4c8'
+STONE_SIDE = '#c4b38c'
+
+
+def _rot(p, c, deg):
+    a = math.radians(deg)
+    x, y = p[0] - c[0], p[1] - c[1]
+    return (c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a))
+
+
+def _ik(s, h, l1, l2, bend=1):
+    """Elbow for an arm from shoulder s to hand h (bend=1 bends one way, -1 the other)."""
+    dx, dy = h[0] - s[0], h[1] - s[1]
+    d = min(math.hypot(dx, dy), l1 + l2 - 0.01)
+    a = math.atan2(dy, dx)
+    b = math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))))
+    ang = a + bend * b
+    return (s[0] + math.cos(ang) * l1, s[1] + math.sin(ang) * l1)
+
+
+def _stone_block():
+    x0, x1, y0 = 15, 31, -15
+    k = (4.5, -3.5)
+    out = [poly([(x0, y0), (x1, y0), (x1 + k[0], y0 + k[1]), (x0 + k[0], y0 + k[1])], STONE_TOP, sw=1.5)]
+    out.append(poly([(x1, y0), (x1 + k[0], y0 + k[1]), (x1 + k[0], k[1]), (x1, 0)], STONE_SIDE, sw=1.5))
+    out.append(poly([(x0, 0), (x1, 0), (x1, y0), (x0, y0)], STONE, sw=1.6))
+    for xx in (19, 23, 27):
+        out.append(line((xx, y0 + 4), (xx + 1.5, y0 + 7), STONE_SIDE, 1.1))
+    for i in range(5):
+        out.append(circle((x0 + 2.5 + i * 2.8, -3), 0.8, RED, sw=0))
+    return ''.join(out)
+
+
+def _mallet(hand, head_c):
+    dx, dy = head_c[0] - hand[0], head_c[1] - hand[1]
+    n = math.hypot(dx, dy)
+    ux, uy = dx / n, dy / n
+    nx, ny = -uy, ux
+    out = [limb(hand, head_c, EARTH_D, 1.8)]
+    hw, hl = 3.4, 5.2
+    c = [(head_c[0] + nx * hl - ux * hw, head_c[1] + ny * hl - uy * hw),
+         (head_c[0] + nx * hl + ux * hw, head_c[1] + ny * hl + uy * hw),
+         (head_c[0] - nx * hl + ux * hw, head_c[1] - ny * hl + uy * hw),
+         (head_c[0] - nx * hl - ux * hw, head_c[1] - ny * hl - uy * hw)]
+    out.append(poly(c, EARTH, sw=1.4))
+    for t in (0.22, 0.78):
+        out.append(line(lerp(c[0], c[3], t), lerp(c[1], c[2], t), GOLD, 1.3))
+    return ''.join(out)
+
+
+def _spark(c):
+    out = []
+    for i in range(7):
+        a = -160 + i * 23
+        out.append(line(polar(c, a, 3), polar(c, a, 9), INK, 2.6))
+        out.append(line(polar(c, a, 3), polar(c, a, 9), GOLD, 1.3))
+    out.append(circle(c, 2.0, CONCH, sw=0.8))
+    return ''.join(out)
+
+
+def _chips(c, t):
+    out = []
+    for vx, vy, s in ((-5, -9, 1.6), (4, -11, 1.3), (8, -6, 1.4)):
+        x = c[0] + vx * (0.6 + t)
+        y = c[1] + vy * (0.6 + t) + 10 * t * t
+        out.append(poly([(x - s, y), (x, y - s), (x + s, y + s * 0.4)], STONE_TOP, sw=0.8))
+    return ''.join(out)
+
+
+def builder(pose='raise'):
+    """A deva builder in a cream dhoti and ochre headcloth, hammering a stone block at their side.
+    Poses: raise, swing, strike (spark and chips), follow (chips falling)."""
+    hip_y, sh_y = -20, -36
+    pivot = (0.5, hip_y)
+    lean = 14
+    out = [shadow(13), _stone_block()]
+    bl, fl, feet = legs(hip_y, 4, DEVA_SKIN)
+    back_sh = _rot((-3, sh_y + 3), pivot, lean)
+    front_sh = _rot((6, sh_y + 3), pivot, lean)
+    hc = _rot((3, sh_y - 9.5), pivot, lean)
+    # Back arm steadies the block.
+    back_hand = (17.5, -16.5)
+    out.append(limb(back_sh, back_hand, DEVA_SKIN, 4.6, _ik(back_sh, back_hand, 10.5, 10.5)))
+    out.append(circle(back_hand, 2.9, DEVA_SKIN, sw=1.3))
+    out += [bl, fl, feet]
+    body = skirt(hip_y, 6, 7, -11, CREAM, RED) + torso(hip_y, sh_y, 6, 7, DEVA_SKIN)
+    out.append(f'<g transform="rotate({lean} {f(pivot[0])} {f(pivot[1])})">{body}</g>')
+    # Head kept level, with a knotted ochre headcloth.
+    out.append(head(hc, DEVA_SKIN, 'deva'))
+    hx, hy = hc
+    out.append(path(f'M{f(hx - 9)},{f(hy - 1.5)} Q{f(hx - 9)},{f(hy - 12)} {f(hx + 1)},{f(hy - 11.5)} '
+                    f'Q{f(hx + 9.5)},{f(hy - 10.5)} {f(hx + 8.8)},{f(hy - 3.5)} Z', OCHRE, INK, 1.5))
+    out.append(path(f'M{f(hx - 9.2)},{f(hy - 3)} Q{f(hx)},{f(hy - 6.5)} {f(hx + 9)},{f(hy - 4)}', 'none', RED, 1.6))
+    out.append(path(f'M{f(hx - 8)},{f(hy - 4)} q-6,1 -7,7 q3,-2 6,-3 Z', OCHRE, INK, 1.2))
+    # Front arm swings the mallet: the hand and the mallet's head in each pose.
+    fx, fy = front_sh
+    hand, head_m = {
+        'raise': ((fx - 3, fy - 13), (fx - 12, fy - 22)),
+        'swing': ((fx + 9, fy - 10), (fx + 19, fy - 17)),
+        'strike': ((fx + 6, fy + 9), (21.5, -21)),
+        'follow': ((fx + 6, fy + 7), (21.5, -23.5)),
+    }[pose]
+    elbow = _ik(front_sh, hand, 8.5, 8.5, bend=1 if pose in ('strike', 'follow') else -1)
+    out.append(_mallet(hand, head_m))
+    out.append(limb(front_sh, hand, DEVA_SKIN, 4.6, elbow))
+    out.append(circle(hand, 2.9, DEVA_SKIN, sw=1.3))
+    out.append(circle(lerp(front_sh, elbow, 0.6), 1.6, GOLD, sw=0.8))
+    if pose == 'strike':
+        out.append(_spark((28, -16.5)))
+        out.append(_chips((25, -18), 0.0))
+    elif pose == 'follow':
+        out.append(_chips((25, -18), 0.8))
+    return ''.join(out)
+
 
 CHARS = [
     ('vira', 'Vira', vira, ['idle', 'walk1', 'walk2', 'attack', 'astra'], 90),

@@ -35,6 +35,20 @@ const TAIL: Omit<Animation, 'offsetMs'> = {
   still: 'rope-post-pull-2',
 };
 
+/** The barracks' pennant fluttering: a ripple running from the pole to the tip, looped. */
+const PENNANT: Omit<Animation, 'offsetMs'> = {
+  frames: ['barracks-0', 'barracks-1', 'barracks-2', 'barracks-3'],
+  durations: [150, 150, 150, 150],
+  still: 'barracks-0',
+};
+
+/** A builder hammering a stone: raise the mallet, swing, strike (with a spark), follow through. */
+const BUILDER: Omit<Animation, 'offsetMs'> = {
+  frames: ['builder-raise', 'builder-swing', 'builder-strike', 'builder-follow'],
+  durations: [240, 70, 140, 150],
+  still: 'builder-raise',
+};
+
 /** A small, stable number from a building's tile, used to spread start times. */
 function seed(x: number, y: number): number {
   return ((x * 73856093) ^ (y * 19349663)) >>> 0;
@@ -58,9 +72,33 @@ export function buildingAnimation(
       return { ...FLAG, offsetMs: s % loopLength(FLAG.durations) };
     case 'ROPE_POST':
       return pulling ? { ...TAIL, offsetMs: 0 } : null;
+    case 'BARRACKS':
+      return { ...PENNANT, offsetMs: s % loopLength(PENNANT.durations) };
     default:
       return null;
   }
+}
+
+/**
+ * The hammering builder shown in front of a building while its timer runs (a first build or an
+ * upgrade), or null when nothing is being built there.
+ */
+export function builderAnimation(b: { x: number; y: number; upgradeFinishesAt: string | null }): Animation | null {
+  if (b.upgradeFinishesAt === null) return null;
+  return { ...BUILDER, offsetMs: seed(b.x, b.y) % loopLength(BUILDER.durations) };
+}
+
+/**
+ * Where a builder stands, in grid units: on the ground just in front of the footprint's front
+ * left edge, or just inside it when that edge is the front of the map.
+ */
+export function builderSpot(
+  b: { x: number; y: number },
+  size: { width: number; height: number },
+  mapHeight: number,
+): { x: number; y: number } {
+  const front = b.y + size.height;
+  return { x: b.x + size.width * 0.45, y: front + 0.55 <= mapHeight - 0.2 ? front + 0.55 : front - 0.35 };
 }
 
 function loopLength(durations: readonly number[]): number {

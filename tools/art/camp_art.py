@@ -383,7 +383,8 @@ def timber_yard():
 
 # ---------------------------------------------------------------- Barracks (3 x 3)
 
-def barracks():
+def barracks(pennant_frame=0):
+    """The barracks, with its pennant at frame `pennant_frame` of PENNANT_FRAMES."""
     out = []
     wall = Box(0.14, 0.14, 2.72, 2.72, 0, 30)
     out.append(wall.draw(INDIGO, INDIGO, INDIGO_D, top_face=False))
@@ -428,9 +429,38 @@ def barracks():
     out.append(pline([El, Eb, Er], INK, 2.6))
     # Pennant on the ridge.
     out.append(line(R2, (R2[0], R2[1] - 24), INK, 2.4))
-    px, py = R2[0], R2[1] - 24
-    out.append(poly([(px, py), (px + 20, py + 5), (px, py + 11)], INDIGO, sw=1.5))
-    out.append(circle((px + 6, py + 5.5), 1.8, GOLD, sw=0.6))
+    out.append(pennant(R2[0], R2[1] - 24, pennant_frame))
+    return ''.join(out)
+
+
+PENNANT_FRAMES = 4
+
+
+def pennant(px, py, frame=0):
+    """The barracks' indigo pennant hoisted at (px, py), fluttering: frame 0..3 of a wave that runs
+    from the pole to the tip. Hoist, length and colours match the approved still pennant."""
+    phase = frame * 2 * math.pi / PENNANT_FRAMES
+    length = 20.0 * (1 - 0.06 * (1 + math.cos(phase)) / 2)   # pulls in a little as it ripples
+    hoist = 11.0
+    n = 16
+    wave = 15.0
+
+    def centre(x):
+        amp = 0.3 + 3.4 * (x / length)
+        return py + hoist / 2 + amp * math.sin(2 * math.pi * x / wave - phase)
+
+    def half(x):
+        return (hoist / 2) * (1 - x / length) + 0.25
+
+    xs = [length * k / n for k in range(n + 1)]
+    cloth = [(px + x, centre(x) - half(x)) for x in xs] + [(px + x, centre(x) + half(x)) for x in reversed(xs)]
+    out = [poly(cloth, INDIGO, sw=1.5)]
+    # A darker fold where the cloth turns away, so the ripple reads at map size.
+    for a, b in zip(xs, xs[1:]):
+        m = (a + b) / 2
+        if math.cos(2 * math.pi * m / wave - phase) < -0.55 and m < length - 3:
+            out.append(line((px + m, centre(m) - half(m) + 1.2), (px + m, centre(m) + half(m) - 1.2), INDIGO_D, 2.2))
+    out.append(circle((px + 6, centre(6)), 1.8, GOLD, sw=0.6))
     return ''.join(out)
 
 
