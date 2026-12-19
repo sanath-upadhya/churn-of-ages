@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildingAnimation, frameAt } from './animation.ts';
+import { builderAnimation, builderSpot, buildingAnimation, frameAt } from './animation.ts';
 import { ART } from './artManifest.ts';
 
 const at = (type: 'FIELDS' | 'SABHA' | 'ROPE_POST' | 'BARRACKS', level = 1, x = 2, y = 3) => ({ type, x, y, level });
@@ -51,7 +51,7 @@ test("the Sabha's flag waves there and back", () => {
 test('scaffolding and buildings without frames stand still', () => {
   assert.equal(buildingAnimation(at('FIELDS', 0), false), null);
   assert.equal(buildingAnimation(at('ROPE_POST', 0), true), null);
-  assert.equal(buildingAnimation(at('BARRACKS'), false), null);
+  assert.equal(buildingAnimation(at('BARRACKS', 0), false), null);
 });
 
 test('every frame in an animation is the same size and anchor, so swapping never shifts it', () => {
@@ -59,6 +59,8 @@ test('every frame in an animation is the same size and anchor, so swapping never
     buildingAnimation(at('FIELDS'), false)!,
     buildingAnimation(at('SABHA'), false)!,
     buildingAnimation(at('ROPE_POST'), true)!,
+    buildingAnimation(at('BARRACKS'), false)!,
+    builderAnimation({ x: 1, y: 1, upgradeFinishesAt: '2026-12-19T03:00:00Z' })!,
   ]) {
     const first = ART[anim.frames[0]];
     for (const key of [...anim.frames, anim.still]) {
@@ -66,4 +68,24 @@ test('every frame in an animation is the same size and anchor, so swapping never
       assert.deepEqual([s.width, s.height, s.anchorX, s.anchorY], [first.width, first.height, first.anchorX, first.anchorY]);
     }
   }
+});
+
+test("a finished barracks' pennant flutters through four frames", () => {
+  const anim = buildingAnimation(at('BARRACKS'), false)!;
+  assert.deepEqual(anim.frames, ['barracks-0', 'barracks-1', 'barracks-2', 'barracks-3']);
+  assert.equal(anim.still, 'barracks-0');
+});
+
+test('a builder hammers only while a build or upgrade timer runs', () => {
+  assert.equal(builderAnimation({ x: 2, y: 3, upgradeFinishesAt: null }), null);
+  const anim = builderAnimation({ x: 2, y: 3, upgradeFinishesAt: '2026-12-19T03:00:00Z' })!;
+  assert.deepEqual(anim.frames, ['builder-raise', 'builder-swing', 'builder-strike', 'builder-follow']);
+  assert.equal(anim.still, 'builder-raise');
+  const strike = anim.durations[anim.frames.indexOf('builder-strike')];
+  assert.ok(strike > anim.durations[anim.frames.indexOf('builder-swing')]);
+});
+
+test('a builder stands in front of the footprint, or just inside it at the front of the map', () => {
+  assert.deepEqual(builderSpot({ x: 2, y: 3 }, { width: 2, height: 2 }, 10), { x: 2.9, y: 5.55 });
+  assert.deepEqual(builderSpot({ x: 2, y: 8 }, { width: 2, height: 2 }, 10), { x: 2.9, y: 9.65 });
 });

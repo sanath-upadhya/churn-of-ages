@@ -45,7 +45,7 @@ export function buildingArt(
     case 'TIMBER_YARD':
       return 'timber-yard';
     case 'BARRACKS':
-      return 'barracks';
+      return 'barracks-0';
     case 'WALL':
       return `wall-${wallRun(b.x, b.y, walls)}` as ArtKey;
     case 'ROPE_POST':

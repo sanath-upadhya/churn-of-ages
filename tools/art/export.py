@@ -50,7 +50,8 @@ def main():
     for i in range(4):
         art[f'fields-{i}'] = building(f'fields-{i}', A.fields(i), 2, 2, 22)
     art['timber-yard'] = building('timber-yard', A.timber_yard(), 2, 2, 60)
-    art['barracks'] = building('barracks', A.barracks(), 3, 3, 40)
+    for i in range(A.PENNANT_FRAMES):
+        art[f'barracks-{i}'] = building(f'barracks-{i}', A.barracks(i), 3, 3, 40)
     for run in ('x', 'y', 'c'):
         art[f'wall-{run}'] = building(f'wall-{run}', A.wall_segment(0, 0, run), 1, 1, 30)
     art['rope-post-rest'] = building('rope-post-rest', A.rope_post(None, 0, None), 3, 2, 86)
@@ -69,6 +70,8 @@ def main():
         for pose in poses:
             art[f'{prefix}-{pose}'] = write_svg(f'{prefix}-{pose}', fn(pose), (-34, -top, 68, top + 18),
                                                CHARACTER_SCALE)
+    for pose in C.BUILDER_POSES:
+        art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
     for i in range(3):
         art[f'blast-{i}'] = write_svg(f'blast-{i}', C.blast(i), (-56, -40, 112, 70))
 

@@ -5,7 +5,7 @@ import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
 import { buildingArt, wallTiles } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
-import { buildingAnimation, frameAt, type Animation } from './animation';
+import { builderAnimation, builderSpot, buildingAnimation, frameAt, type Animation } from './animation';
 import {
   campLayout,
   depthOrder,
@@ -241,7 +241,7 @@ export class CampScene extends Phaser.Scene {
   private hover: { x: number; y: number } | null = null;
   /** Buildings in drawing order, back to front, as last drawn. */
   private drawn: Box[] = [];
-  /** The drawings that animate (crops, the Sabha's flag, Vasuki's tail), as last drawn. */
+  /** The drawings that animate (crops, flags, Vasuki's tail, builders), as last drawn. */
   private animated: Animated[] = [];
   private readonly reducedMotion = prefersReducedMotion();
 
@@ -355,6 +355,17 @@ export class CampScene extends Phaser.Scene {
       this.animated.push(a);
       // Start on the right frame now rather than waiting for the next update.
       this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
+    }
+    const hammering = builderAnimation(b);
+    if (hammering) {
+      // A builder at work in front of anything whose timer runs, first build or upgrade.
+      const spot = builderSpot(b, { width: spec.width, height: spec.height }, this.map.mapHeight);
+      const at = gridToScreen(this.grid, spot.x, spot.y);
+      const image = placeArt(this, hammering.still, at.x, at.y);
+      layer.add(image);
+      const a = { image, anim: hammering };
+      this.animated.push(a);
+      this.showFrame(a, this.reducedMotion ? hammering.still : frameAt(hammering, this.time.now));
     }
     if (selected) {
       // ...and its front edges again over the picture, so the outline reads all the way round.
