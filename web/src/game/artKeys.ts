@@ -27,16 +27,11 @@ export function wallRun(x: number, y: number, walls: Set<string>): WallRun {
 
 const SCAFFOLD_SIZES = new Set(['1x1', '2x2', '3x2', '3x3', '4x4']);
 
-/** The drawing for a building at its finished level (level 0 means its first build is running). */
-export function buildingArt(
-  b: { type: BuildingType; x: number; y: number; level: number },
-  size: { width: number; height: number },
-  walls: Set<string>,
-): ArtKey {
-  if (b.level === 0) {
-    const s = `${size.width}x${size.height}`;
-    return (SCAFFOLD_SIZES.has(s) ? `scaffold-${s}` : 'scaffold-2x2') as ArtKey;
-  }
+/** Which side's camp a building belongs to; the asura rival's camp has its own drawings. */
+export type Faction = 'DEVA' | 'ASURA';
+
+/** The deva drawing for a finished building. */
+function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<string>): ArtKey {
   switch (b.type) {
     case 'SABHA':
       return 'sabha-0';
@@ -53,6 +48,43 @@ export function buildingArt(
     case 'ALTAR':
       return 'altar-warded';
   }
+}
+
+/** The asura drawing for a finished building. The shore altar is a shared shrine, so it has none. */
+function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<string>): ArtKey {
+  switch (b.type) {
+    case 'SABHA':
+      return 'asura-sabha-0';
+    case 'FIELDS':
+      return 'asura-fields-3';
+    case 'TIMBER_YARD':
+      return 'asura-timber-yard';
+    case 'BARRACKS':
+      return 'asura-barracks';
+    case 'WALL':
+      return `asura-wall-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'ROPE_POST':
+      return 'asura-rope-post-rest';
+    case 'ALTAR':
+      return 'altar-warded';
+  }
+}
+
+/**
+ * The drawing for a building at its finished level (level 0 means its first build is running),
+ * in the look of the side whose camp it stands in. Scaffolding is the same for both sides.
+ */
+export function buildingArt(
+  b: { type: BuildingType; x: number; y: number; level: number },
+  size: { width: number; height: number },
+  walls: Set<string>,
+  faction: Faction = 'DEVA',
+): ArtKey {
+  if (b.level === 0) {
+    const s = `${size.width}x${size.height}`;
+    return (SCAFFOLD_SIZES.has(s) ? `scaffold-${s}` : 'scaffold-2x2') as ArtKey;
+  }
+  return faction === 'ASURA' ? asuraArt(b, walls) : devaArt(b, walls);
 }
 
 /** The drawing for a fighter on the raid map: the champion, or a troop by its type. */

@@ -93,6 +93,15 @@ It needs only Python 3, and writes the SVG files and `web/src/game/artManifest.t
 where each drawing's anchor sits (a building's back corner, a fighter's feet). Change the
 drawings in `tools/art/camp_art.py` and `tools/art/characters.py`, then run it again.
 
+The asura rival's camp has its own drawings in `tools/art/asura_art.py`, exported with an
+`asura-` prefix (`asura-sabha-0`, `asura-barracks`, `asura-rope-post-rest` and so on): same
+footprints and anchors as the deva buildings, in basalt, maroon, iron and ember, and its rope
+post shows Vasuki's head, which the asuras held in the churn. The raid map uses them for the
+rival's camp; a replay of the rival's raid shows your deva camp as before. The shore altar and
+the scaffolding are shared. The asura frames for the Sabha's banner, the crops and the rearing
+head (`asura-rope-post-pull-1` to `-3`) are exported but not played yet, since the raid map
+doesn't animate buildings.
+
 It also exports animation frames. The camp map plays these (`web/src/game/animation.ts`):
 the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field
 starting at its own point so they don't grow in step; the Sabha's flag (`sabha-0` to `-2`)

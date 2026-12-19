@@ -41,3 +41,24 @@ test('fighters use the champion drawing or their troop type', () => {
   assert.equal(fighterArt({ champion: true, type: null }), 'champion-idle');
   assert.equal(fighterArt({ champion: false, type: 'DANAVA_WARRIOR' }), 'unit-DANAVA_WARRIOR-idle');
 });
+
+test('the asura rival\'s camp uses the asura drawings, scaffolding and the altar stay shared', () => {
+  const none = new Set<string>();
+  const at = (type: 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'ROPE_POST' | 'ALTAR', level = 1) =>
+    buildingArt({ type, x: 0, y: 0, level }, { width: 2, height: 2 }, none, 'ASURA');
+  assert.equal(at('SABHA'), 'asura-sabha-0');
+  assert.equal(at('FIELDS'), 'asura-fields-3');
+  assert.equal(at('TIMBER_YARD'), 'asura-timber-yard');
+  assert.equal(at('BARRACKS'), 'asura-barracks');
+  assert.equal(at('ROPE_POST'), 'asura-rope-post-rest');
+  assert.equal(at('ALTAR'), 'altar-warded');
+  assert.equal(at('FIELDS', 0), 'scaffold-2x2');
+  const w = walls([0, 0], [1, 0]);
+  assert.equal(buildingArt({ type: 'WALL', x: 0, y: 0, level: 1 }, { width: 1, height: 1 }, w, 'ASURA'), 'asura-wall-x');
+});
+
+test('buildings are drawn as deva buildings unless the camp is asura', () => {
+  const none = new Set<string>();
+  assert.equal(buildingArt({ type: 'BARRACKS', x: 0, y: 0, level: 2 }, { width: 3, height: 3 }, none), 'barracks-0');
+  assert.equal(buildingArt({ type: 'BARRACKS', x: 0, y: 0, level: 2 }, { width: 3, height: 3 }, none, 'DEVA'), 'barracks-0');
+});

@@ -3,7 +3,7 @@ import type { BuildingSpecView, BuildingType, BuildingView, CampView } from '../
 import { fits } from '../rules';
 import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
-import { buildingArt, wallTiles } from './artKeys';
+import { buildingArt, wallTiles, type Faction } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
 import { builderAnimation, builderSpot, buildingAnimation, frameAt, type Animation } from './animation';
 import {
@@ -101,7 +101,8 @@ export interface PlacedBuilding {
 /**
  * Places one building's drawing (scaffolding while its first build runs) on the layer, with a
  * soft shadow under it. Shared by the camp map and the raid map. `walls` holds the tiles with
- * walls, so each wall joins its neighbours.
+ * walls, so each wall joins its neighbours. `faction` is the side whose camp it is, which picks
+ * the deva or asura drawings.
  */
 export function placeBuilding(
   scene: Phaser.Scene,
@@ -111,8 +112,9 @@ export function placeBuilding(
   width: number,
   depth: number,
   walls: Set<string>,
+  faction: Faction = 'DEVA',
 ): PlacedBuilding {
-  const key = buildingArt(b, { width, height: depth }, walls);
+  const key = buildingArt(b, { width, height: depth }, walls, faction);
   const anchor = gridToScreen(grid, b.x, b.y);
   const ground = footprint(grid, b.x, b.y, width, depth);
   // A soft shadow cast down and to the right.

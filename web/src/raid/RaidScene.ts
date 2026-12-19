@@ -10,7 +10,7 @@ import {
   shade,
 } from '../game/CampScene';
 import { artTop, loadArt, placeArt } from '../game/art';
-import { fighterArt, wallTiles } from '../game/artKeys';
+import { fighterArt, wallTiles, type Faction } from '../game/artKeys';
 import { BLAST_RING_RX } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
@@ -161,7 +161,7 @@ export class RaidScene extends Phaser.Scene {
       }
       return;
     }
-    const placed = placeBuilding(this, layer, this.grid, s, s.width, s.height, walls);
+    const placed = placeBuilding(this, layer, this.grid, s, s.width, s.height, walls, this.defender());
     if (s.hp < s.maxHp) {
       // The health bar sits just above the drawing, over everything drawn before it.
       const bar = this.add.graphics();
@@ -169,6 +169,14 @@ export class RaidScene extends Phaser.Scene {
       const barW = Math.max(28, s.width * 16);
       this.bar(bar, placed.centreX - barW / 2, placed.top + 2, barW, s.hp / s.maxHp, RED);
     }
+  }
+
+  /**
+   * Whose camp is on the map: a replay is the rival's raid on your deva camp; every other raid is
+   * yours on the asura rival's camp, so it shows the asura buildings.
+   */
+  private defender(): Faction {
+    return this.view?.raid.status === 'REPLAY' ? 'DEVA' : 'ASURA';
   }
 
   private drawFighters(): void {

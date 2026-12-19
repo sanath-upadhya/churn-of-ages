@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 
 import camp_art as A  # noqa: E402
 import characters as C  # noqa: E402
+import asura_art as S  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
@@ -61,6 +62,19 @@ def main():
     art['altar-broken'] = building('altar-broken', A.altar('broken'), 2, 2, 42)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
+
+    # The asura rival's camp: same footprints and anchors as the deva buildings above.
+    for i in range(3):
+        art[f'asura-sabha-{i}'] = building(f'asura-sabha-{i}', S.sabha(i), 4, 4, 128)
+    for i in range(4):
+        art[f'asura-fields-{i}'] = building(f'asura-fields-{i}', S.fields(i), 2, 2, 22)
+    art['asura-timber-yard'] = building('asura-timber-yard', S.timber_yard(), 2, 2, 60)
+    art['asura-barracks'] = building('asura-barracks', S.barracks(), 3, 3, 52)
+    for run in ('x', 'y', 'c'):
+        art[f'asura-wall-{run}'] = building(f'asura-wall-{run}', S.wall_segment(0, 0, run), 1, 1, 30)
+    art['asura-rope-post-rest'] = building('asura-rope-post-rest', S.rope_post(None, 0, None), 3, 2, 86)
+    for i, pose in enumerate(S.HEAD_POSES[1:], start=1):
+        art[f'asura-rope-post-pull-{i}'] = building(f'asura-rope-post-pull-{i}', S.rope_post(None, 0, pose), 3, 2, 86)
 
     units = {'GUARDIAN': C.guardian, 'SKY_ARCHER': C.sky_archer,
              'DANAVA_WARRIOR': C.danava, 'DAITYA_SLINGER': C.daitya}
