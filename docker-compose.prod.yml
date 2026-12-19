@@ -1,0 +1,164 @@
+# Production: Churn of Ages on the same server as the Hold'em app (docs/hosting.md).
+#
+#   scripts/deploy.sh            on the server, from /opt/churn (reads /etc/churn/churn.env)
+#
+# Its own Compose project ("churn"), with its own MongoDB and PostgreSQL, so deploys, restores and
+# crashes here never touch Hold'em. Nothing is published except the web container on 127.0.0.1;
+# the Hold'em app's Caddy forwards churn.sanathupadhya.com to it over HTTPS
+# (deploy/caddy/churn.caddy). Every container has a memory limit; they add up to about 1.7 GB.
+#
+# Settings read from the environment (scripts/deploy.sh loads /etc/churn/churn.env):
+#
+#   CHURN_VERSION     which released images to run: a tag like v0.1.0 (required; deploy.sh sets it)
+#   CHURN_IMAGES      image name prefix (default ghcr.io/sanath-upadhya/churn-of-ages)
+#   CHURN_PORT        the 127.0.0.1 port Caddy forwards to (default 3200)
+#   MAIL_HOST         SMTP server (required), e.g. smtp-relay.brevo.com
+#   MAIL_PORT         default 587
+#   MAIL_USERNAME     SMTP login (Brevo: the "Login" on its SMTP page)
+#   MAIL_FROM         sender, an address Brevo has verified
+#                     (default "Churn of Ages <no-reply@churn.sanathupadhya.com>")
+#   RIVAL_DIFFICULTY  EASY, NORMAL (default) or HARD
+#   BACKUP_AGE_RECIPIENT  age public key backups are encrypted to (required; the same as Hold'em's)
+#   BACKUP_REMOTE     rclone destination (required), e.g. b2:your-bucket/churn
+#   BACKUP_RCLONE_CONFIG  rclone config with its credentials (default /etc/holdem/rclone.conf)
+#   BACKUP_AT         nightly backup time, HH:MM UTC (default 04:00, after Hold'em's 03:30)
+#   HEALTHCHECKS_BACKUP_URL  Healthchecks.io ping URL after each backup (optional)
+#   CHURN_SECRETS_DIR folder with the secret files JWT_SECRET, DB_PASSWORD, MAIL_PASSWORD
+#                     (default /etc/churn/secrets; never in churn.env or the repository)
+name: churn
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  server:
+    image: ${CHURN_IMAGES:-ghcr.io/sanath-upadhya/churn-of-ages}-server:${CHURN_VERSION:?Set CHURN_VERSION (v0.1.0), or use scripts/deploy.sh}
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          # The JVM heap takes up to 75% of this (server/Dockerfile): about 576 MB.
+          memory: 768m
+    stop_grace_period: 30s
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/churnofages
+      DB_URL: jdbc:postgresql://postgres:5432/churnofages
+      DB_USERNAME: churnofages
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST to the SMTP server that sends the code emails}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_STARTTLS: "true"
+      MAIL_FROM: ${MAIL_FROM:-Churn of Ages <no-reply@churn.sanathupadhya.com>}
+      RIVAL_DIFFICULTY: ${RIVAL_DIFFICULTY:-NORMAL}
+      # nginx (web) sends the player's address and the https scheme in X-Forwarded-* headers.
+      # Tomcat trusts them from private addresses only (the Compose network), so the failed-login
+      # limit counts per player, not per nginx.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # JWT_SECRET, DB_PASSWORD and MAIL_PASSWORD come from the files in /run/secrets.
+      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+      # A mail server that's slow or down must not mark the game unhealthy: sign-in emails report
+      # their own failures, and the health check would take the whole site out of a deploy.
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+    secrets: [JWT_SECRET, DB_PASSWORD, MAIL_PASSWORD]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: ${CHURN_IMAGES:-ghcr.io/sanath-upadhya/churn-of-ages}-web:${CHURN_VERSION:?Set CHURN_VERSION}
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    ports:
+      # This machine only: Caddy (HTTPS) is the way in. Never 0.0.0.0, Docker's ports skip ufw.
+      - "127.0.0.1:${CHURN_PORT:-3200}:8080"
+    depends_on:
+      server:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:8
+    # Without a cap, MongoDB's cache takes half of the machine's memory, not of the container's.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    environment:
+      POSTGRES_DB: churnofages
+      POSTGRES_USER: churnofages
+      POSTGRES_PASSWORD_FILE: /run/secrets/DB_PASSWORD
+    secrets: [DB_PASSWORD]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U churnofages -d churnofages"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Nightly mongodump + pg_dump, encrypted with age, copied off the machine (deploy/backup/).
+  backup:
+    image: ${CHURN_IMAGES:-ghcr.io/sanath-upadhya/churn-of-ages}-backup:${CHURN_VERSION:?Set CHURN_VERSION}
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    environment:
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?Set BACKUP_AGE_RECIPIENT to the age public key for backups}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:?Set BACKUP_REMOTE to the rclone destination for backups}
+      BACKUP_AT: ${BACKUP_AT:-04:00}
+      HEALTHCHECKS_BACKUP_URL: ${HEALTHCHECKS_BACKUP_URL:-}
+      RCLONE_CONFIG: /config/rclone.conf
+    secrets: [DB_PASSWORD]
+    volumes:
+      - backups:/backups
+      - ${BACKUP_RCLONE_CONFIG:-/etc/holdem/rclone.conf}:/config/rclone.conf:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+secrets:
+  JWT_SECRET:
+    file: ${CHURN_SECRETS_DIR:-/etc/churn/secrets}/JWT_SECRET
+  DB_PASSWORD:
+    file: ${CHURN_SECRETS_DIR:-/etc/churn/secrets}/DB_PASSWORD
+  MAIL_PASSWORD:
+    file: ${CHURN_SECRETS_DIR:-/etc/churn/secrets}/MAIL_PASSWORD
+
+volumes:
+  mongo-data:
+  postgres-data:
+  backups:
