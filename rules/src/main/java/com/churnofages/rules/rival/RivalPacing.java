@@ -3,6 +3,7 @@ package com.churnofages.rules.rival;
 import com.churnofages.rules.model.BuildingType;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.churnofages.rules.rival.BuildStep.build;
@@ -32,6 +33,10 @@ import static com.churnofages.rules.rival.BuildStep.raise;
  * @param maxCatchUpTurns     the most turns worked through in one catch-up; after a long absence the
  *                            turns are spread out to fit, so the rival keeps up without running
  *                            thousands of turns in one request
+ * @param raiderShare         share of its army space it wants as night raiders once its stable stands
+ * @param sprintWindow        meter points before the chapter's treasure where it starts to sprint
+ * @param sprintMatch         how hard it pulls compared with the player's pull while sprinting,
+ *                            ignoring {@code leadCap}, to win the first raid window
  */
 public record RivalPacing(
         Duration turnInterval,
@@ -45,7 +50,10 @@ public record RivalPacing(
         double pullMatch,
         int minWorkers,
         double leadCap,
-        int maxCatchUpTurns) {
+        int maxCatchUpTurns,
+        double raiderShare,
+        double sprintWindow,
+        double sprintMatch) {
 
     public RivalPacing {
         buildOrder = List.copyOf(buildOrder);
@@ -57,16 +65,36 @@ public record RivalPacing(
         }
     }
 
-    /** Placeholder pacing for each difficulty. */
+    /**
+     * Placeholder pacing for each difficulty, as it plays chapter one: no riders and no sprint.
+     * {@link #forChapter} adds what later chapters bring.
+     */
     public static RivalPacing standard(Difficulty difficulty) {
         return switch (difficulty) {
             case EASY -> new RivalPacing(Duration.ofMinutes(3), Duration.ofSeconds(45), CHAPTER_ONE_ORDER,
-                    0.5, 0.2, 0.3, 5, 120, 0.7, 1, 0, 2_000);
+                    0.5, 0.2, 0.3, 5, 120, 0.7, 1, 0, 2_000, 0, 0, 0.7);
             case NORMAL -> new RivalPacing(Duration.ofMinutes(2), Duration.ofSeconds(30), CHAPTER_ONE_ORDER,
-                    0.75, 0.25, 0.4, 8, 90, 1.0, 1, 150, 2_000);
+                    0.75, 0.25, 0.4, 8, 90, 1.0, 1, 150, 2_000, 0, 0, 1.0);
             case HARD -> new RivalPacing(Duration.ofSeconds(90), Duration.ofSeconds(20), CHAPTER_ONE_ORDER,
-                    1.0, 0.35, 0.5, 10, 60, 1.2, 2, 400, 2_000);
+                    1.0, 0.35, 0.5, 10, 60, 1.2, 2, 400, 2_000, 0, 0, 1.2);
         };
+    }
+
+    /**
+     * This pacing as the rival plays a chapter. From chapter two its build order goes on to the
+     * stable, a third of its army becomes night raiders, and in the last 5% of the meter before
+     * the chapter's treasure it pulls harder than the player (0.9x easy, 1.3x normal, 1.5x hard)
+     * to win the first raid window. Chapter one is unchanged.
+     */
+    public RivalPacing forChapter(int chapter) {
+        if (chapter < 2) {
+            return this;
+        }
+        List<BuildStep> order = new ArrayList<>(buildOrder);
+        order.addAll(CHAPTER_TWO_STEPS);
+        double sprint = pullMatch + 0.3;
+        return new RivalPacing(turnInterval, turnJitter, order, armyFillShare, minDefenseShare, slingerShare, maxBatch,
+                grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint);
     }
 
     /**
@@ -94,4 +122,11 @@ public record RivalPacing(
             raise(BuildingType.BARRACKS, 1, 3),
             raise(BuildingType.FIELDS, 1, 3),
             raise(BuildingType.FIELDS, 2, 3));
+
+    /** Placeholder chapter-two steps, after the chapter-one order: the stable, then more fields. */
+    public static final List<BuildStep> CHAPTER_TWO_STEPS = List.of(
+            build(BuildingType.STABLE, 1),
+            raise(BuildingType.STABLE, 1, 2),
+            build(BuildingType.FIELDS, 4),
+            raise(BuildingType.STABLE, 1, 3));
 }

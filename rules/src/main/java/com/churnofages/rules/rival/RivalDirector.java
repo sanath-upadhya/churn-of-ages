@@ -46,7 +46,11 @@ import java.util.random.RandomGenerator;
  *   <li><b>Build:</b> it works through its scripted build order, one step at a time, whenever
  *       its builder is free and it can pay while keeping {@link RivalPacing#grainReserve()}.</li>
  *   <li><b>Train:</b> it keeps its army filled to {@link RivalPacing#armyFillShare()} of its
- *       space, mixing in daitya slingers once its barracks unlocks them.</li>
+ *       space, mixing in daitya slingers once its barracks unlocks them, and night raiders from
+ *       its stable ({@link RivalPacing#raiderShare()}).</li>
+ *   <li><b>Sprint:</b> close to the chapter's treasure ({@link RivalPacing#sprintWindow()}) it
+ *       pulls at {@link RivalPacing#sprintMatch()} of the player's pull, ignoring its lead cap,
+ *       to win the first raid window.</li>
  * </ol>
  * Every move goes through the same {@link Rules} and {@link ChurnRules} calls a player's
  * commands do, so the rival can never do anything a player couldn't.
@@ -102,6 +106,13 @@ public final class RivalDirector {
             campEvents.addAll(train.result().events());
             moves.add(train.move());
         }
+
+        Planned riders = trainRiders(currentCamp, pacing, now);
+        if (riders != null) {
+            currentCamp = riders.result().camp();
+            campEvents.addAll(riders.result().events());
+            moves.add(riders.move());
+        }
         return new Turn(currentCamp, currentChurn, moves, campEvents, churnEvents);
     }
 
@@ -117,11 +128,18 @@ public final class RivalDirector {
         double playerPullNow = playerShift != null && playerShift.isPullingAt(now) ? playerShift.pullPerHour() : 0;
         double lead = churn.side(Faction.ASURA).totalPull() - churn.side(Faction.DEVA).totalPull();
 
-        int wanted = lead > pacing.leadCap()
+        boolean sprinting = sprinting(churn, pacing);
+        double match = sprinting ? pacing.sprintMatch() : pacing.pullMatch();
+        int wanted = lead > pacing.leadCap() && !sprinting
                 ? pacing.minWorkers()
-                : Math.max(pacing.minWorkers(), (int) Math.ceil(playerPullNow * pacing.pullMatch() / perWorker - 1e-9));
+                : Math.max(pacing.minWorkers(), (int) Math.ceil(playerPullNow * match / perWorker - 1e-9));
         long affordable = (long) Math.floor(camp.stock(Resource.GRAIN).amount()) / Math.max(1, catalog.grainPerWorker());
         return (int) Math.max(0, Math.min(Math.min(wanted, slots), affordable));
+    }
+
+    /** Whether the meter is close enough to the chapter's treasure for the rival to sprint. */
+    public boolean sprinting(Churn churn, RivalPacing pacing) {
+        return pacing.sprintWindow() > 0 && !churn.atLimit() && churn.progress() >= churn.limit() - pacing.sprintWindow();
     }
 
     private ChurnResult rope(Camp camp, Churn churn, RivalPacing pacing, Instant now) {
@@ -190,8 +208,11 @@ public final class RivalDirector {
         if (status.barracksLevel() < 1 || status.queueUsed() >= status.queueSlots()) {
             return null;
         }
-        int target = (int) Math.floor(status.armySpace() * pacing.armyFillShare());
-        int room = Math.min(target, status.armySpace()) - status.armyUsed();
+        // Foot troops fill their share of the army; night raiders keep the rest (see trainRiders).
+        int target = (int) Math.floor(status.armySpace() * pacing.armyFillShare() * (1 - pacing.raiderShare()));
+        int raiderSpace = (camp.army().count(UnitType.NIGHT_RAIDER) + queued(camp, UnitType.NIGHT_RAIDER))
+                * rules.unitCatalog().spec(UnitType.NIGHT_RAIDER).housing();
+        int room = Math.min(target, status.armySpace()) - (status.armyUsed() - raiderSpace);
         if (room <= 0) {
             return null;
         }
@@ -215,6 +236,31 @@ public final class RivalDirector {
             return null;
         }
         return applyOrSkip(camp, new TrainUnits(unit.type(), count), now, RivalMove.train(now, unit.type(), count));
+    }
+
+    /** Keeps night raiders at about {@link RivalPacing#raiderShare()} of its army space, from its stable. */
+    private Planned trainRiders(Camp camp, RivalPacing pacing, Instant now) {
+        if (pacing.raiderShare() <= 0) {
+            return null;
+        }
+        TrainingStatus status = rules.trainingStatus(camp);
+        if (status.stableLevel() < 1 || status.stableUsed() >= status.stableSlots()) {
+            return null;
+        }
+        UnitSpec raider = rules.unitCatalog().spec(UnitType.NIGHT_RAIDER);
+        int wanted = (int) Math.round(status.armySpace() * pacing.armyFillShare() * pacing.raiderShare() / raider.housing());
+        int had = camp.army().count(UnitType.NIGHT_RAIDER) + queued(camp, UnitType.NIGHT_RAIDER);
+        int freeSpace = status.armySpace() - status.armyUsed();
+        int count = Math.min(Math.min(wanted - had, status.riderCap() - status.ridersUsed()),
+                Math.min(freeSpace / raider.housing(), pacing.maxBatch()));
+        while (count > 0 && !affordable(camp, times(raider.cost(), count), pacing.grainReserve())) {
+            count--;
+        }
+        if (count < 1) {
+            return null;
+        }
+        return applyOrSkip(camp, new TrainUnits(UnitType.NIGHT_RAIDER, count), now,
+                RivalMove.train(now, UnitType.NIGHT_RAIDER, count));
     }
 
     /** Grain the next build step costs; 0 when the build order is done. */

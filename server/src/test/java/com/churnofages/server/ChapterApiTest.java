@@ -257,6 +257,14 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.camp.builders").value(2));
         mvc.perform(get("/api/churn").with(player()))
                 .andExpect(jsonPath("$.churn.limit").value(3000.0));
+
+        // In chapter two the rival raids for loot when it is strong enough: here, against an empty camp.
+        armies(0, 30);
+        clock.advance(Duration.ofMinutes(26));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(2))
+                .andExpect(jsonPath("$.defenses[0].held").value(false))
+                .andExpect(jsonPath("$.defenses[0].tookTreasure").value(false));
     }
 
     private void dropSix() throws Exception {

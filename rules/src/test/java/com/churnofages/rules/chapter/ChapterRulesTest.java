@@ -322,4 +322,46 @@ class ChapterRulesTest {
         Camp lost = chapter.withTreasure(holding, Treasure.KAMADHENU, false, hourLater);
         assertEquals(240, lost.stock(Resource.GRAIN).ratePerHour());
     }
+
+    // ---------------------------------------------------------------- loot raids
+
+    private final ChapterSpec two = Chapters.standard().chapter(2);
+
+    @Test
+    void chapterOneHasNoLootRaids() {
+        ChapterProgress progress = ChapterProgress.START.withLootRaids(T0, 0);
+        ChapterRules.LootRaids raids = chapter.lootRaids(one, progress, rival(30), SEED, player(0), T0.plus(Duration.ofHours(2)));
+        assertTrue(raids.raids().isEmpty());
+        assertEquals(progress, raids.progress());
+    }
+
+    @Test
+    void inChapterTwoTheRivalRaidsForLootWhenStrongEnough() {
+        ChapterProgress start = new ChapterProgress(2, Map.of());
+        ChapterRules.LootRaids first = chapter.lootRaids(two, start, rival(30), SEED, player(0), T0);
+        assertTrue(first.raids().isEmpty(), "the first look only starts the timer");
+        assertEquals(T0.plus(Duration.ofMinutes(25)), first.progress().nextLootRaidAt());
+
+        Instant later = T0.plus(Duration.ofMinutes(26));
+        ChapterRules.LootRaids due = chapter.lootRaids(two, first.progress(), rival(30), SEED, player(0), later);
+        assertEquals(1, due.raids().size());
+        assertEquals(T0.plus(Duration.ofMinutes(25)), due.raids().getFirst().at());
+        assertEquals(1, due.progress().lootRaidsLaunched());
+        assertEquals(T0.plus(Duration.ofMinutes(50)), due.progress().nextLootRaidAt());
+        assertTrue(due.playerCamp().stock(com.churnofages.rules.model.Resource.GRAIN).amount()
+                < player(0).stock(com.churnofages.rules.model.Resource.GRAIN).amount());
+    }
+
+    @Test
+    void theRivalSkipsLootRaidsItCantWinAndWhileYouHoldTheTreasure() {
+        ChapterProgress due = new ChapterProgress(2, Map.of()).withLootRaids(T0, 0);
+        assertTrue(chapter.lootRaids(two, due, rival(2), SEED, player(40), T0).raids().isEmpty());
+
+        TreasureState held = new TreasureState(T0, TreasureState.Holder.PLAYER, true, T0, T0,
+                T0.plus(Duration.ofMinutes(45)), T0.plus(Duration.ofMinutes(5)), 0, 0, null);
+        ChapterProgress holding = due.with(Treasure.UCHCHAIHSHRAVAS, held);
+        ChapterRules.LootRaids none = chapter.lootRaids(two, holding, rival(30), SEED, player(0), T0);
+        assertTrue(none.raids().isEmpty());
+        assertEquals(T0.plus(Duration.ofMinutes(25)), none.progress().nextLootRaidAt());
+    }
 }
