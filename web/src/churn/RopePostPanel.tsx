@@ -3,6 +3,7 @@ import type { CampView } from '../types';
 import { projectedAmount, formatDuration, secondsUntil } from '../time';
 import { latestRisen, percent, projectedProgress } from './project';
 import type { ChurnView } from './types';
+import { shoreFor } from '../chapter/shore';
 
 interface Props {
   churn: ChurnView;
@@ -87,7 +88,7 @@ function RisenNote({ churn }: { churn: ChurnView }) {
   const youFirst = first === churn.playerSide;
   return (
     <div className="risen-note">
-      <strong>{risen.name} has risen at the shore altar.</strong>{' '}
+      <strong>{risen.name} has risen at {shoreFor(risen.key).place}.</strong>{' '}
       {first === null
         ? 'Both sides pulled the same, so neither gets the first raid.'
         : youFirst

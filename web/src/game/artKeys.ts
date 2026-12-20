@@ -49,10 +49,14 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'altar-warded';
     case 'STABLE':
       return 'stable';
+    case 'DAIS':
+      return 'dais-horse';
+    case 'SNARE':
+      return 'snare-taut';
   }
 }
 
-/** The asura drawing for a finished building. The shore altar is a shared shrine, so it has none. */
+/** The asura drawing for a finished building. The shore altar and dais are shared, so they have none. */
 function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<string>): ArtKey {
   switch (b.type) {
     case 'SABHA':
@@ -71,6 +75,11 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'altar-warded';
     case 'STABLE':
       return 'asura-stable';
+    // The dais and the horse are shared, like the altar; the snares are the asuras' own.
+    case 'DAIS':
+      return 'dais-horse';
+    case 'SNARE':
+      return 'snare-taut';
   }
 }
 

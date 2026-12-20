@@ -8,7 +8,8 @@ import java.util.Map;
  * How a raid ended.
  *
  * @param destructionPercent share of the defender's buildings destroyed, walls not counted
- * @param victory            the Sabha fell, or destruction reached the settings' victory percent
+ * @param victory            the Sabha fell, or destruction reached the settings' victory percent;
+ *                           on the horse's map, every snare was cut
  * @param lootGrain          grain taken from the defender's stores
  * @param attackerLosses     the raider's troops that fell, by type
  * @param defenderLosses     the defender's troops that fell, by type

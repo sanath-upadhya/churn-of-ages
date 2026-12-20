@@ -134,6 +134,7 @@ public class RaidService {
         doc.setTarget(target);
         doc.setStartedAt(now);
         doc.setSeed(seeds.seeds().getAsLong());
+        doc.setRaiderSpeedPercent(rules.speedPercent(raider));
         doc.setAttackers(RaidMapper.names(new RaidSetup(0, defender, troops).attackers()));
         doc.setDefender(RivalMapper.toCampDoc(defender));
         doc.setInputs(new ArrayList<>());

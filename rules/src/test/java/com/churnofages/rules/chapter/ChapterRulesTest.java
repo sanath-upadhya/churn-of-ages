@@ -278,6 +278,67 @@ class ChapterRulesTest {
     }
 
     @Test
+    void theHorsesMapIsTheDaisWithThreeSnaresRoundIt() {
+        Camp map = chapter.altarCamp(two, rival(4), T0);
+
+        assertEquals(4, map.buildings().size());
+        Building dais = map.buildings().getFirst();
+        assertEquals(BuildingType.DAIS, dais.type());
+        List<Building> snares = map.buildings().stream().filter(b -> b.type() == BuildingType.SNARE).toList();
+        assertEquals(3, snares.size());
+        for (Building snare : snares) {
+            assertTrue(snare.x() >= 0 && snare.x() < map.mapWidth() && snare.y() >= 0 && snare.y() < map.mapHeight());
+            boolean onDais = snare.x() >= dais.x() && snare.x() < dais.x() + 3 && snare.y() >= dais.y() && snare.y() < dais.y() + 3;
+            assertFalse(onDais);
+        }
+        assertEquals(2, map.army().count(UnitType.DANAVA_WARRIOR));
+        assertEquals(0, map.stock(Resource.GRAIN).amount());
+    }
+
+    @Test
+    void cuttingEverySnareWinsTheHorseAndLeavesTheDaisWhole() {
+        Camp map = chapter.altarCamp(two, rival(0), T0);
+        Battle battle = raidRules.start(new RaidSetup(7, map, Map.of(UnitType.GUARDIAN, 9)));
+        // One party from each side, as the server's test does, and no champion.
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, 0.5, 8));
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, map.mapWidth() - 0.5, 8));
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, map.mapWidth() / 2.0, map.mapHeight() - 0.5));
+
+        battle.runTo(RaidSettings.standard().durationTicks());
+
+        assertTrue(battle.ended());
+        assertEquals(EndReason.ALL_DESTROYED, battle.result().reason());
+        assertTrue(battle.result().victory());
+        assertEquals(100, battle.result().destructionPercent());
+        Battle.StructureView dais = battle.structures().stream()
+                .filter(st -> st.type() == BuildingType.DAIS).findFirst().orElseThrow();
+        assertFalse(dais.destroyed());
+    }
+
+    @Test
+    void cuttingTwoSnaresOfThreeIsNotEnough() {
+        Camp map = chapter.altarCamp(two, rival(0), T0);
+        Battle battle = raidRules.start(new RaidSetup(7, map, Map.of(UnitType.GUARDIAN, 3)));
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, 0.5, map.mapHeight() / 2.0));
+
+        while (!battle.ended() && battle.destructionPercent() < 66) {
+            battle.step();
+        }
+        battle.apply(new com.churnofages.rules.raid.RaidInput.Retreat(battle.tick()));
+        battle.step();
+
+        assertTrue(battle.ended());
+        assertEquals(66, battle.result().destructionPercent());
+        assertFalse(battle.result().victory());
+    }
+
+    @Test
+    void chapterOneStillHasTheWardedAltar() {
+        assertEquals(0, ChapterSettings.standard().snares());
+        assertEquals(BuildingType.ALTAR, chapter.altarCamp(one, rival(0), T0).buildings().getFirst().type());
+    }
+
+    @Test
     void guardsStandRoundTheAltar() {
         Camp altar = chapter.altarCamp(one, rival(4), T0);
         Battle battle = raidRules.start(new RaidSetup(7, altar, Map.of(UnitType.GUARDIAN, 1)));

@@ -436,7 +436,8 @@ def asura_stable():
 
 def snare_stake(state='taut', toward=(-40, -20)):
     """An asura snare stake that holds one of the horse's ropes: an iron-bound post with a rope
-    running toward the horse. state 'taut' or 'cut'."""
+    running toward the horse. state 'taut' or 'cut'. With toward None the taut rope is left out,
+    for the game to draw from the stake to the horse wherever they stand."""
     out = []
     base = Box(0.3, 0.3, 0.4, 0.4, 0, 3)
     out.append(base.draw(S.BASALT_T, S.BASALT_L, S.BASALT_R))
@@ -452,11 +453,12 @@ def snare_stake(state='taut', toward=(-40, -20)):
         top = P(0.5, 0.5, 24)
         out.append(circle((top[0], top[1] - 4), 3.4, 'none', stroke=INK, sw=3))
         out.append(circle((top[0], top[1] - 4), 3.4, 'none', stroke=S.IRON_L, sw=1.4))
-        end = (top[0] + toward[0], top[1] - 4 + toward[1])
-        mid = lerp((top[0], top[1] - 4), end, 0.5)
-        dpath = f'M{f(top[0])},{f(top[1] - 4)} Q{f(mid[0])},{f(mid[1] + 6)} {f(end[0])},{f(end[1])}'
-        out.append(path(dpath, 'none', INK, 3.6))
-        out.append(path(dpath, 'none', S.EMBER, 1.8, extra='stroke-dasharray="3 2"'))
+        if toward is not None:
+            end = (top[0] + toward[0], top[1] - 4 + toward[1])
+            mid = lerp((top[0], top[1] - 4), end, 0.5)
+            dpath = f'M{f(top[0])},{f(top[1] - 4)} Q{f(mid[0])},{f(mid[1] + 6)} {f(end[0])},{f(end[1])}'
+            out.append(path(dpath, 'none', INK, 3.6))
+            out.append(path(dpath, 'none', S.EMBER, 1.8, extra='stroke-dasharray="3 2"'))
         out.append(C.flame((top[0] + 5, top[1] - 12), 0.4))
     else:
         # Splintered top and the rope's frayed end on the ground.
@@ -486,6 +488,12 @@ def shore_dais():
         c = P(gx, gy, 6)
         out.append(path(f'M{f(c[0] - 7)},{f(c[1])} q3.5,-4 7,0 q3.5,4 7,0', 'none', '#9fb2c4', 1.4))
     return ''.join(out)
+
+
+def dais_with_horse():
+    """The shore dais with Uchchaihshravas standing on it, as the horse's raid map shows it."""
+    c = P(1.5, 1.5, 6)
+    return shore_dais() + f'<g transform="translate({f(c[0])} {f(c[1])}) scale(0.62)">{uchchaihshravas("idle")}</g>'
 
 
 # ---------------------------------------------------------------- story panel

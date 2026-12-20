@@ -12,10 +12,20 @@ import java.util.Map;
  * @param seed      fixes where the defenders stand
  * @param defender  the defending camp as it was when the raid began, settled to that moment
  * @param attackers the troops the raider brought, by type; the champion always comes too
+ * @param raiderSpeedPercent how much faster than usual the raider's troops and champion move, in
+ *                  percent: the seven-headed horse's bonus for the side that holds it
  */
-public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers) {
+public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent) {
+
+    /** A raid at the usual speed. */
+    public RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers) {
+        this(seed, defender, attackers, 0);
+    }
 
     public RaidSetup {
+        if (raiderSpeedPercent < 0) {
+            throw new IllegalArgumentException("A raid can't be slowed below the usual speed");
+        }
         Map<UnitType, Integer> copy = new EnumMap<>(UnitType.class);
         attackers.forEach((type, count) -> {
             if (count != null && count > 0) {

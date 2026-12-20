@@ -49,6 +49,8 @@ export interface ChapterView {
   nextRivalRaidAt: string | null;
   wonAt: string | null;
   grainBonusPercent: number;
+  /** How much faster your raiders move while you hold the treasure, in percent. */
+  raidSpeedPercent: number;
   holdMinutes: number;
   guards: GuardView[];
   defenses: DefenseView[];
@@ -64,4 +66,5 @@ export interface CompletedView {
   treasure: string;
   wonAt: string | null;
   grainBonusPercent: number;
+  raidSpeedPercent: number;
 }

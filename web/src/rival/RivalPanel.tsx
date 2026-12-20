@@ -5,6 +5,7 @@ import type { CampView, UnitSpecView, UnitType } from '../types';
 import type { RaidTarget } from '../raid/types';
 import type { RivalView } from './types';
 import { useRival } from './useRival';
+import { shoreFor } from '../chapter/shore';
 import './rival.css';
 
 const DIFFICULTY_NAMES = { EASY: 'Easy', NORMAL: 'Normal', HARD: 'Hard' } as const;
@@ -26,6 +27,8 @@ interface Props {
   busy: boolean;
   /** Whether the shore altar is open for you to raid now. */
   altarOpen: boolean;
+  /** The chapter's treasure, which says whether it waits on the altar or the dais. */
+  treasureKey: string | null;
   /** Where the next raid goes: the rival's camp, or the shore altar while it's open. */
   target: RaidTarget;
   onTarget(target: RaidTarget): void;
@@ -122,8 +125,9 @@ function RivalDetails({ rival, nowMs, children }: { rival: RivalView; nowMs: num
 }
 
 /** Pick how many of each trained troop to take, then start a live raid on the rival's camp. */
-function RaidSetup({ nowMs, camp, units, busy, altarOpen, target, onTarget, onStartRaid }: Props) {
+function RaidSetup({ nowMs, camp, units, busy, altarOpen, treasureKey, target, onTarget, onStartRaid }: Props) {
   const aim: RaidTarget = altarOpen ? target : 'CAMP';
+  const shore = shoreFor(treasureKey);
   const trained = trainedBy(camp, nowMs);
   const [picked, setPicked] = useState<Partial<Record<UnitType, number>>>({});
   const available = units.filter((u) => (trained[u.type] ?? 0) > 0);
@@ -134,11 +138,11 @@ function RaidSetup({ nowMs, camp, units, busy, altarOpen, target, onTarget, onSt
 
   return (
     <div className="raid-setup" id="raid-setup">
-      <h3 className="rival-subhead">{aim === 'ALTAR' ? 'Raid the shore altar' : 'Raid their camp'}</h3>
+      <h3 className="rival-subhead">{aim === 'ALTAR' ? `Raid ${shore.place}` : 'Raid their camp'}</h3>
       {altarOpen && (
         <div className="raid-target" role="group" aria-label="Where to raid">
           <button type="button" aria-pressed={aim === 'ALTAR'} onClick={() => onTarget('ALTAR')}>
-            Shore altar
+            {shore.short}
           </button>
           <button type="button" aria-pressed={aim === 'CAMP'} onClick={() => onTarget('CAMP')}>
             Their camp
@@ -175,11 +179,11 @@ function RaidSetup({ nowMs, camp, units, busy, altarOpen, target, onTarget, onSt
           </ul>
           <p className="hint">
             {aim === 'ALTAR'
-              ? "Break the altar's ward to claim the treasure. Troops who fall leave your army."
+              ? `${shore.goal} Troops who fall leave your army.`
               : 'Troops who fall in the raid leave your army. The rest come home.'}
           </p>
           <button type="button" disabled={busy || total === 0} onClick={() => onStartRaid(chosen, aim)}>
-            {aim === 'ALTAR' ? 'Raid the altar' : 'Start raid'}
+            {aim === 'ALTAR' ? shore.raid : 'Start raid'}
           </button>
         </>
       )}

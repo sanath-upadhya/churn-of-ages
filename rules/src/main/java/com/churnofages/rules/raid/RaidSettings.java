@@ -110,6 +110,9 @@ public record RaidSettings(
         // Placeholder: the ward on the shore altar.
         hitpoints.put(BuildingType.ALTAR, 1_200);
         hitpoints.put(BuildingType.STABLE, 600);
+        // The dais can't be broken; it needs a number all the same. Each snare stake: a placeholder.
+        hitpoints.put(BuildingType.DAIS, 1);
+        hitpoints.put(BuildingType.SNARE, 500);
         return new RaidSettings(
                 100,
                 1_800,

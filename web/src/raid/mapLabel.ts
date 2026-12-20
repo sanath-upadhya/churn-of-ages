@@ -11,8 +11,12 @@ export function raidDefender(raid: Pick<RaidView, 'status'>): Faction {
   return raid.status === 'REPLAY' ? 'DEVA' : 'ASURA';
 }
 
-/** The name in the map's top left corner: your camp in a replay, else the place you are raiding. */
-export function raidMapLabel(raid: Pick<RaidView, 'status' | 'target'>): string {
+/**
+ * The name in the map's top left corner: your camp in a replay, else the place you are raiding.
+ * The horse's treasure raid is on the shore dais, which its snares give away.
+ */
+export function raidMapLabel(raid: Pick<RaidView, 'status' | 'target'> & { structures?: { type: string }[] }): string {
   if (raid.status === 'REPLAY') return 'Your camp';
-  return raid.target === 'ALTAR' ? 'Shore altar' : 'Asura camp';
+  if (raid.target !== 'ALTAR') return 'Asura camp';
+  return raid.structures?.some((s) => s.type === 'SNARE') ? 'Shore dais' : 'Shore altar';
 }

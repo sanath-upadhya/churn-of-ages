@@ -64,6 +64,11 @@ def main():
     # Chapter two: the stables, deva and asura, on the same 3 x 3 footprint.
     art['stable'] = building('stable', X.stable(), 3, 3, 60)
     art['asura-stable'] = building('asura-stable', X.asura_stable(), 3, 3, 60)
+    # The horse's raid map: the dais with the horse on it, and the snare stakes. The game draws the
+    # ropes from each standing stake to the horse.
+    art['dais-horse'] = building('dais-horse', X.dais_with_horse(), 3, 3, 96)
+    art['snare-taut'] = building('snare-taut', X.snare_stake('taut', None), 1, 1, 44)
+    art['snare-cut'] = building('snare-cut', X.snare_stake('cut'), 1, 1, 44)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 
