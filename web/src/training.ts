@@ -1,4 +1,4 @@
-import type { CampView, UnitSpecView } from './types';
+import type { BatchView, CampView, UnitSpecView } from './types';
 import { canAfford } from './rules';
 
 // Client-side previews of the server's training rules, used only to grey out buttons and to
@@ -30,20 +30,47 @@ export function freeSpace(camp: CampView): number {
   return Math.max(0, camp.army.armySpace - camp.army.armyUsed);
 }
 
+/** Room left in the stable for riders, trained and queued. */
+export function freeStalls(camp: CampView): number {
+  return Math.max(0, camp.army.riderCap - camp.army.ridersUsed);
+}
+
+/** The batches one building is training: the barracks' or the stable's. */
+export function batchesAt(camp: CampView, units: UnitSpecView[], building: 'BARRACKS' | 'STABLE'): BatchView[] {
+  const where = new Map(units.map((u) => [u.type, u.trainedAt]));
+  return camp.army.queue.filter((b) => (where.get(b.unitType) ?? 'BARRACKS') === building);
+}
+
 /** The most of this unit the player could queue right now, by space and by resources. */
 export function maxTrainable(camp: CampView, unit: UnitSpecView, have: { grain: number; timber: number }): number {
-  const bySpace = Math.floor(freeSpace(camp) / unit.housing);
+  const bySpace = Math.min(
+    Math.floor(freeSpace(camp) / unit.housing),
+    unit.trainedAt === 'STABLE' ? freeStalls(camp) : Infinity,
+  );
   const byGrain = unit.grain > 0 ? Math.floor(have.grain / unit.grain) : Infinity;
   const byTimber = unit.timber > 0 ? Math.floor(have.timber / unit.timber) : Infinity;
   return Math.max(0, Math.min(bySpace, byGrain, byTimber));
 }
 
 /** Why the player can't queue `count` of this unit right now, or null if they can. */
-export function trainBlocker(camp: CampView, unit: UnitSpecView, count: number, nowMs: number): string | null {
+export function trainBlocker(
+  camp: CampView,
+  unit: UnitSpecView,
+  count: number,
+  nowMs: number,
+  units: UnitSpecView[] = [unit],
+): string | null {
   const army = camp.army;
-  if (army.barracksLevel < 1) return 'Build a barracks first';
-  if (unit.barracksLevel > army.barracksLevel) return `Needs barracks level ${unit.barracksLevel}`;
-  if (army.queue.length >= army.queueSlots) return 'Queue full';
+  if (unit.trainedAt === 'STABLE') {
+    if (army.stableLevel < 1) return 'Build a stable first';
+    if (unit.barracksLevel > army.stableLevel) return `Needs stable level ${unit.barracksLevel}`;
+    if (batchesAt(camp, units, 'STABLE').length >= army.stableSlots) return 'Queue full';
+    if (count > freeStalls(camp)) return freeStalls(camp) < 1 ? 'Stable full' : 'Not enough room in the stable';
+  } else {
+    if (army.barracksLevel < 1) return 'Build a barracks first';
+    if (unit.barracksLevel > army.barracksLevel) return `Needs barracks level ${unit.barracksLevel}`;
+    if (batchesAt(camp, units, 'BARRACKS').length >= army.queueSlots) return 'Queue full';
+  }
   if (count * unit.housing > freeSpace(camp)) return freeSpace(camp) < unit.housing ? 'Army full' : 'Not enough army space';
   if (!canAfford(camp, { grain: unit.grain * count, timber: unit.timber * count }, nowMs)) return 'Not enough resources';
   return null;

@@ -62,3 +62,12 @@ test('buildings are drawn as deva buildings unless the camp is asura', () => {
   assert.equal(buildingArt({ type: 'BARRACKS', x: 0, y: 0, level: 2 }, { width: 3, height: 3 }, none), 'barracks-0');
   assert.equal(buildingArt({ type: 'BARRACKS', x: 0, y: 0, level: 2 }, { width: 3, height: 3 }, none, 'DEVA'), 'barracks-0');
 });
+
+test('the stable has a deva and an asura drawing, and riders use their own', () => {
+  const none = new Set<string>();
+  const stable = { type: 'STABLE' as const, x: 0, y: 0, level: 1 };
+  assert.equal(buildingArt(stable, { width: 3, height: 3 }, none), 'stable');
+  assert.equal(buildingArt(stable, { width: 3, height: 3 }, none, 'ASURA'), 'asura-stable');
+  assert.equal(fighterArt({ champion: false, type: 'GANDHARVA_RIDER' }), 'unit-GANDHARVA_RIDER-idle');
+  assert.equal(fighterArt({ champion: false, type: 'NIGHT_RAIDER' }), 'unit-NIGHT_RAIDER-idle');
+});

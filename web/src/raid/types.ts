@@ -2,7 +2,7 @@
 import type { BuildingType, UnitType } from '../types';
 
 /** Any unit in a battle, the rival's asura troops included. */
-export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER';
+export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER' | 'NIGHT_RAIDER';
 
 export type RaidTarget = 'CAMP' | 'ALTAR';
 

@@ -47,6 +47,8 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'rope-post-rest';
     case 'ALTAR':
       return 'altar-warded';
+    case 'STABLE':
+      return 'stable';
   }
 }
 
@@ -67,6 +69,8 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'asura-rope-post-rest';
     case 'ALTAR':
       return 'altar-warded';
+    case 'STABLE':
+      return 'asura-stable';
   }
 }
 

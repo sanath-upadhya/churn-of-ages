@@ -194,7 +194,9 @@ public final class Rules {
 
     private static void checkBuilderFree(Camp camp) {
         if (camp.buildersBusy() >= camp.builders()) {
-            throw new RuleViolation(Reason.BUILDER_BUSY, "Your builder is busy. Wait for the current build to finish.");
+            throw new RuleViolation(Reason.BUILDER_BUSY, camp.builders() > 1
+                    ? "Your builders are all busy. Wait for a build to finish."
+                    : "Your builder is busy. Wait for the current build to finish.");
         }
     }
 

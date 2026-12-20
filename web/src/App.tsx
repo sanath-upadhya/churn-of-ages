@@ -272,9 +272,10 @@ export function App() {
                     onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
                     onClose={() => setSelectedId(null)}
                   />
-                  {selected.type === 'BARRACKS' && (
+                  {(selected.type === 'BARRACKS' || selected.type === 'STABLE') && (
                     <BarracksPanel
                       camp={state.camp}
+                      building={selected.type}
                       units={catalog.training.units}
                       nowMs={nowMs}
                       busy={busy}

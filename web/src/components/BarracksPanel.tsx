@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import type { CampView, UnitSpecView, UnitType } from '../types';
 import { projectedAmount, formatDuration, secondsUntil } from '../time';
-import { finishedSoFar, freeSpace, maxTrainable, trainBlocker, trainedBy } from '../training';
+import { batchesAt, finishedSoFar, freeSpace, freeStalls, maxTrainable, trainBlocker, trainedBy } from '../training';
 
 interface Props {
   camp: CampView;
+  /** Which building's training to show: the barracks, or the stable for riders. */
+  building: 'BARRACKS' | 'STABLE';
+  /** Every unit the camp's side trains; the panel shows the ones this building trains. */
   units: UnitSpecView[];
   nowMs: number;
   busy: boolean;
@@ -13,34 +16,45 @@ interface Props {
 }
 
 /**
- * Training in the barracks. Every barracks in the camp shares one queue and one army, so
- * this panel shows the same thing whichever barracks is selected.
+ * Training in the barracks or the stable. Every barracks in the camp shares one queue and one
+ * army, so this panel shows the same thing whichever barracks is selected. The stable trains
+ * riders in a queue of its own, side by side with the barracks; riders still take army space.
  */
-export function BarracksPanel({ camp, units, nowMs, busy, onTrain, onCancel }: Props) {
+export function BarracksPanel({ camp, building, units: allUnits, nowMs, busy, onTrain, onCancel }: Props) {
   const army = camp.army;
-  const names = new Map(units.map((u) => [u.type, u]));
+  const stable = building === 'STABLE';
+  const units = allUnits.filter((u) => (u.trainedAt ?? 'BARRACKS') === building);
+  const names = new Map(allUnits.map((u) => [u.type, u]));
   const trained = trainedBy(camp, nowMs);
+  const queue = batchesAt(camp, allUnits, building);
+  const title = stable ? 'Riders' : 'Training';
 
-  if (army.barracksLevel < 1) {
+  if ((stable ? army.stableLevel : army.barracksLevel) < 1) {
     return (
       <section className="panel barracks">
-        <h2>Training</h2>
-        <p className="hint">Training opens once the barracks is built.</p>
+        <h2>{title}</h2>
+        <p className="hint">Training opens once the {stable ? 'stable' : 'barracks'} is built.</p>
       </section>
     );
   }
 
   return (
     <section className="panel barracks">
-      <h2>Training</h2>
+      <h2>{title}</h2>
       <dl className="stats">
         <dt>Army space</dt>
         <dd>{army.armyUsed} of {army.armySpace} used</dd>
+        {stable && (
+          <>
+            <dt>Stable</dt>
+            <dd>{army.ridersUsed} of {army.riderCap} riders</dd>
+          </>
+        )}
         <dt>Queue</dt>
-        <dd>{army.queue.length} of {army.queueSlots} batches</dd>
+        <dd>{queue.length} of {stable ? army.stableSlots : army.queueSlots} batches</dd>
       </dl>
 
-      <h3>Your army</h3>
+      <h3>{stable ? 'Your riders' : 'Your army'}</h3>
       <ul className="army-list">
         {units.map((u) => (
           <li key={u.type}>
@@ -52,15 +66,15 @@ export function BarracksPanel({ camp, units, nowMs, busy, onTrain, onCancel }: P
       <h3>Train</h3>
       <ul className="build-list">
         {units.map((u) => (
-          <TrainRow key={u.type} camp={camp} unit={u} nowMs={nowMs} busy={busy} onTrain={onTrain} />
+          <TrainRow key={u.type} camp={camp} unit={u} units={allUnits} nowMs={nowMs} busy={busy} onTrain={onTrain} />
         ))}
       </ul>
 
-      {army.queue.length > 0 && (
+      {queue.length > 0 && (
         <>
           <h3>In training</h3>
           <ol className="queue-list">
-            {army.queue.map((batch, i) => {
+            {queue.map((batch, i) => {
               const unit = names.get(batch.unitType)!;
               const done = finishedSoFar(batch, nowMs);
               const started = Date.parse(batch.startsAt) <= nowMs;
@@ -100,32 +114,40 @@ export function BarracksPanel({ camp, units, nowMs, busy, onTrain, onCancel }: P
 function TrainRow(props: {
   camp: CampView;
   unit: UnitSpecView;
+  units: UnitSpecView[];
   nowMs: number;
   busy: boolean;
   onTrain(unitType: UnitType, count: number): void;
 }) {
-  const { camp, unit, nowMs, busy, onTrain } = props;
+  const { camp, unit, units, nowMs, busy, onTrain } = props;
   const [count, setCount] = useState(1);
   const have = {
     grain: Math.floor(projectedAmount(camp, 'GRAIN', nowMs)),
     timber: Math.floor(projectedAmount(camp, 'TIMBER', nowMs)),
   };
-  const locked = unit.barracksLevel > camp.army.barracksLevel;
+  const stable = unit.trainedAt === 'STABLE';
+  const locked = unit.barracksLevel > (stable ? camp.army.stableLevel : camp.army.barracksLevel);
   const max = maxTrainable(camp, unit, have);
-  const blocker = trainBlocker(camp, unit, count, nowMs);
-  const spaceLimit = Math.max(1, Math.floor(freeSpace(camp) / unit.housing));
+  const blocker = trainBlocker(camp, unit, count, nowMs, units);
+  const spaceLimit = Math.max(
+    1,
+    Math.min(Math.floor(freeSpace(camp) / unit.housing), stable ? freeStalls(camp) : Infinity),
+  );
 
   return (
     <li className={`build-item${locked ? ' locked' : ''}`}>
       <div className="build-head">
         <span className="build-name">{unit.name}</span>
         <span className="build-count">
-          {locked ? `Barracks level ${unit.barracksLevel}` : `${unit.hitpoints} HP, ${unit.damagePerSecond} dmg/s`}
+          {locked
+            ? `${stable ? 'Stable' : 'Barracks'} level ${unit.barracksLevel}`
+            : `${unit.hitpoints} HP, ${unit.damagePerSecond} dmg/s`}
         </span>
       </div>
       <p className="build-desc">{unit.description}</p>
       <p className="unit-stats">
         {unit.range > 1 ? `Range ${unit.range} tiles` : 'Fights hand to hand'}
+        {unit.housing > 1 && ` · ${unit.housing} army spaces`}
         {' · '}
         <span className="cost-grain">{unit.grain} grain</span>
         {unit.timber > 0 && <> <span className="cost-timber">{unit.timber} timber</span></>}

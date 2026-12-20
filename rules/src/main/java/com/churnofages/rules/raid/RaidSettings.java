@@ -4,6 +4,8 @@ import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.UnitType;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -22,6 +24,9 @@ import java.util.Map;
  * @param hitpointsPerLevel   each level above 1 adds this share of the level 1 hitpoints
  * @param lootShare           share of the defender's stored grain and timber taken at 100% destruction
  * @param victoryPercent      destruction that wins the raid even if the Sabha stands
+ * @param riders              unit types that ride past defenders to fields and timber yards, and charge
+ * @param chargeDistance      how far a rider must run, in tiles, for its next blow to be a charge
+ * @param chargeBlowSeconds   a charge lands this many seconds of the rider's damage at once
  */
 public record RaidSettings(
         long tickMillis,
@@ -37,9 +42,13 @@ public record RaidSettings(
         Map<BuildingType, Integer> buildingHitpoints,
         double hitpointsPerLevel,
         double lootShare,
-        int victoryPercent) {
+        int victoryPercent,
+        Set<UnitType> riders,
+        double chargeDistance,
+        double chargeBlowSeconds) {
 
     public RaidSettings {
+        riders = riders.isEmpty() ? Set.of() : Set.copyOf(riders);
         speed = Map.copyOf(speed);
         buildingHitpoints = Map.copyOf(buildingHitpoints);
         for (UnitType type : UnitType.values()) {
@@ -85,6 +94,8 @@ public record RaidSettings(
         speed.put(UnitType.SKY_ARCHER, 1.2);
         speed.put(UnitType.DANAVA_WARRIOR, 1.1);
         speed.put(UnitType.DAITYA_SLINGER, 1.2);
+        speed.put(UnitType.GANDHARVA_RIDER, 2.0);
+        speed.put(UnitType.NIGHT_RAIDER, 2.1);
         Map<BuildingType, Integer> hitpoints = new EnumMap<>(BuildingType.class);
         hitpoints.put(BuildingType.SABHA, 1_500);
         hitpoints.put(BuildingType.FIELDS, 400);
@@ -94,6 +105,7 @@ public record RaidSettings(
         hitpoints.put(BuildingType.ROPE_POST, 500);
         // Placeholder: the ward on the shore altar.
         hitpoints.put(BuildingType.ALTAR, 1_200);
+        hitpoints.put(BuildingType.STABLE, 600);
         return new RaidSettings(
                 100,
                 1_800,
@@ -110,6 +122,13 @@ public record RaidSettings(
                 hitpoints,
                 0.5,
                 0.4,
-                50);
+                50,
+                EnumSet.of(UnitType.GANDHARVA_RIDER, UnitType.NIGHT_RAIDER),
+                3.0,
+                3.0);
+    }
+
+    public boolean isRider(UnitType type) {
+        return riders.contains(type);
     }
 }

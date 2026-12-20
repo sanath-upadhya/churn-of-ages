@@ -87,6 +87,14 @@ public final class BuildingCatalog {
                                 level(2, 400, 700, Duration.ofMinutes(8), 0, 0, 0),
                                 level(3, 1_000, 1_800, Duration.ofMinutes(25), 0, 0, 0)),
                         List.of(1, 1, 1)),
+                new BuildingSpec(BuildingType.STABLE, "Stable",
+                        "Trains Gandharva riders in its own queue. Needs a level 2 Sabha. Each level holds more riders.",
+                        3, 3,
+                        List.of(
+                                level(1, 400, 600, Duration.ofMinutes(6), 0, 0, 0),
+                                level(2, 900, 1_300, Duration.ofMinutes(15), 0, 0, 0),
+                                level(3, 2_000, 2_800, Duration.ofMinutes(35), 0, 0, 0)),
+                        List.of(0, 1, 1)),
                 // Not buildable (no camp may have one): it stands only on an altar raid's map.
                 new BuildingSpec(BuildingType.ALTAR, "Shore altar",
                         "Where the treasures rise from the ocean. Break its ward to claim the treasure.",

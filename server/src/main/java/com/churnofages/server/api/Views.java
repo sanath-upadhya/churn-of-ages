@@ -2,6 +2,7 @@ package com.churnofages.server.api;
 
 import com.churnofages.rules.TrainingStatus;
 import com.churnofages.rules.catalog.BarracksLevelSpec;
+import com.churnofages.rules.catalog.StableLevelSpec;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
 import com.churnofages.rules.catalog.UnitCatalog;
@@ -62,9 +63,13 @@ public final class Views {
         }
     }
 
-    /** Trained units, the training queue and the barracks limits. */
+    /**
+     * Trained units, the training queue (barracks and stable batches together) and the limits.
+     * {@code queueSlots} is the barracks queue's; the stable's are {@code stableSlots}.
+     */
     public record ArmyView(Map<UnitType, Integer> units, List<BatchView> queue, int barracksLevel, int armySpace,
-                           int armyUsed, int queueSlots) {
+                           int armyUsed, int queueSlots, int stableLevel, int riderCap, int ridersUsed,
+                           int stableSlots) {
         static ArmyView of(Camp camp, TrainingStatus status) {
             // Only the camp's own side's units: a deva camp never has asura units, and the other way round.
             Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
@@ -74,7 +79,8 @@ public final class Views {
                 }
             }
             return new ArmyView(units, camp.army().queue().stream().map(BatchView::of).toList(),
-                    status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots());
+                    status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots(),
+                    status.stableLevel(), status.riderCap(), status.ridersUsed(), status.stableSlots());
         }
     }
 
@@ -124,21 +130,23 @@ public final class Views {
     public record CatalogView(List<BuildingSpecView> buildings, TrainingCatalogView training) {
     }
 
-    public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels) {
-        /** The units one side trains, with the barracks levels. */
+    public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels,
+                                      List<StableLevelSpec> stableLevels) {
+        /** The units one side trains, with the barracks and stable levels. */
         static TrainingCatalogView of(UnitCatalog catalog, Faction faction) {
             return new TrainingCatalogView(catalog.forFaction(faction).stream().map(UnitSpecView::of).toList(),
-                    catalog.barracksLevels());
+                    catalog.barracksLevels(), catalog.stableLevels());
         }
     }
 
+    /** {@code barracksLevel} is the level of {@code trainedAt} (the barracks or the stable) that unlocks the unit. */
     public record UnitSpecView(UnitType type, String name, String description, long grain, long timber,
                                long trainSeconds, int housing, int barracksLevel, int hitpoints,
-                               int damagePerSecond, int range) {
+                               int damagePerSecond, int range, BuildingType trainedAt) {
         static UnitSpecView of(UnitSpec u) {
             return new UnitSpecView(u.type(), u.name(), u.description(), u.cost().grain(), u.cost().timber(),
                     u.trainTime().toSeconds(), u.housing(), u.barracksLevel(), u.hitpoints(), u.damagePerSecond(),
-                    u.range());
+                    u.range(), u.trainedAt());
         }
     }
 

@@ -1,5 +1,6 @@
 package com.churnofages.rules.catalog;
 
+import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Cost;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.UnitType;
@@ -19,8 +20,14 @@ public final class UnitCatalog {
 
     private final Map<UnitType, UnitSpec> units;
     private final List<BarracksLevelSpec> barracksLevels;
+    private final List<StableLevelSpec> stableLevels;
 
     public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels) {
+        this(units, barracksLevels, List.of());
+    }
+
+    public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels,
+                       List<StableLevelSpec> stableLevels) {
         Map<UnitType, UnitSpec> byType = new EnumMap<>(UnitType.class);
         for (UnitSpec spec : units) {
             byType.put(spec.type(), spec);
@@ -35,6 +42,7 @@ public final class UnitCatalog {
         }
         this.units = Map.copyOf(byType);
         this.barracksLevels = List.copyOf(barracksLevels);
+        this.stableLevels = List.copyOf(stableLevels);
     }
 
     public UnitSpec spec(UnitType type) {
@@ -52,6 +60,18 @@ public final class UnitCatalog {
 
     public List<BarracksLevelSpec> barracksLevels() {
         return barracksLevels;
+    }
+
+    public List<StableLevelSpec> stableLevels() {
+        return stableLevels;
+    }
+
+    /** What a stable of this finished level gives; level 0 (still being built, or none) gives nothing. */
+    public StableLevelSpec stableLevel(int level) {
+        if (level < 1 || stableLevels.isEmpty()) {
+            return new StableLevelSpec(0, 0, 0);
+        }
+        return stableLevels.get(Math.min(level, stableLevels.size()) - 1);
     }
 
     /** What a barracks of this finished level adds; level 0 (still being built) adds nothing. */
@@ -78,10 +98,21 @@ public final class UnitCatalog {
                                 new Cost(35, 0), Duration.ofSeconds(18), 1, 1, 140, 9, 1),
                         new UnitSpec(UnitType.DAITYA_SLINGER, "Daitya slinger",
                                 "Asura slingers who hurl stones from range. Hard-hitting and fragile.",
-                                new Cost(50, 25), Duration.ofSeconds(28), 1, 2, 55, 15, 4)),
+                                new Cost(50, 25), Duration.ofSeconds(28), 1, 2, 55, 15, 4),
+                        // Chapter two's fast units, trained at the stable. Two army spaces each.
+                        new UnitSpec(UnitType.GANDHARVA_RIDER, "Gandharva rider",
+                                "Fast deva riders. They ride past defenders to fields and timber yards, and their first blow after a gallop lands three times as hard.",
+                                new Cost(90, 40), Duration.ofSeconds(45), 2, 1, 150, 16, 1, BuildingType.STABLE),
+                        new UnitSpec(UnitType.NIGHT_RAIDER, "Night raider",
+                                "Fast asura riders with torches. They ride past defenders to fields and timber yards.",
+                                new Cost(80, 45), Duration.ofSeconds(40), 2, 1, 130, 18, 1, BuildingType.STABLE)),
                 List.of(
                         new BarracksLevelSpec(1, 20, 3),
                         new BarracksLevelSpec(2, 35, 4),
-                        new BarracksLevelSpec(3, 50, 5)));
+                        new BarracksLevelSpec(3, 50, 5)),
+                List.of(
+                        new StableLevelSpec(1, 4, 2),
+                        new StableLevelSpec(2, 8, 3),
+                        new StableLevelSpec(3, 12, 4)));
     }
 }

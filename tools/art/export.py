@@ -61,6 +61,9 @@ def main():
         art[f'rope-post-pull-{i}'] = building(f'rope-post-pull-{i}', A.rope_post(None, 0, phase), 3, 2, 86)
     art['altar-warded'] = building('altar-warded', A.altar('warded'), 2, 2, 42)
     art['altar-broken'] = building('altar-broken', A.altar('broken'), 2, 2, 42)
+    # Chapter two: the stables, deva and asura, on the same 3 x 3 footprint.
+    art['stable'] = building('stable', X.stable(), 3, 3, 60)
+    art['asura-stable'] = building('asura-stable', X.asura_stable(), 3, 3, 60)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 
@@ -85,6 +88,14 @@ def main():
         for pose in poses:
             art[f'{prefix}-{pose}'] = write_svg(f'{prefix}-{pose}', fn(pose), (-34, -top, 68, top + 18),
                                                CHARACTER_SCALE)
+    # Chapter two's riders: drawn wider than foot troops, on the same scale and anchor rule.
+    for unit, fn, poses in (('GANDHARVA_RIDER', X.gandharva_rider, {'idle': 'idle', 'walk1': 'gallop1',
+                                                                  'walk2': 'gallop2', 'attack': 'charge'}),
+                            ('NIGHT_RAIDER', X.night_raider, {'idle': 'idle', 'walk1': 'gallop1',
+                                                             'walk2': 'gallop2', 'attack': 'attack'})):
+        for key, pose in poses.items():
+            art[f'unit-{unit}-{key}'] = write_svg(f'unit-{unit}-{key}', fn(pose), (-56, -92, 112, 116),
+                                                  CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
         art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
