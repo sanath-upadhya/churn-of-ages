@@ -56,8 +56,7 @@ public class RaidController {
 
     @GetMapping("/current")
     public CurrentRaidView current(Authentication signedIn) {
-        return raidService.current(signedIn.getName())
-                .map(state -> new CurrentRaidView(state.serverTime(), RaidView.of(state, rules)))
+        return raidService.current(signedIn.getName(), state -> new CurrentRaidView(state.serverTime(), RaidView.of(state, rules)))
                 .orElseGet(() -> new CurrentRaidView(clock.instant(), null));
     }
 
@@ -74,7 +73,7 @@ public class RaidController {
         } catch (IllegalArgumentException e) {
             throw new BadRequest("Unknown raid target " + request.target());
         }
-        return RaidView.of(raidService.start(signedIn.getName(), units, target), rules);
+        return raidService.start(signedIn.getName(), units, target, state -> RaidView.of(state, rules));
     }
 
     @PostMapping("/current/inputs")
@@ -103,7 +102,7 @@ public class RaidController {
             case "RETREAT" -> RaidInput.Retreat::new;
             default -> throw new BadRequest("Unknown input kind " + request.kind());
         };
-        return RaidView.of(raidService.input(signedIn.getName(), input), rules);
+        return raidService.input(signedIn.getName(), input, state -> RaidView.of(state, rules));
     }
 
     @PostMapping("/current/dismiss")
