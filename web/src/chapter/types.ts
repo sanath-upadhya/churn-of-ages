@@ -29,6 +29,12 @@ export interface DefenseView {
 
 export interface ChapterView {
   serverTime: string;
+  /** The current chapter's number, from 1. */
+  chapter: number;
+  /** The current chapter's name. */
+  title: string;
+  /** The treasure that ends the chapter, as a key such as KAMADHENU. */
+  treasureKey: string;
   treasure: string;
   status: ChapterStatus;
   roseAt: string | null;

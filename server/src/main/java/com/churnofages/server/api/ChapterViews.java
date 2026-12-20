@@ -1,9 +1,8 @@
 package com.churnofages.server.api;
 
 import com.churnofages.rules.Rules;
-import com.churnofages.rules.chapter.ChapterSettings;
-import com.churnofages.rules.chapter.KamadhenuState;
-import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.chapter.ChapterSpec;
+import com.churnofages.rules.chapter.TreasureState;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.server.chapter.ChapterService.ChapterSnapshot;
 import com.churnofages.server.raid.DefenseDocument;
@@ -14,22 +13,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** The JSON shapes for chapter one's ending and the rival's raids on the player's camp. */
+/** The JSON shapes for the current chapter's ending and the rival's raids on the player's camp. */
 public final class ChapterViews {
 
     private ChapterViews() {
     }
 
     /**
-     * GET /api/chapter. {@code status} is NOT_RISEN, AT_ALTAR (waiting at the shore altar),
-     * HELD_BY_YOU, HELD_BY_RIVAL or WON (held to the end: chapter one is complete).
+     * GET /api/chapter, for the current chapter. {@code status} is NOT_RISEN, AT_ALTAR (waiting
+     * at the shore altar), HELD_BY_YOU, HELD_BY_RIVAL or WON (held to the end: the chapter is complete).
      *
+     * @param chapter      the current chapter's number
+     * @param title        the current chapter's name
+     * @param treasureKey  the treasure that ends it, as a key (KAMADHENU and so on)
+     * @param treasure     the treasure's name
      * @param altarOpen    whether the player may raid the altar now
      * @param guards       who guards the altar, while it waits there
      * @param defenses     the rival's latest raids on the player's camp, newest first
      */
     public record ChapterView(
             Instant serverTime,
+            int chapter,
+            String title,
+            String treasureKey,
             String treasure,
             String status,
             Instant roseAt,
@@ -46,24 +52,25 @@ public final class ChapterViews {
             List<GuardView> guards,
             List<DefenseView> defenses) {
 
-        static ChapterView of(ChapterSnapshot snapshot, ChapterSettings settings, List<DefenseDocument> defenses,
-                              Rules rules) {
-            KamadhenuState s = snapshot.state();
+        static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
+            ChapterSpec chapter = snapshot.chapter();
+            TreasureState s = snapshot.state();
             Instant now = snapshot.serverTime();
             boolean altarOpen = s.altarOpen(now);
             List<GuardView> guards = new ArrayList<>();
-            if (s.holder() == KamadhenuState.Holder.ALTAR) {
+            if (s.holder() == TreasureState.Holder.ALTAR) {
                 snapshot.guards().forEach((type, n) -> guards.add(
                         new GuardView(type, rules.unitCatalog().spec(type).name(), n)));
             }
-            return new ChapterView(now, Treasure.KAMADHENU.displayName(), status(s), s.roseAt(), s.playerWindow(),
+            return new ChapterView(now, chapter.number(), chapter.title(), chapter.treasure().name(),
+                    chapter.treasure().displayName(), status(s), s.roseAt(), s.playerWindow(),
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
-                    s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), Treasure.KAMADHENU.grainBonusPercent(),
-                    settings.holdToWin().toMinutes(), guards,
+                    s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
+                    chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList());
         }
 
-        private static String status(KamadhenuState s) {
+        private static String status(TreasureState s) {
             if (!s.risen()) {
                 return "NOT_RISEN";
             }

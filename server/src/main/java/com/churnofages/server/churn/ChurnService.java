@@ -1,6 +1,6 @@
 package com.churnofages.server.churn;
 
-import com.churnofages.rules.chapter.KamadhenuState;
+import com.churnofages.rules.chapter.ChapterProgress;
 import com.churnofages.rules.churn.Churn;
 import com.churnofages.rules.churn.ChurnCommand;
 import com.churnofages.rules.churn.ChurnCommand.RecallWorkers;
@@ -120,7 +120,7 @@ public class ChurnService {
     }
 
     /**
-     * Works out a change to the whole campaign (the rival and where Kamadhenu stands) with rules
+     * Works out a change to the whole campaign (the rival, the chapter and its treasures) with rules
      * from elsewhere, and saves it under the campaign's version check. The rival first catches up
      * to now. {@code change} must have no side effects: it runs again if another change to the
      * campaign lands first. Nothing is saved if it reports no change and the rival took no turn.
@@ -130,13 +130,12 @@ public class ChurnService {
             Instant now = clock.instant();
             CampaignDocument doc = loadOrCreate(playerId, now);
             RivalTurns.Progress progress = catchUp(doc, now);
-            Campaign campaign = new Campaign(progress.churn(), progress.rival(),
-                    KamadhenuMapper.toState(doc.getKamadhenu()));
+            Campaign campaign = new Campaign(progress.churn(), progress.rival(), ChapterMapper.toProgress(doc));
             Outcome<T> outcome = change.apply(campaign, now);
             if (!outcome.changed() && progress.turnsRun() == 0 && progress.churnEvents().isEmpty()) {
                 return outcome.value();
             }
-            doc.setKamadhenu(KamadhenuMapper.toDoc(outcome.kamadhenu()));
+            ChapterMapper.store(doc, outcome.chapter());
             try {
                 save(doc, progress.churn(), outcome.rival());
                 return outcome.value();
@@ -148,12 +147,12 @@ public class ChurnService {
         }
     }
 
-    /** The campaign caught up to a moment: the meter, the rival, and where Kamadhenu stands. */
-    public record Campaign(Churn churn, Rival rival, KamadhenuState kamadhenu) {
+    /** The campaign caught up to a moment: the meter, the rival, and how far the chapters have come. */
+    public record Campaign(Churn churn, Rival rival, ChapterProgress chapter) {
     }
 
-    /** What a {@link CampaignChange} decided: the campaign's new rival and Kamadhenu, and a value for the caller. */
-    public record Outcome<T>(Rival rival, KamadhenuState kamadhenu, boolean changed, T value) {
+    /** What a {@link CampaignChange} decided: the campaign's new rival and chapter progress, and a value for the caller. */
+    public record Outcome<T>(Rival rival, ChapterProgress chapter, boolean changed, T value) {
     }
 
     @FunctionalInterface

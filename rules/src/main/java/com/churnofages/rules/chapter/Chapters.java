@@ -1,0 +1,62 @@
+package com.churnofages.rules.chapter;
+
+import com.churnofages.rules.churn.Treasure;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The campaign's chapters in order. Each ends on its treasure; the churn meter runs up to the
+ * current chapter's treasure and no further.
+ */
+public final class Chapters {
+
+    private final List<ChapterSpec> chapters;
+
+    public Chapters(List<ChapterSpec> chapters) {
+        if (chapters.isEmpty()) {
+            throw new IllegalArgumentException("A campaign needs at least one chapter");
+        }
+        for (int i = 0; i < chapters.size(); i++) {
+            if (chapters.get(i).number() != i + 1) {
+                throw new IllegalArgumentException("Chapters must be numbered 1, 2, 3 and so on, in order");
+            }
+            if (i > 0 && chapters.get(i).treasure().points() <= chapters.get(i - 1).treasure().points()) {
+                throw new IllegalArgumentException("Each chapter's treasure must rise later on the meter than the last");
+            }
+        }
+        this.chapters = List.copyOf(chapters);
+    }
+
+    /** The chapters built so far. Later chapters are added as they're made. */
+    public static Chapters standard() {
+        return new Chapters(List.of(
+                new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, ChapterSettings.standard())));
+    }
+
+    public List<ChapterSpec> all() {
+        return chapters;
+    }
+
+    public ChapterSpec first() {
+        return chapters.get(0);
+    }
+
+    /** The chapter with this number. A number past the last chapter built gives the last one. */
+    public ChapterSpec chapter(int number) {
+        if (number < 1) {
+            return first();
+        }
+        return chapters.get(Math.min(number, chapters.size()) - 1);
+    }
+
+    /** The chapter after this one, if it has been built. */
+    public Optional<ChapterSpec> next(ChapterSpec chapter) {
+        return chapter.number() < chapters.size() ? Optional.of(chapters.get(chapter.number())) : Optional.empty();
+    }
+
+    /** The chapter that ends on this treasure, if any. */
+    public Optional<ChapterSpec> endingOn(Treasure treasure) {
+        return chapters.stream().filter(c -> c.treasure() == treasure).findFirst();
+    }
+}

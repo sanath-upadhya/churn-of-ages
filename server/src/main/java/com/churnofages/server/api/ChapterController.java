@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Clock;
 
 /**
- * Chapter one's ending: where Kamadhenu stands, and the rival's raids on the player's camp.
+ * The current chapter's ending: where its treasure stands, and the rival's raids on the player's camp.
  * <pre>
- * GET  /api/chapter                          where Kamadhenu stands, with the latest defenses
+ * GET  /api/chapter                          where the chapter's treasure stands, with the latest defenses
  * GET  /api/defenses/{id}/replay?tick=120    a rival raid replayed to a tick, to watch it back
  * POST /api/defenses/{id}/seen               the player has seen how it went
  * </pre>
@@ -44,7 +44,7 @@ public class ChapterController {
     public ChapterView chapter(Authentication signedIn) {
         String player = signedIn.getName();
         var snapshot = chapterService.state(player);
-        return ChapterView.of(snapshot, chapterService.rules().settings(), defenseService.recent(player), rules);
+        return ChapterView.of(snapshot, defenseService.recent(player), rules);
     }
 
     @GetMapping("/api/defenses/{id}/replay")

@@ -113,6 +113,8 @@ class ChapterApiTest {
         mvc.perform(get("/api/chapter").with(player()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.treasure").value("Kamadhenu"))
+                .andExpect(jsonPath("$.chapter").value(1))
+                .andExpect(jsonPath("$.treasureKey").value("KAMADHENU"))
                 .andExpect(jsonPath("$.status").value("NOT_RISEN"))
                 .andExpect(jsonPath("$.altarOpen").value(false));
 
