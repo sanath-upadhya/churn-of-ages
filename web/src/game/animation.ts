@@ -2,6 +2,7 @@
 // unit tested with plain Node. The scene asks for the frame every tick and swaps the texture
 // only when it changes; the server knows nothing about any of this.
 import type { BuildingType } from '../types';
+import type { Faction } from './artKeys';
 import type { ArtKey } from './artManifest';
 
 /** A looping animation: drawings shown in turn, each for its own number of milliseconds. */
@@ -49,6 +50,20 @@ const BUILDER: Omit<Animation, 'offsetMs'> = {
   still: 'builder-raise',
 };
 
+/** The asura fields: red millet sprouting, growing and ripening on the same timing as the devas'. */
+const ASURA_CROPS: Omit<Animation, 'offsetMs'> = {
+  frames: ['asura-fields-0', 'asura-fields-1', 'asura-fields-2', 'asura-fields-3'],
+  durations: CROPS.durations,
+  still: 'asura-fields-3',
+};
+
+/** The asura Sabha's banner waving: there and back through its three drawings. */
+const ASURA_BANNER: Omit<Animation, 'offsetMs'> = {
+  frames: ['asura-sabha-0', 'asura-sabha-1', 'asura-sabha-2', 'asura-sabha-1'],
+  durations: FLAG.durations,
+  still: 'asura-sabha-0',
+};
+
 /** A small, stable number from a building's tile, used to spread start times. */
 function seed(x: number, y: number): number {
   return ((x * 73856093) ^ (y * 19349663)) >>> 0;
@@ -57,23 +72,38 @@ function seed(x: number, y: number): number {
 /**
  * The animation for a finished building, or null when it stands still. `pulling` is true while
  * the player's own rope shift is running. Buildings whose first build hasn't finished show
- * scaffolding and don't move.
+ * scaffolding and don't move. `faction` is the side whose camp it stands in: the asura camp
+ * animates its fields and its Sabha's banner. Its barracks has no pennant frames, and its rope
+ * post would only move during the rival's own rope shift, which a raid doesn't show, so both
+ * stand still.
  */
 export function buildingAnimation(
   b: { type: BuildingType; x: number; y: number; level: number },
   pulling: boolean,
+  faction: Faction = 'DEVA',
 ): Animation | null {
   if (b.level === 0) return null;
   const s = seed(b.x, b.y);
+  const looped = (a: Omit<Animation, 'offsetMs'>): Animation => ({ ...a, offsetMs: s % loopLength(a.durations) });
+  if (faction === 'ASURA') {
+    switch (b.type) {
+      case 'FIELDS':
+        return looped(ASURA_CROPS);
+      case 'SABHA':
+        return looped(ASURA_BANNER);
+      default:
+        return null;
+    }
+  }
   switch (b.type) {
     case 'FIELDS':
-      return { ...CROPS, offsetMs: s % loopLength(CROPS.durations) };
+      return looped(CROPS);
     case 'SABHA':
-      return { ...FLAG, offsetMs: s % loopLength(FLAG.durations) };
+      return looped(FLAG);
     case 'ROPE_POST':
       return pulling ? { ...TAIL, offsetMs: 0 } : null;
     case 'BARRACKS':
-      return { ...PENNANT, offsetMs: s % loopLength(PENNANT.durations) };
+      return looped(PENNANT);
     default:
       return null;
   }

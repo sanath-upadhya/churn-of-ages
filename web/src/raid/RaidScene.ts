@@ -7,13 +7,17 @@ import {
   layoutFor,
   paintBackdrop,
   placeBuilding,
+  prefersReducedMotion,
   shade,
+  type Animated,
 } from '../game/CampScene';
+import { buildingAnimation, frameAt } from '../game/animation';
 import { artTop, loadArt, placeArt } from '../game/art';
-import { fighterArt, wallTiles, type Faction } from '../game/artKeys';
-import { BLAST_RING_RX } from '../game/artManifest';
+import { fighterArt, wallTiles } from '../game/artKeys';
+import { BLAST_RING_RX, type ArtKey } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
+import { raidDefender, raidMapLabel } from './mapLabel';
 import type { FighterView, RaidTool, RaidView, StructureView } from './types';
 
 export interface RaidSceneCallbacks {
@@ -51,6 +55,10 @@ export class RaidScene extends Phaser.Scene {
   private hover: Point | null = null;
   private blastShownFor: string | null = null;
   private lastStructures = '';
+  private label?: Phaser.GameObjects.Text;
+  /** The standing buildings that animate (crops, the Sabha's flag or banner), as last drawn. */
+  private animated: Animated[] = [];
+  private readonly reducedMotion = prefersReducedMotion();
 
   constructor(
     private readonly callbacks: RaidSceneCallbacks,
@@ -66,7 +74,7 @@ export class RaidScene extends Phaser.Scene {
   }
 
   create(): void {
-    paintBackdrop(this, this.layout, this.map, 'Asura camp');
+    this.label = paintBackdrop(this, this.layout, this.map, this.view ? raidMapLabel(this.view.raid) : 'Asura camp').label;
     this.zone = this.add.graphics();
     this.buildings = this.add.container(0, 0);
     this.fighterLayer = this.add.container(0, 0);
@@ -99,8 +107,21 @@ export class RaidScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /** Moves each animated building on to its current frame. Runs every display frame. */
+  update(time: number): void {
+    if (this.reducedMotion) return;
+    for (const a of this.animated) this.showFrame(a, frameAt(a.anim, time));
+  }
+
+  private showFrame(a: Animated, key: ArtKey): void {
+    // Every frame of an animation has the same size and anchor, so the drawing stays put.
+    if (a.image.texture.key !== key) a.image.setTexture(key);
+  }
+
   private redraw(): void {
     if (!this.view || !this.buildings) return;
+    const label = raidMapLabel(this.view.raid);
+    if (this.label && this.label.text !== label) this.label.setText(label);
     this.drawZone();
     this.drawStructures();
     this.drawFighters();
@@ -138,6 +159,7 @@ export class RaidScene extends Phaser.Scene {
     this.lastStructures = key;
     const layer = this.buildings!;
     layer.removeAll(true);
+    this.animated = [];
     const order = depthOrder(structures.map((s) => ({ x: s.x, y: s.y, w: s.width, h: s.height })));
     const walls = wallTiles(structures.filter((s) => !s.destroyed));
     for (const i of order) this.drawStructure(layer, structures[i], walls);
@@ -161,7 +183,17 @@ export class RaidScene extends Phaser.Scene {
       }
       return;
     }
-    const placed = placeBuilding(this, layer, this.grid, s, s.width, s.height, walls, this.defender());
+    const faction = raidDefender(this.view!.raid);
+    const placed = placeBuilding(this, layer, this.grid, s, s.width, s.height, walls, faction);
+    // Standing buildings keep their camp-map motion: crops grow and the Sabha's flag waves. No
+    // rope shift shows in a raid, so Vasuki stays at rest.
+    const anim = buildingAnimation(s, false, faction);
+    if (anim) {
+      const a = { image: placed.image, anim };
+      this.animated.push(a);
+      // Start on the right frame now rather than waiting for the next update.
+      this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
+    }
     if (s.hp < s.maxHp) {
       // The health bar sits just above the drawing, over everything drawn before it.
       const bar = this.add.graphics();
@@ -169,14 +201,6 @@ export class RaidScene extends Phaser.Scene {
       const barW = Math.max(28, s.width * 16);
       this.bar(bar, placed.centreX - barW / 2, placed.top + 2, barW, s.hp / s.maxHp, RED);
     }
-  }
-
-  /**
-   * Whose camp is on the map: a replay is the rival's raid on your deva camp; every other raid is
-   * yours on the asura rival's camp, so it shows the asura buildings.
-   */
-  private defender(): Faction {
-    return this.view?.raid.status === 'REPLAY' ? 'DEVA' : 'ASURA';
   }
 
   private drawFighters(): void {
