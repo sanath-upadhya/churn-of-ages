@@ -89,3 +89,32 @@ test('a builder stands in front of the footprint, or just inside it at the front
   assert.deepEqual(builderSpot({ x: 2, y: 3 }, { width: 2, height: 2 }, 10), { x: 2.9, y: 5.55 });
   assert.deepEqual(builderSpot({ x: 2, y: 8 }, { width: 2, height: 2 }, 10), { x: 2.9, y: 9.65 });
 });
+
+test('asura fields grow their red millet through every stage, ending ripe', () => {
+  const anim = buildingAnimation(at('FIELDS'), false, 'ASURA')!;
+  assert.deepEqual(anim.frames, ['asura-fields-0', 'asura-fields-1', 'asura-fields-2', 'asura-fields-3']);
+  assert.equal(anim.still, 'asura-fields-3');
+});
+
+test("the asura Sabha's banner waves there and back", () => {
+  const anim = buildingAnimation(at('SABHA'), false, 'ASURA')!;
+  assert.deepEqual(anim.frames, ['asura-sabha-0', 'asura-sabha-1', 'asura-sabha-2', 'asura-sabha-1']);
+  assert.equal(anim.still, 'asura-sabha-0');
+});
+
+test('asura buildings without frames, and asura scaffolding, stand still', () => {
+  for (const type of ['BARRACKS', 'ROPE_POST'] as const) {
+    assert.equal(buildingAnimation(at(type), true, 'ASURA'), null);
+  }
+  assert.equal(buildingAnimation(at('FIELDS', 0), false, 'ASURA'), null);
+});
+
+test('asura frames keep one size and anchor per animation', () => {
+  for (const anim of [buildingAnimation(at('FIELDS'), false, 'ASURA')!, buildingAnimation(at('SABHA'), false, 'ASURA')!]) {
+    const first = ART[anim.frames[0]];
+    for (const key of [...anim.frames, anim.still]) {
+      const s = ART[key];
+      assert.deepEqual([s.width, s.height, s.anchorX, s.anchorY], [first.width, first.height, first.anchorX, first.anchorY]);
+    }
+  }
+});

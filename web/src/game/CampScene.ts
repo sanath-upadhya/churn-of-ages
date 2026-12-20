@@ -138,6 +138,11 @@ export interface SeaWaves {
   odd: Phaser.GameObjects.Graphics;
 }
 
+/** What paintBackdrop drew that a scene may change later: the sea's waves and the corner label. */
+export interface Backdrop extends SeaWaves {
+  label: Phaser.GameObjects.Text;
+}
+
 /**
  * Paints the ocean of milk and the raised camp ground, with its tile grid and the sea's name.
  * The wave rows are drawn wider than the map on both sides, so moving them by up to one
@@ -148,7 +153,7 @@ export function paintBackdrop(
   layout: CampLayout,
   map: { mapWidth: number; mapHeight: number },
   label = 'Kshira Sagara',
-): SeaWaves {
+): Backdrop {
   const { width, height } = layout;
   const grid = layout.grid;
 
@@ -195,7 +200,7 @@ export function paintBackdrop(
   g.strokePoints([edge.top, edge.right, drop(edge.right), drop(edge.bottom), drop(edge.left), edge.left], true);
   g.lineStyle(2, INK).strokePoints([edge.left, edge.bottom, edge.right], false);
 
-  scene.add
+  const name = scene.add
     .text(16, 10, label, {
       fontFamily: '"Yatra One", serif',
       fontSize: '22px',
@@ -204,7 +209,7 @@ export function paintBackdrop(
       padding: { x: 6, y: 0 },
     })
     .setDepth(1);
-  return waves;
+  return { ...waves, label: name };
 }
 
 /** A building's drawn box: where it stands and how tall it is. */
@@ -215,7 +220,7 @@ interface Box {
 }
 
 /** A building drawing that changes over time, and how. */
-interface Animated {
+export interface Animated {
   image: Phaser.GameObjects.Image;
   anim: Animation;
 }
@@ -224,7 +229,7 @@ interface Animated {
 const WAVE_DRIFT_MS = 5000;
 
 /** True when the player's system asks apps to keep motion to a minimum. */
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
