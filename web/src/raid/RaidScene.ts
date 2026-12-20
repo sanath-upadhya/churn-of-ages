@@ -36,6 +36,12 @@ export interface RaidSceneView {
 const GLIDE_MS = 250;
 const RUBBLE = 0xb89a6a;
 const GREEN = 0x2f7d32;
+/** The snare ropes' glowing asura cord, as on the stakes' drawings. */
+const EMBER = 0xe2582a;
+/** Where a rope leaves a stake: the iron ring on its top, above the tile's middle. */
+const STAKE_RING_RISE = 28;
+/** Where the ropes meet the horse: its chest, above the dais's middle. */
+const HORSE_CHEST_RISE = 40;
 
 /**
  * Draws a live raid on the rival's camp in the same tilted 2.5D view as the player's own camp:
@@ -163,9 +169,41 @@ export class RaidScene extends Phaser.Scene {
     const order = depthOrder(structures.map((s) => ({ x: s.x, y: s.y, w: s.width, h: s.height })));
     const walls = wallTiles(structures.filter((s) => !s.destroyed));
     for (const i of order) this.drawStructure(layer, structures[i], walls);
+    this.drawSnareRopes(layer, structures);
+  }
+
+  /**
+   * On the horse's map, a rope from each standing snare stake to the horse on the dais. A cut
+   * snare's rope lies frayed by its stake, in the stake's own drawing.
+   */
+  private drawSnareRopes(layer: Phaser.GameObjects.Container, structures: StructureView[]): void {
+    const dais = structures.find((s) => s.type === 'DAIS');
+    if (!dais) return;
+    const centre = gridToScreen(this.grid, dais.x + dais.width / 2, dais.y + dais.height / 2);
+    const chest = { x: centre.x, y: centre.y - HORSE_CHEST_RISE };
+    const g = this.add.graphics();
+    layer.add(g);
+    for (const s of structures) {
+      if (s.type !== 'SNARE' || s.destroyed) continue;
+      const base = gridToScreen(this.grid, s.x + 0.5, s.y + 0.5);
+      const ring = { x: base.x, y: base.y - STAKE_RING_RISE };
+      // The rope sags a little below the straight line between ring and horse.
+      const sag = new Phaser.Math.Vector2((ring.x + chest.x) / 2, (ring.y + chest.y) / 2 + 14);
+      const curve = new Phaser.Curves.QuadraticBezier(
+        new Phaser.Math.Vector2(ring.x, ring.y), sag, new Phaser.Math.Vector2(chest.x, chest.y));
+      const points = curve.getPoints(20);
+      g.lineStyle(3.6, INK, 1).strokePoints(points, false);
+      g.lineStyle(1.8, EMBER, 1).strokePoints(points, false);
+    }
   }
 
   private drawStructure(layer: Phaser.GameObjects.Container, s: StructureView, walls: Set<string>): void {
+    if (s.destroyed && s.type === 'SNARE') {
+      // A cut snare: the splintered stake with its rope lying frayed beside it.
+      const anchor = gridToScreen(this.grid, s.x, s.y);
+      layer.add(placeArt(this, 'snare-cut', anchor.x, anchor.y));
+      return;
+    }
     if (s.destroyed) {
       const g = this.add.graphics();
       layer.add(g);

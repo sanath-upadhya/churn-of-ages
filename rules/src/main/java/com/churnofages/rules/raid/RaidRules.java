@@ -66,6 +66,14 @@ public final class RaidRules {
         }
     }
 
+    /**
+     * How much faster than usual this camp's troops and champion move when it raids, in percent:
+     * the sum of the raid speed bonuses of the treasures it holds.
+     */
+    public int speedPercent(Camp raider) {
+        return raider.treasures().stream().mapToInt(t -> t.raidSpeedPercent()).sum();
+    }
+
     /** A new battle at tick 0. */
     public Battle start(RaidSetup setup) {
         return new Battle(settings, setup, rules.catalog()::spec, rules.unitCatalog());

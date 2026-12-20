@@ -30,6 +30,8 @@ public class DefenseDocument {
     /** When the raid happened in the campaign's time. */
     private Instant at;
     private long seed;
+    /** The raider's speed bonus in percent while it held the horse; null (older raids) means none. */
+    private Integer raiderSpeedPercent;
     /** Troops the rival brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The player's camp as it was when the raid began, in the same stored shape as a rival's camp. */
@@ -52,6 +54,8 @@ public class DefenseDocument {
     public void setAt(Instant at) { this.at = at; }
     public long getSeed() { return seed; }
     public void setSeed(long seed) { this.seed = seed; }
+    public int getRaiderSpeedPercent() { return raiderSpeedPercent == null ? 0 : raiderSpeedPercent; }
+    public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }

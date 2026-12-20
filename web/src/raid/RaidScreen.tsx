@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RaidMap } from './RaidMap';
 import { clock, dropCount, inDropZone, secondsLeft } from './dropZone';
+import { isSnareMap, snaresCut } from '../chapter/shore';
 import type { LossView, RaidInputBody, RaidTool, RaidView } from './types';
 import './raid.css';
 
@@ -23,6 +24,14 @@ const REASONS = {
 } as const;
 
 const ALTAR_REASONS = { ...REASONS, ALL_DESTROYED: "You broke the altar's ward." } as const;
+
+const DAIS_REASONS = { ...REASONS, ALL_DESTROYED: 'You cut every snare. The horse is free.' } as const;
+
+/** The raid's title: the asura camp, or the place where the treasure waits. */
+function titleFor(raid: RaidView): string {
+  if (raid.target !== 'ALTAR') return 'Raid on the asura camp';
+  return isSnareMap(raid.structures) ? 'Raid on the shore dais' : 'Raid on the shore altar';
+}
 
 /**
  * A live raid on the asura rival's camp: the timer and score on top, the battle in the middle,
@@ -86,7 +95,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
     <div className="raid">
       <div className="raid-bar">
         <div className="raid-title">
-          <h2>{raid.target === 'ALTAR' ? 'Raid on the shore altar' : 'Raid on the asura camp'}</h2>
+          <h2>{titleFor(raid)}</h2>
           <span className="hint">{hintFor(raid, tool)}</span>
         </div>
         <dl className="raid-score">
@@ -94,10 +103,23 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
             <dt>Time left</dt>
             <dd className={timeLeft <= 30 && active ? 'raid-urgent' : undefined}>{clock(timeLeft)}</dd>
           </div>
-          <div>
-            <dt>Destroyed</dt>
-            <dd>{raid.destructionPercent}%</dd>
-          </div>
+          {isSnareMap(raid.structures) ? (
+            <div>
+              <dt>Snares cut</dt>
+              <dd>{snaresCut(raid.structures).cut} of {snaresCut(raid.structures).total}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt>Destroyed</dt>
+              <dd>{raid.destructionPercent}%</dd>
+            </div>
+          )}
+          {raid.raiderSpeedPercent > 0 && (
+            <div>
+              <dt>Horse</dt>
+              <dd>+{raid.raiderSpeedPercent}% speed</dd>
+            </div>
+          )}
           <div>
             <dt>Loot</dt>
             <dd>
@@ -197,7 +219,8 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
   onBackToCamp(): void;
 }) {
   const result = raid.result!;
-  const reasons = raid.target === 'ALTAR' ? ALTAR_REASONS : REASONS;
+  const snares = isSnareMap(raid.structures);
+  const reasons = raid.target !== 'ALTAR' ? REASONS : snares ? DAIS_REASONS : ALTAR_REASONS;
   return (
     <div className="raid-result-shade">
       <section className="panel raid-result" aria-live="polite">
@@ -205,10 +228,19 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
         <p className="hint">{reasons[result.reason]}</p>
         {claimed && <p className="raid-claim">{claimed} is yours. Hold it to finish the chapter.</p>}
         <dl className="stats">
-          <dt>Destroyed</dt>
-          <dd>
-            {result.destructionPercent}%{result.sabhaDestroyed ? ', Sabha included' : ''}
-          </dd>
+          {snares ? (
+            <>
+              <dt>Snares cut</dt>
+              <dd>{snaresCut(raid.structures).cut} of {snaresCut(raid.structures).total}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Destroyed</dt>
+              <dd>
+                {result.destructionPercent}%{result.sabhaDestroyed ? ', Sabha included' : ''}
+              </dd>
+            </>
+          )}
           <dt>Loot</dt>
           <dd>
             <span className="cost-grain">{result.lootGrain} grain</span>,{' '}

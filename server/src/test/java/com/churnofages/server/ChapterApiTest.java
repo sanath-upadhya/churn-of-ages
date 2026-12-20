@@ -267,6 +267,54 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.defenses[0].tookTreasure").value(false));
     }
 
+    /** Chapter two, with the horse risen now and the first raid window going to the player. */
+    private void horseRises() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        doc.setChapter(2);
+        doc.setChurn(new ChurnDoc(c.progress(), 3000, c.asOf(), c.sides(),
+                List.of(new RisenDoc(Treasure.UCHCHAIHSHRAVAS, clock.instant(), 900, 600, Faction.DEVA))));
+        campaigns.save(doc);
+    }
+
+    @Test
+    void cuttingTheSnaresClaimsTheHorseAndItsRaidSpeed() throws Exception {
+        armies(9, 0);
+        horseRises();
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(2))
+                .andExpect(jsonPath("$.treasureKey").value("UCHCHAIHSHRAVAS"))
+                .andExpect(jsonPath("$.status").value("AT_ALTAR"))
+                .andExpect(jsonPath("$.raidSpeedPercent").value(20));
+
+        startRaid("{\"units\":{\"GUARDIAN\":9},\"target\":\"ALTAR\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.raiderSpeedPercent").value(0))
+                .andExpect(jsonPath("$.structures[?(@.type == 'DAIS')]", hasSize(1)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'SNARE')]", hasSize(3)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'ALTAR')]", hasSize(0)));
+        // One party from each side of the map, so every snare has troops on it.
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":23.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":12,\"y\":15.5}").andExpect(status().isOk());
+
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player()))
+                .andExpect(jsonPath("$.raid.status").value("FINISHED"))
+                .andExpect(jsonPath("$.raid.result.victory").value(true))
+                .andExpect(jsonPath("$.raid.result.destructionPercent").value(100));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"));
+        mvc.perform(post("/api/raids/current/dismiss").with(player()));
+
+        // Holding the horse, the player's next raid moves a fifth faster.
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.raiderSpeedPercent").value(20));
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

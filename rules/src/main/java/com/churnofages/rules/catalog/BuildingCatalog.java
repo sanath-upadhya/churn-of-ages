@@ -100,6 +100,17 @@ public final class BuildingCatalog {
                         "Where the treasures rise from the ocean. Break its ward to claim the treasure.",
                         2, 2,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                // Chapter two's treasure raid: the dais where the horse stands and the snares holding it.
+                new BuildingSpec(BuildingType.DAIS, "Shore dais",
+                        "Where the seven-headed horse stands, held by asura snares. Cut every snare to claim it.",
+                        3, 3,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.SNARE, "Snare stake",
+                        "An asura stake holding one of the horse's ropes.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
                         List.of(0, 0, 0))));
     }
 

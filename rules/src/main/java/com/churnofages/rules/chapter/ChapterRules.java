@@ -118,7 +118,8 @@ public final class ChapterRules {
                 s = s.rivalWaits(raidAt.plus(settings.rivalRaidInterval()));
                 continue;
             }
-            RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, chapter.number(), s.rivalRaidsLaunched()), player, party);
+            RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, chapter.number(), s.rivalRaidsLaunched()), player, party,
+                    raidRules.speedPercent(rival));
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -150,19 +151,36 @@ public final class ChapterRules {
     }
 
     /**
-     * The map of an altar raid: the shore altar in the middle, guarded by a share of the rival's
-     * army. It holds no grain or timber, so an altar raid brings no loot.
+     * Where the snare stakes stand round the shore dais, in tiles from the dais's top corner. The
+     * first is to the west, the second to the north-east, the third to the south, so raiders from
+     * any edge meet one first.
+     */
+    static final int[][] SNARE_SPOTS = {{-3, 1}, {4, -2}, {1, 5}};
+
+    /**
+     * The map of a treasure raid, guarded by a share of the rival's army. In chapter one the
+     * treasure waits on the warded shore altar in the middle. In a chapter with snares it stands
+     * on the shore dais, held by snare stakes round it. It holds no grain or timber, so the raid
+     * brings no loot.
      */
     public Camp altarCamp(ChapterSpec chapter, Camp rivalCamp, Instant now) {
-        int width = rules.catalog().spec(BuildingType.ALTAR).width();
-        int height = rules.catalog().spec(BuildingType.ALTAR).height();
-        Building altar = new Building("altar", BuildingType.ALTAR, (rivalCamp.mapWidth() - width) / 2,
-                (rivalCamp.mapHeight() - height) / 2, 1, null);
+        int snares = chapter.settings().snares();
+        BuildingType middle = snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
+        int width = rules.catalog().spec(middle).width();
+        int height = rules.catalog().spec(middle).height();
+        int x = (rivalCamp.mapWidth() - width) / 2;
+        int y = (rivalCamp.mapHeight() - height) / 2;
+        List<Building> buildings = new ArrayList<>();
+        buildings.add(new Building(snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
+        for (int i = 0; i < snares; i++) {
+            int[] spot = SNARE_SPOTS[i % SNARE_SPOTS.length];
+            buildings.add(new Building("snare-" + (i + 1), BuildingType.SNARE, x + spot[0], y + spot[1], 1, null));
+        }
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource r : Resource.values()) {
             resources.put(r, new ResourceStock(0, 0, now));
         }
-        return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.of(altar),
+        return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.copyOf(buildings),
                 resources, new Army(guards(chapter, rivalCamp), List.of(), 1));
     }
 
@@ -217,7 +235,8 @@ public final class ChapterRules {
             if (!planner.raids(party, player, settings.rivalRaidMargin(), false)) {
                 continue;
             }
-            RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party);
+            RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party,
+                    raidRules.speedPercent(rival));
             rival = raidRules.applyToRaider(rival, planned.result(), now);
             player = raidRules.applyToDefender(player, planned.result(), now);
             raids.add(new RivalRaid(at, planned, false));

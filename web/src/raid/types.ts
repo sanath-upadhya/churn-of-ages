@@ -92,6 +92,8 @@ export interface RaidView {
   target: RaidTarget;
   /** False when the raiders have no champion (asura raids). */
   hasChampion: boolean;
+  /** How much faster than usual the raiders move, in percent: the seven-headed horse's bonus. */
+  raiderSpeedPercent: number;
   serverTime: string;
   startedAt: string;
   endsAt: string;

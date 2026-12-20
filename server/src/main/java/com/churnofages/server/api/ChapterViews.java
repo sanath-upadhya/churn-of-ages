@@ -49,6 +49,7 @@ public final class ChapterViews {
             Instant nextRivalRaidAt,
             Instant wonAt,
             int grainBonusPercent,
+            int raidSpeedPercent,
             long holdMinutes,
             List<GuardView> guards,
             List<DefenseView> defenses,
@@ -68,6 +69,7 @@ public final class ChapterViews {
                     chapter.treasure().displayName(), status(s), s.roseAt(), s.playerWindow(),
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
                     s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
+                    chapter.treasure().raidSpeedPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList());
@@ -93,10 +95,11 @@ public final class ChapterViews {
 
     /** A chapter the player has won: its treasure is theirs for good. */
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, Instant wonAt,
-                                int grainBonusPercent) {
+                                int grainBonusPercent, int raidSpeedPercent) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
             return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(),
-                    snapshot.progress().state(c.treasure()).wonAt(), c.treasure().grainBonusPercent());
+                    snapshot.progress().state(c.treasure()).wonAt(), c.treasure().grainBonusPercent(),
+                    c.treasure().raidSpeedPercent());
         }
     }
 

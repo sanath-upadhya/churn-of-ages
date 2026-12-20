@@ -1,6 +1,7 @@
 import { formatDuration, secondsUntil } from '../time';
 import type { LossView } from '../raid/types';
 import type { ChapterView, DefenseView } from './types';
+import { shoreFor } from './shore';
 import { chapterWord } from './words';
 import './chapter.css';
 
@@ -39,8 +40,9 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
       return (
         <div className="kamadhenu-status">
           <div>
-            <h2>{name} has risen at the shore altar</h2>
+            <h2>{name} has risen at {shoreFor(chapter.treasureKey).place}</h2>
             <p>
+              {shoreFor(chapter.treasureKey).goal}{' '}
               {chapter.playerWindow
                 ? `You pulled more on the rope, so the first raid window is yours. ${left(chapter.windowEndsAt)} left.`
                 : 'The asuras pulled more on the rope, so the first raid window is theirs.'}
@@ -49,7 +51,7 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
           </div>
           {chapter.altarOpen && (
             <button type="button" onClick={() => onAim('ALTAR')}>
-              Raid the altar
+              {shoreFor(chapter.treasureKey).raid}
             </button>
           )}
         </div>
@@ -76,7 +78,8 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
             <h2>You hold {name}</h2>
             <p>
               <strong>{left(chapter.holdEndsAt)}</strong> left to hold
-              {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}.
+              {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}
+              {chapter.raidSpeedPercent > 0 && ` · your raiders move ${chapter.raidSpeedPercent}% faster while you hold it`}.
               {chapter.nextRivalRaidAt && secondsUntil(chapter.nextRivalRaidAt, nowMs) > 0
                 ? ` The asuras may raid in ${left(chapter.nextRivalRaidAt)}.`
                 : ' The asuras may raid at any moment.'}
@@ -92,6 +95,7 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
             <p>
               Chapter {chapterWord(chapter.chapter)} is complete.
               {chapter.grainBonusPercent > 0 && ` Grain +${chapter.grainBonusPercent}% for good.`}
+              {chapter.raidSpeedPercent > 0 && ` Your raiders move ${chapter.raidSpeedPercent}% faster for good.`}
             </p>
           </div>
         </div>

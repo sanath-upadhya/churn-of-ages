@@ -312,6 +312,7 @@ export function App() {
                 units={catalog.training.units}
                 busy={raid.busy || busy}
                 altarOpen={chapter?.altarOpen ?? false}
+                treasureKey={chapter?.treasureKey ?? null}
                 target={raidTarget}
                 onTarget={setRaidTarget}
                 onStartRaid={(units, target) => void raid.start(units, target)}

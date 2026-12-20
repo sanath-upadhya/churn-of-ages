@@ -348,6 +348,39 @@ class RaidTest {
         assertNull(battle.result());
     }
 
+    // ---------------------------------------------------------------- the horse's speed
+
+    @Test
+    void holdingTheHorseMakesRaidersAndTheChampionFaster() {
+        Camp defender = emptyAsuraCamp();
+        Battle usual = raids.start(new RaidSetup(SEED, defender, Map.of(UnitType.GUARDIAN, 1)));
+        Battle fast = raids.start(new RaidSetup(SEED, defender, Map.of(UnitType.GUARDIAN, 1), 20));
+        for (Battle b : List.of(usual, fast)) {
+            b.apply(new DropTroops(0, UnitType.GUARDIAN, 1, 0.5, 8));
+            b.apply(new com.churnofages.rules.raid.RaidInput.DropChampion(0, 0.5, 10));
+            b.runTo(10);
+        }
+        for (String id : List.of("r1", Battle.CHAMPION_ID)) {
+            double moved = fighter(usual, id).x() - 0.5;
+            double movedFast = fighter(fast, id).x() - 0.5;
+            assertEquals(moved * 1.2, movedFast, 1e-6);
+        }
+    }
+
+    @Test
+    void theHorseGivesItsHolderTwentyPercent() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        assertEquals(0, raids.speedPercent(camp));
+        Camp holding = rules.withTreasures(camp, java.util.Set.of(com.churnofages.rules.churn.Treasure.UCHCHAIHSHRAVAS), T0);
+        assertEquals(20, raids.speedPercent(holding));
+        Camp cow = rules.withTreasures(camp, java.util.Set.of(com.churnofages.rules.churn.Treasure.KAMADHENU), T0);
+        assertEquals(0, raids.speedPercent(cow));
+    }
+
+    private static Battle.FighterView fighter(Battle battle, String id) {
+        return battle.fighters().stream().filter(f -> f.id().equals(id)).findFirst().orElseThrow();
+    }
+
     // ---------------------------------------------------------------- riders
 
     private Battle riderRaid(Camp defender) {

@@ -1,7 +1,7 @@
 // The JSON shapes the server sends. They mirror server/src/main/java/.../api/Views.java.
 
 /** ALTAR is the shore altar on a treasure's raid map; nobody builds one in a camp. */
-export type BuildingType = 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE';
+export type BuildingType = 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE';
 export type ResourceName = 'GRAIN' | 'TIMBER';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER';
 

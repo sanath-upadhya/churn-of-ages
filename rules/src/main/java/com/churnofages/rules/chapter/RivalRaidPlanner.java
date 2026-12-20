@@ -67,9 +67,18 @@ public final class RivalRaidPlanner {
         return first || attack >= margin * strength(target.army().units());
     }
 
-    /** Plays the rival's raid on {@code target} from start to end. */
+    /** Plays the rival's raid on {@code target} from start to end, at the usual speed. */
     public Planned plan(long seed, Camp target, Map<UnitType, Integer> party) {
-        RaidSetup setup = new RaidSetup(seed, target, party);
+        return plan(seed, target, party, 0);
+    }
+
+    /**
+     * Plays the rival's raid on {@code target} from start to end.
+     *
+     * @param speedPercent how much faster than usual its troops move: the horse's bonus while it holds it
+     */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent) {
+        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent);
         Battle battle = raidRules.start(setup);
         double[] spot = dropSpot(battle);
         List<RaidInput> inputs = new ArrayList<>();

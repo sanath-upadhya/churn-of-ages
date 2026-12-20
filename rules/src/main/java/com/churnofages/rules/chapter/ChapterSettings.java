@@ -16,6 +16,9 @@ import java.time.Duration;
  *                            for the rival to raid again (the first raid always goes ahead)
  * @param lootRaidInterval    how often the rival weighs a raid on the player's camp for grain and
  *                            timber, outside the treasure's hold; null for none (chapter one)
+ * @param snares              how many asura snares hold the treasure on its raid map. With none
+ *                            (chapter one) the treasure waits on the warded altar; with some, on
+ *                            the shore dais, and the raid is won by cutting them all
  */
 public record ChapterSettings(
         Duration altarWindow,
@@ -25,7 +28,22 @@ public record ChapterSettings(
         double guardShare,
         double rivalRaidShare,
         double rivalRaidMargin,
-        Duration lootRaidInterval) {
+        Duration lootRaidInterval,
+        int snares) {
+
+    public ChapterSettings {
+        if (snares < 0) {
+            throw new IllegalArgumentException("Snares can't be negative");
+        }
+    }
+
+    /** A chapter whose treasure waits on the warded altar, with no snares. */
+    public ChapterSettings(Duration altarWindow, Duration holdToWin, Duration firstRivalRaid,
+                           Duration rivalRaidInterval, double guardShare, double rivalRaidShare,
+                           double rivalRaidMargin, Duration lootRaidInterval) {
+        this(altarWindow, holdToWin, firstRivalRaid, rivalRaidInterval, guardShare, rivalRaidShare,
+                rivalRaidMargin, lootRaidInterval, 0);
+    }
 
     /** Chapter one: Kamadhenu. */
     public static ChapterSettings standard() {
@@ -40,7 +58,10 @@ public record ChapterSettings(
                 null);
     }
 
-    /** Chapter two: Uchchaihshravas. A longer hold than chapter one, and the rival raids for loot every 25 minutes. */
+    /**
+     * Chapter two: Uchchaihshravas. The horse stands on the shore dais held by three snares, the
+     * hold is longer than chapter one's, and the rival raids for loot every 25 minutes.
+     */
     public static ChapterSettings chapterTwo() {
         return new ChapterSettings(
                 Duration.ofMinutes(15),
@@ -50,6 +71,7 @@ public record ChapterSettings(
                 0.5,
                 0.7,
                 1.2,
-                Duration.ofMinutes(25));
+                Duration.ofMinutes(25),
+                3);
     }
 }

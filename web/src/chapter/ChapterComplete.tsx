@@ -12,7 +12,8 @@ interface Props {
 /** What each treasure does in your camp, said once when its chapter is won. */
 const KEPT: Record<string, (c: CompletedView) => string> = {
   KAMADHENU: (c) => `The wish-granting cow rests in your camp. Grain production +${c.grainBonusPercent}% for good.`,
-  UCHCHAIHSHRAVAS: () => 'The seven-headed horse stands in your camp, yours for good.',
+  UCHCHAIHSHRAVAS: (c) =>
+    `The seven-headed horse stands in your camp. Your troops and Vira move ${c.raidSpeedPercent}% faster in raids, for good.`,
 };
 
 /** Shown once when the hold timer runs out with the chapter's treasure in your camp. */

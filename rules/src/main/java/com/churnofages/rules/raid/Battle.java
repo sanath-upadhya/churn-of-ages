@@ -44,6 +44,10 @@ import java.util.function.Function;
  *       is already within reach, and head for fields and timber yards first. Their first blow
  *       after a run of a few tiles is a charge that lands several seconds of damage at once.</li>
  *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
+ *   <li>On the horse's map the shore dais can't be harmed: raiders go for the snare stakes, and
+ *       the raid is won only when every snare is cut.</li>
+ *   <li>A raider holding the seven-headed horse moves faster, troops and champion alike, by the
+ *       setup's speed bonus.</li>
  * </ul>
  */
 public final class Battle {
@@ -74,6 +78,10 @@ public final class Battle {
     /** Only the devas have a champion so far; asura raids are troops alone. */
     private final boolean hasChampion;
     private final UnitCatalog unitCatalog;
+    /** The raider's speed, as a multiple of the usual: above 1 while they hold the horse. */
+    private final double raiderSpeed;
+    /** The horse's map: snare stakes round the dais, won only when every snare is cut. */
+    private final boolean snareMap;
 
     private long tick;
     private long nextRaiderNumber = 1;
@@ -94,6 +102,8 @@ public final class Battle {
         this.grainAtStart = (long) Math.floor(defender.stock(Resource.GRAIN).amount());
         this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
         this.unitCatalog = units;
+        this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
+        this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE);
 
         for (Building b : defender.buildings()) {
             BuildingSpec spec = buildingSpecs.apply(b.type());
@@ -172,7 +182,7 @@ public final class Battle {
         int total = 0;
         int destroyed = 0;
         for (Structure s : structures) {
-            if (s.type == BuildingType.WALL) {
+            if (!counts(s)) {
                 continue;
             }
             total++;
@@ -181,6 +191,14 @@ public final class Battle {
             }
         }
         return total == 0 ? 0 : destroyed * 100 / total;
+    }
+
+    /**
+     * Whether a building counts toward destruction and is something raiders head for: not walls,
+     * which they only break when they're in the way, and not the shore dais, which can't be harmed.
+     */
+    private static boolean counts(Structure s) {
+        return s.type != BuildingType.WALL && s.type != BuildingType.DAIS;
     }
 
     public boolean sabhaDestroyed() {
@@ -263,7 +281,7 @@ public final class Battle {
         for (int i = 0; i < drop.count(); i++) {
             double[] p = spread(drop.x(), drop.y(), i);
             fighters.add(Fighter.unit("r" + nextRaiderNumber++, Side.RAIDER, spec, p[0], p[1],
-                    settings.speed().get(drop.unit()), reach(spec.range())));
+                    settings.speed().get(drop.unit()) * raiderSpeed, reach(spec.range())));
         }
         remaining.put(drop.unit(), left - drop.count());
         anyDropped = true;
@@ -279,7 +297,7 @@ public final class Battle {
         checkDropPoint(drop.x(), drop.y());
         RaidSettings.ChampionSpec c = settings.champion();
         fighters.add(new Fighter(CHAMPION_ID, Side.RAIDER, null, true, drop.x(), drop.y(), c.hitpoints(),
-                c.damagePerSecond(), reach(c.range()), c.speed()));
+                c.damagePerSecond(), reach(c.range()), c.speed() * raiderSpeed));
         championState = ChampionState.ON_FIELD;
         anyDropped = true;
     }
@@ -515,7 +533,7 @@ public final class Battle {
         Structure best = null;
         double bestDistance = Double.MAX_VALUE;
         for (Structure s : structures) {
-            if (!s.standing() || s.type == BuildingType.WALL) {
+            if (!s.standing() || !counts(s)) {
                 continue;
             }
             double d = s.distanceTo(x, y);
@@ -541,7 +559,7 @@ public final class Battle {
     }
 
     private void hit(Structure s, double damage) {
-        if (s == OFF_MAP) {
+        if (s == OFF_MAP || s.type == BuildingType.DAIS) {
             return;
         }
         s.hp = Math.max(0, s.hp - damage);
@@ -554,7 +572,7 @@ public final class Battle {
         if (ended()) {
             return;
         }
-        if (structures.stream().noneMatch(s -> s.standing() && s.type != BuildingType.WALL)) {
+        if (structures.stream().noneMatch(s -> s.standing() && counts(s))) {
             finish(EndReason.ALL_DESTROYED);
         } else if (anyDropped && nothingLeftToFight()) {
             finish(EndReason.RAIDERS_GONE);
@@ -573,7 +591,9 @@ public final class Battle {
     private void finish(EndReason reason) {
         int percent = destructionPercent();
         boolean sabha = sabhaDestroyed();
-        result = new RaidResult(reason, tick, percent, sabha, sabha || percent >= settings.victoryPercent(),
+        // On the horse's map only cutting every snare frees the horse.
+        boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
+        result = new RaidResult(reason, tick, percent, sabha, victory,
                 lootGrain(), lootTimber(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
     }
 
@@ -581,11 +601,12 @@ public final class Battle {
 
     /**
      * Puts the defender's trained troops round their barracks (or the Sabha if there is none,
-     * or the shore altar on an altar raid), at spots picked from the seed.
+     * or the shore dais or altar on a treasure raid), at spots picked from the seed.
      */
     private void placeDefenders(Camp defender, SplittableRandom random) {
         Structure post = structures.stream().filter(s -> s.type == BuildingType.BARRACKS).findFirst()
                 .or(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst())
+                .or(() -> structures.stream().filter(s -> s.type == BuildingType.DAIS).findFirst())
                 .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.ALTAR).findFirst().orElse(null));
         if (post == null) {
             return;

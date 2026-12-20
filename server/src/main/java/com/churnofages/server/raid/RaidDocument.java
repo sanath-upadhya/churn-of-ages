@@ -42,6 +42,8 @@ public class RaidDocument {
     private Target target = Target.CAMP;
     private Instant startedAt;
     private long seed;
+    /** The raider's speed bonus in percent while it held the horse; null (older raids) means none. */
+    private Integer raiderSpeedPercent;
     /** Troops brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The rival's camp as it was when the raid began. */
@@ -76,6 +78,8 @@ public class RaidDocument {
     public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
     public long getSeed() { return seed; }
     public void setSeed(long seed) { this.seed = seed; }
+    public int getRaiderSpeedPercent() { return raiderSpeedPercent == null ? 0 : raiderSpeedPercent; }
+    public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }
