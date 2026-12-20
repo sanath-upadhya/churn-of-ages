@@ -1,6 +1,14 @@
 package com.churnofages.rules.chapter;
 
+import com.churnofages.rules.Rules;
+import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.UnitCatalog;
+import com.churnofages.rules.churn.ChurnCatalog;
+import com.churnofages.rules.churn.ChurnRules;
 import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.raid.RaidSettings;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -35,9 +43,36 @@ class ChaptersTest {
     void chaptersMustComeInOrderUpTheMeter() {
         ChapterSettings s = ChapterSettings.standard();
         assertThrows(IllegalArgumentException.class, () -> new Chapters(List.of(
-                new ChapterSpec(1, "a", Treasure.UCHCHAIHSHRAVAS, s), new ChapterSpec(2, "b", Treasure.KAMADHENU, s))));
-        assertThrows(IllegalArgumentException.class, () -> new Chapters(List.of(new ChapterSpec(2, "a", Treasure.KAMADHENU, s))));
-        assertThrows(IllegalArgumentException.class, () -> new ChapterSpec(3, "poison", Treasure.HALAHALA, s));
+                new ChapterSpec(1, "a", Treasure.UCHCHAIHSHRAVAS, 1, s), new ChapterSpec(2, "b", Treasure.KAMADHENU, 1, s))));
+        assertThrows(IllegalArgumentException.class, () -> new Chapters(List.of(new ChapterSpec(2, "a", Treasure.KAMADHENU, 1, s))));
+        assertThrows(IllegalArgumentException.class, () -> new ChapterSpec(3, "poison", Treasure.HALAHALA, 1, s));
+    }
+
+    @Test
+    void chapterTwoEndsOnTheHorseWithASecondBuilder() {
+        Chapters chapters = Chapters.standard();
+        ChapterSpec two = chapters.next(chapters.first()).orElseThrow();
+        assertEquals(2, two.number());
+        assertEquals(Treasure.UCHCHAIHSHRAVAS, two.treasure());
+        assertEquals(2, two.builders());
+        assertEquals(1, chapters.first().builders());
+    }
+
+    @Test
+    void enteringAChapterRaisesTheMeterAndAddsBuilders() {
+        Rules rules = new Rules(
+                BuildingCatalog.standard(), UnitCatalog.standard());
+        ChapterRules chapterRules = new ChapterRules(rules,
+                new RaidRules(rules, RaidSettings.standard()));
+        ChapterSpec two = Chapters.standard().chapter(2);
+        Instant now = Instant.parse("2026-12-20T00:00:00Z");
+        var churn = new ChurnRules(ChurnCatalog.standard()).newChurn(now);
+        assertEquals(Treasure.KAMADHENU.points(), churn.limit());
+        assertEquals(Treasure.UCHCHAIHSHRAVAS.points(), chapterRules.churnFor(two, churn).limit());
+        var camp = rules.newCamp(Faction.DEVA, now);
+        assertEquals(1, camp.builders());
+        assertEquals(2, chapterRules.campFor(two, camp).builders());
+        assertEquals(chapterRules.campFor(two, camp), chapterRules.campFor(two, chapterRules.campFor(two, camp)));
     }
 
     @Test

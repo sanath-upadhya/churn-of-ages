@@ -64,3 +64,16 @@ export function latestRisen(churn: ChurnView): TreasureView | undefined {
 export function percent(points: number, full: number): string {
   return `${((points / full) * 100).toFixed(1).replace(/\.0$/, '')}%`;
 }
+
+/**
+ * Each side's share of the pull since the last treasure rose, which decides who gets the first
+ * raid window on the next one. A tie goes to the player, as it does on the server.
+ */
+export function pullShare(churn: ChurnView): { deva: number; asura: number; devaLead: boolean } | null {
+  const deva = churn.sides.DEVA.pullSinceLastTreasure;
+  const asura = churn.sides.ASURA.pullSinceLastTreasure;
+  const total = deva + asura;
+  if (total <= 0) return null;
+  const devaShare = Math.round((deva / total) * 100);
+  return { deva: devaShare, asura: 100 - devaShare, devaLead: deva >= asura };
+}

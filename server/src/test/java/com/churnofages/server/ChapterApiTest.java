@@ -233,7 +233,7 @@ class ChapterApiTest {
     }
 
     @Test
-    void holdingItForThirtyMinutesFinishesTheChapter() throws Exception {
+    void holdingItForThirtyMinutesFinishesTheChapterAndStartsChapterTwo() throws Exception {
         armies(6, 0);
         kamadhenuRises(Faction.DEVA);
         startRaid("{\"units\":{\"GUARDIAN\":6},\"target\":\"ALTAR\"}").andExpect(status().isOk());
@@ -245,11 +245,18 @@ class ChapterApiTest {
 
         clock.advance(Duration.ofMinutes(31));
         mvc.perform(get("/api/chapter").with(player()))
-                .andExpect(jsonPath("$.status").value("WON"))
-                .andExpect(jsonPath("$.wonAt").exists())
-                .andExpect(jsonPath("$.nextRivalRaidAt").doesNotExist());
+                .andExpect(jsonPath("$.chapter").value(2))
+                .andExpect(jsonPath("$.treasureKey").value("UCHCHAIHSHRAVAS"))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.completed[0].chapter").value(1))
+                .andExpect(jsonPath("$.completed[0].treasure").value("Kamadhenu"))
+                .andExpect(jsonPath("$.completed[0].wonAt").exists());
+        // Kamadhenu stays, a second builder joins, and the meter runs on to the horse at 30%.
         mvc.perform(get("/api/state").with(player()))
-                .andExpect(jsonPath("$.camp.treasures[0]").value("KAMADHENU"));
+                .andExpect(jsonPath("$.camp.treasures[0]").value("KAMADHENU"))
+                .andExpect(jsonPath("$.camp.builders").value(2));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.limit").value(3000.0));
     }
 
     private void dropSix() throws Exception {

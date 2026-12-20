@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { builderAnimation, builderSpot, buildingAnimation, frameAt } from './animation.ts';
+import { builderAnimation, builderSpot, buildingAnimation, frameAt, secondBuilderSites } from './animation.ts';
 import { ART } from './artManifest.ts';
 
 const at = (type: 'FIELDS' | 'SABHA' | 'ROPE_POST' | 'BARRACKS', level = 1, x = 2, y = 3) => ({ type, x, y, level });
@@ -117,4 +117,16 @@ test('asura frames keep one size and anchor per animation', () => {
       assert.deepEqual([s.width, s.height, s.anchorX, s.anchorY], [first.width, first.height, first.anchorX, first.anchorY]);
     }
   }
+});
+
+test('the second builder takes every build after the one that ends first', () => {
+  const sites = secondBuilderSites([
+    { id: 'b1', upgradeFinishesAt: '2026-12-20T03:10:00Z' },
+    { id: 'b2', upgradeFinishesAt: '2026-12-20T03:05:00Z' },
+    { id: 'b3', upgradeFinishesAt: null },
+  ]);
+  assert.deepEqual([...sites], ['b1']);
+  assert.equal(secondBuilderSites([{ id: 'b1', upgradeFinishesAt: '2026-12-20T03:10:00Z' }]).size, 0);
+  const anim = builderAnimation({ x: 2, y: 3, upgradeFinishesAt: '2026-12-19T03:00:00Z' }, true)!;
+  assert.deepEqual(anim.frames, ['builder2-raise', 'builder2-swing', 'builder2-strike', 'builder2-follow']);
 });

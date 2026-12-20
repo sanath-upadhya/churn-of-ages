@@ -7,6 +7,7 @@ import com.churnofages.rules.chapter.ChapterRules.RivalRaid;
 import com.churnofages.rules.chapter.ChapterSpec;
 import com.churnofages.rules.chapter.Chapters;
 import com.churnofages.rules.chapter.TreasureState;
+import com.churnofages.rules.churn.Churn;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.UnitType;
@@ -20,7 +21,9 @@ import com.churnofages.server.raid.RaidRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The current chapter's ending: its treasure rising at the shore altar, being claimed, raided for
@@ -62,28 +65,43 @@ public class ChapterService {
         Worked worked = churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
             ChapterSpec chapter = chapters.chapter(progress.chapter());
-            Advance a = rules.advance(chapter, progress.state(chapter.treasure()), campaign.churn(),
-                    campaign.rival().camp(), campaign.rival().seed(), player, now, altarRaid);
+            Churn churn = rules.churnFor(chapter, campaign.churn());
+            Camp rivalCamp = rules.campFor(chapter, campaign.rival().camp());
+            Advance a = rules.advance(chapter, progress.state(chapter.treasure()), churn, rivalCamp,
+                    campaign.rival().seed(), player, now, altarRaid);
             ChapterProgress next = progress.with(chapter.treasure(), a.state());
-            boolean changed = a.changed() || !next.equals(progress);
-            return new Outcome<>(campaign.rival().withCamp(a.rivalCamp()), next, changed,
-                    new Worked(chapter, next, a, now));
+            Camp rivalAfter = a.rivalCamp();
+            ChapterSpec current = chapter;
+            Optional<ChapterSpec> following = a.state().won() ? chapters.next(chapter) : Optional.empty();
+            if (following.isPresent()) {
+                // Held to the end: the next chapter starts at once, with the meter running on to its treasure.
+                current = following.get();
+                next = next.inChapter(current.number());
+                churn = rules.churnFor(current, churn);
+                rivalAfter = rules.campFor(current, rivalAfter);
+            }
+            boolean changed = a.changed() || !next.equals(progress) || churn != campaign.churn()
+                    || rivalAfter != campaign.rival().camp();
+            return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
+                    new Worked(current, next, a, rivalAfter, now));
         });
         Advance a = worked.advance();
+        ChapterSpec chapter = worked.chapter();
         if (!a.raids().isEmpty()) {
             defenses.record(playerId, a.raids());
         }
-        if (!a.raids().isEmpty() || !holdsAsCampaignSays(player, worked.progress())) {
+        if (!a.raids().isEmpty() || !holdsAsCampaignSays(player, worked.progress())
+                || player.builders() < chapter.builders()) {
             campService.change(playerId, (camp, now) -> {
                 Camp after = camp;
                 for (RivalRaid raid : a.raids()) {
                     after = raidRules.applyToDefender(after, raid.planned().result(), now);
                 }
-                return withTreasuresHeld(after, worked.progress(), now);
+                return rules.campFor(chapter, withTreasuresHeld(after, worked.progress(), now));
             });
         }
-        return new ChapterSnapshot(worked.chapter(), a.state(), worked.now(),
-                rules.guards(worked.chapter(), a.rivalCamp()), altarRaid);
+        return new ChapterSnapshot(chapter, worked.progress().state(chapter.treasure()), worked.now(),
+                rules.guards(chapter, worked.rivalCamp()), altarRaid, worked.progress(), chapters);
     }
 
     /**
@@ -130,14 +148,21 @@ public class ChapterService {
         return after;
     }
 
-    private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, Instant now) {
+    private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, Camp rivalCamp, Instant now) {
     }
 
     /**
      * Where the current chapter's treasure stands at {@code serverTime}, who guards the altar,
-     * and whether the player is raiding the altar right now.
+     * whether the player is raiding the altar right now, and the whole campaign's progress, for
+     * the chapters already won.
      */
     public record ChapterSnapshot(ChapterSpec chapter, TreasureState state, Instant serverTime,
-                                  Map<UnitType, Integer> guards, boolean altarRaidUnderWay) {
+                                  Map<UnitType, Integer> guards, boolean altarRaidUnderWay, ChapterProgress progress,
+                                  Chapters chapters) {
+
+        /** The chapters won so far, oldest first. */
+        public List<ChapterSpec> won() {
+            return chapters.all().stream().filter(c -> progress.state(c.treasure()).won()).toList();
+        }
     }
 }

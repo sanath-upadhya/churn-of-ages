@@ -47,7 +47,7 @@ class ChapterRulesTest {
     private final Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
     private final RaidRules raidRules = new RaidRules(rules, RaidSettings.standard());
     private final ChapterSettings settings = ChapterSettings.standard();
-    private final ChapterSpec one = new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, settings);
+    private final ChapterSpec one = new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, 1, settings);
     private final ChapterRules chapter = new ChapterRules(rules, raidRules);
     private final ChurnRules churnRules = new ChurnRules(ChurnCatalog.standard());
 

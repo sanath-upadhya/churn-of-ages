@@ -137,7 +137,7 @@ public class ChurnService {
             }
             ChapterMapper.store(doc, outcome.chapter());
             try {
-                save(doc, progress.churn(), outcome.rival());
+                save(doc, outcome.churn() != null ? outcome.churn() : progress.churn(), outcome.rival());
                 return outcome.value();
             } catch (OptimisticLockingFailureException e) {
                 if (attempt >= MAX_ATTEMPTS) {
@@ -151,8 +151,15 @@ public class ChurnService {
     public record Campaign(Churn churn, Rival rival, ChapterProgress chapter) {
     }
 
-    /** What a {@link CampaignChange} decided: the campaign's new rival and chapter progress, and a value for the caller. */
-    public record Outcome<T>(Rival rival, ChapterProgress chapter, boolean changed, T value) {
+    /**
+     * What a {@link CampaignChange} decided: the campaign's new meter, rival and chapter progress,
+     * and a value for the caller. A null {@code churn} keeps the meter as it was.
+     */
+    public record Outcome<T>(Churn churn, Rival rival, ChapterProgress chapter, boolean changed, T value) {
+
+        public Outcome(Rival rival, ChapterProgress chapter, boolean changed, T value) {
+            this(null, rival, chapter, changed, value);
+        }
     }
 
     @FunctionalInterface

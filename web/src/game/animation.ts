@@ -50,6 +50,13 @@ const BUILDER: Omit<Animation, 'offsetMs'> = {
   still: 'builder-raise',
 };
 
+/** The second builder, from chapter two: the same hammering in an indigo headcloth. */
+const SECOND_BUILDER: Omit<Animation, 'offsetMs'> = {
+  frames: ['builder2-raise', 'builder2-swing', 'builder2-strike', 'builder2-follow'],
+  durations: BUILDER.durations,
+  still: 'builder2-raise',
+};
+
 /** The asura fields: red millet sprouting, growing and ripening on the same timing as the devas'. */
 const ASURA_CROPS: Omit<Animation, 'offsetMs'> = {
   frames: ['asura-fields-0', 'asura-fields-1', 'asura-fields-2', 'asura-fields-3'],
@@ -111,11 +118,29 @@ export function buildingAnimation(
 
 /**
  * The hammering builder shown in front of a building while its timer runs (a first build or an
- * upgrade), or null when nothing is being built there.
+ * upgrade), or null when nothing is being built there. `second` picks the second builder, who
+ * joins in chapter two.
  */
-export function builderAnimation(b: { x: number; y: number; upgradeFinishesAt: string | null }): Animation | null {
+export function builderAnimation(
+  b: { x: number; y: number; upgradeFinishesAt: string | null },
+  second = false,
+): Animation | null {
   if (b.upgradeFinishesAt === null) return null;
-  return { ...BUILDER, offsetMs: seed(b.x, b.y) % loopLength(BUILDER.durations) };
+  const look = second ? SECOND_BUILDER : BUILDER;
+  return { ...look, offsetMs: seed(b.x, b.y) % loopLength(look.durations) };
+}
+
+/**
+ * Which builds the second builder works on: every build after the first, taking builds in the
+ * order their timers end, so each builder keeps to one site while it lasts.
+ */
+export function secondBuilderSites(
+  buildings: readonly { id: string; upgradeFinishesAt: string | null }[],
+): Set<string> {
+  const building = buildings
+    .filter((b) => b.upgradeFinishesAt !== null)
+    .sort((a, b) => Date.parse(a.upgradeFinishesAt!) - Date.parse(b.upgradeFinishesAt!) || a.id.localeCompare(b.id));
+  return new Set(building.slice(1).map((b) => b.id));
 }
 
 /**

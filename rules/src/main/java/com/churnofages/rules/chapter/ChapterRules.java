@@ -181,6 +181,20 @@ public final class ChapterRules {
         return rules.withTreasures(camp, withOrWithout(camp.treasures(), treasure, holds), now);
     }
 
+    /**
+     * The meter as a chapter needs it: running up to the chapter's treasure. It never lowers the
+     * limit, so a meter that is already past it is left alone.
+     */
+    public Churn churnFor(ChapterSpec chapter, Churn churn) {
+        double limit = chapter.treasure().points();
+        return churn.limit() >= limit ? churn : churn.withLimit(limit);
+    }
+
+    /** A camp with at least the chapter's builders: a second one joins in chapter two. */
+    public Camp campFor(ChapterSpec chapter, Camp camp) {
+        return camp.builders() >= chapter.builders() ? camp : camp.withBuilders(chapter.builders());
+    }
+
     private static TreasureState rise(RisenTreasure risen, Faction playerFaction, ChapterSettings settings) {
         Instant at = risen.roseAt();
         // A tie goes to the player.

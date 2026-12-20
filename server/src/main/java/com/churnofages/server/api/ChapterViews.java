@@ -30,6 +30,7 @@ public final class ChapterViews {
      * @param altarOpen    whether the player may raid the altar now
      * @param guards       who guards the altar, while it waits there
      * @param defenses     the rival's latest raids on the player's camp, newest first
+     * @param completed    the chapters won so far, oldest first, each with the treasure kept for good
      */
     public record ChapterView(
             Instant serverTime,
@@ -50,7 +51,8 @@ public final class ChapterViews {
             int grainBonusPercent,
             long holdMinutes,
             List<GuardView> guards,
-            List<DefenseView> defenses) {
+            List<DefenseView> defenses,
+            List<CompletedView> completed) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -67,7 +69,8 @@ public final class ChapterViews {
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
                     s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
-                    defenses.stream().map(d -> DefenseView.of(d, rules)).toList());
+                    defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
+                    snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList());
         }
 
         private static String status(TreasureState s) {
@@ -86,6 +89,15 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /** A chapter the player has won: its treasure is theirs for good. */
+    public record CompletedView(int chapter, String title, String treasureKey, String treasure, Instant wonAt,
+                                int grainBonusPercent) {
+        static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
+            return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(),
+                    snapshot.progress().state(c.treasure()).wonAt(), c.treasure().grainBonusPercent());
+        }
     }
 
     /**

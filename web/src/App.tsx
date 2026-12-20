@@ -17,6 +17,7 @@ import type { RaidTarget } from './raid/types';
 import { useChapter } from './chapter/useChapter';
 import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
+import { ChapterOpening, hasOpening, markOpeningSeen, openingSeen } from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
 
 const RESYNC_MS = 60_000;
@@ -144,21 +145,28 @@ export function App() {
   const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
   const [raidTarget, setRaidTarget] = useState<RaidTarget>('CAMP');
   const [replay, setReplay] = useState<DefenseView | null>(null);
-  const [showComplete, setShowComplete] = useState(false);
+  const [cardsSeen, setCardsSeen] = useState(0);
   const raidActive = raid.raid?.status === 'ACTIVE';
   const story = useChapter({ onCampChanged: refresh, paused: raidActive || replay !== null });
   const chapter = story.chapter;
 
-  // A raid that just ended may have claimed Kamadhenu: look again so its result card can say so.
+  // A raid that just ended may have claimed the treasure: look again so its result card can say so.
   const raidStatus = raid.raid?.status;
   const refreshChapter = story.refresh;
   useEffect(() => {
     if (raidStatus === 'FINISHED') void refreshChapter();
   }, [raidStatus, refreshChapter]);
 
-  useEffect(() => {
-    if (chapter?.status === 'WON' && !completeCardSeen()) setShowComplete(true);
-  }, [chapter?.status]);
+  // The newest won chapter whose card this browser hasn't shown, then the next chapter's opening.
+  // cardsSeen only makes these read again once a card is closed.
+  const completeCard = useMemo(
+    () => [...(chapter?.completed ?? [])].reverse().find((c) => !completeCardSeen(c.chapter)) ?? null,
+    [chapter?.completed, cardsSeen],
+  );
+  const showOpening = useMemo(
+    () => !!chapter && !completeCard && hasOpening(chapter.chapter) && !openingSeen(chapter.chapter),
+    [chapter?.chapter, completeCard, cardsSeen],
+  );
 
   const finished = raid.raid;
   const claimed =
@@ -313,12 +321,23 @@ export function App() {
         </>
       )}
 
-      {showComplete && chapter && (
+      {completeCard && chapter && (
         <ChapterComplete
-          chapter={chapter}
+          completed={completeCard}
+          nextTitle={chapter.chapter > completeCard.chapter ? chapter.title : null}
           onClose={() => {
-            markCompleteCardSeen();
-            setShowComplete(false);
+            markCompleteCardSeen(completeCard.chapter);
+            setCardsSeen((n) => n + 1);
+          }}
+        />
+      )}
+      {showOpening && chapter && (
+        <ChapterOpening
+          chapter={chapter.chapter}
+          title={chapter.title}
+          onBegin={() => {
+            markOpeningSeen(chapter.chapter);
+            setCardsSeen((n) => n + 1);
           }}
         />
       )}

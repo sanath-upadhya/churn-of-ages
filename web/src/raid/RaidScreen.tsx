@@ -11,7 +11,7 @@ interface Props {
   send(body: RaidInputBody): Promise<boolean>;
   onBackToCamp(): void;
   onMessage(message: string): void;
-  /** Set when a won raid claimed a treasure from the churn, such as Kamadhenu. */
+  /** Set when a won raid claimed a treasure from the churn, such as Kamadhenu or the horse. */
   claimed?: string | null;
 }
 
@@ -203,7 +203,7 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
       <section className="panel raid-result" aria-live="polite">
         <h2 className={result.victory ? 'raid-win' : 'raid-loss'}>{result.victory ? 'Victory' : 'Defeat'}</h2>
         <p className="hint">{reasons[result.reason]}</p>
-        {claimed && <p className="raid-claim">{claimed} is yours. Hold her to finish chapter one.</p>}
+        {claimed && <p className="raid-claim">{claimed} is yours. Hold it to finish the chapter.</p>}
         <dl className="stats">
           <dt>Destroyed</dt>
           <dd>

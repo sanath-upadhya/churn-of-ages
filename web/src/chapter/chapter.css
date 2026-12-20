@@ -35,3 +35,13 @@
 .raid-target { display: flex; gap: 8px; margin: 6px 0 8px; }
 .raid-target button { flex: 1; }
 .raid-target button[aria-pressed='false'] { background: var(--paper); color: var(--ink); }
+
+.chapter-opening {
+  width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow-y: auto;
+  display: grid; gap: 8px; padding: 22px 28px;
+}
+.chapter-opening h2 { font-size: 32px; color: var(--indigo); }
+.chapter-opening img { width: 100%; height: auto; margin: 6px 0; }
+.chapter-opening p { margin: 0; }
+.chapter-opening .chapter-news { font-weight: 700; margin-top: 6px; }
+.chapter-opening button { justify-self: end; }

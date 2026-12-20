@@ -569,6 +569,12 @@ def builder(pose='raise'):
     return ''.join(out)
 
 
+def second_builder(pose='raise'):
+    """The second builder, who joins in chapter two: the same builder in an indigo headcloth, so
+    the two read apart on the map."""
+    return builder(pose).replace(f'fill="{OCHRE}"', f'fill="{INDIGO}"', 2)
+
+
 CHARS = [
     ('vira', 'Vira', vira, ['idle', 'walk1', 'walk2', 'attack', 'astra'], 90),
     ('guardian', 'Guardian', guardian, ['idle', 'walk1', 'walk2', 'attack'], 70),
