@@ -9,6 +9,9 @@ public interface RaidRepository extends MongoRepository<RaidDocument, String> {
 
     Optional<RaidDocument> findByActiveFor(String playerId);
 
+    /** Raids in one state, e.g. every raid still running after a restart. */
+    List<RaidDocument> findByStatus(RaidDocument.Status status);
+
     /** Finished raids the player hasn't dismissed yet, newest first. */
     List<RaidDocument> findByPlayerIdAndStatusAndSeenFalseOrderByStartedAtDesc(String playerId,
                                                                                RaidDocument.Status status);

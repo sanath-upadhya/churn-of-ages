@@ -18,6 +18,8 @@ import com.churnofages.server.churn.RivalMapper;
 import com.churnofages.server.raid.RaidDocument.InputDoc;
 import com.churnofages.server.raid.RaidDocument.Status;
 import com.churnofages.server.raid.RaidDocument.Target;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -28,13 +30,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.LongFunction;
 
 /**
  * Live raids on the computer-run rival's camp, or on the shore altar while a treasure waits there
- * in the player's window. The battle runs on the server's clock: every
- * request replays it from its seed and inputs up to now, so the server alone decides what
- * happened. A raid that ran out of time while nobody was looking is finished on the next request.
+ * in the player's window. The battle runs on the server's clock, and the server alone decides
+ * what happened.
+ *
+ * <p>The raid's record (its seed and the player's inputs, in MongoDB) is the truth. Each running
+ * battle is also kept in memory and stepped forward from where it was, so a read doesn't replay
+ * it from the start; whenever the memory copy doesn't match the record (a new input saved
+ * elsewhere, a restart) the battle is rebuilt from the record. The live socket steps every running
+ * raid on its own beat (api/LiveRaidFrames), so a raid finishes on time even with no tab open.
+ *
+ * <p>Reads and changes for one player take that player's lock, and callers turn the battle into
+ * their view inside it (the {@code view} functions), because the stepping thread moves the same
+ * battle forward.
  *
  * <p>When a raid ends, its losses and loot are applied to both camps once, by whichever request
  * saved it as finished first (the version check on the raid makes sure only one does).
@@ -51,6 +65,14 @@ public class RaidService {
     private final ChapterService chapterService;
     private final RaidSeeds seeds;
     private final Clock clock;
+
+    /** A battle kept in memory: the raid it belongs to, and how many of its inputs it has applied. */
+    private record Running(String raidId, int inputs, Battle battle) {
+    }
+
+    private final Map<String, Running> battles = new ConcurrentHashMap<>();
+    private final Set<String> running = ConcurrentHashMap.newKeySet();
+    private final Map<String, Object> locks = new ConcurrentHashMap<>();
 
     public RaidService(RaidRepository repository, RaidRules rules, CampService campService,
                        ChurnService churnService, ChapterService chapterService, RaidSeeds seeds, Clock clock) {
@@ -69,17 +91,43 @@ public class RaidService {
 
     /**
      * The player's running raid stepped to now, or the last one that ended if they haven't
-     * gone back to their camp yet, or empty.
+     * gone back to their camp yet, or empty; turned into the caller's view.
      */
-    public Optional<RaidState> current(String playerId) {
+    public <T> Optional<T> current(String playerId, Function<RaidState, T> view) {
+        synchronized (lockFor(playerId)) {
+            return current(playerId).map(view);
+        }
+    }
+
+    /** Players whose raid is running now, for the live socket to step and push. */
+    public Set<String> runningFor() {
+        return Set.copyOf(running);
+    }
+
+    /** After a restart: picks up every raid that was still running, so each finishes on time. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void resumeRunningRaids() {
+        repository.findByStatus(Status.ACTIVE).forEach(doc -> running.add(doc.getPlayerId()));
+    }
+
+    /** What a restart loses: every battle kept in memory and the list of running raids. Tests use it. */
+    public void forgetAll() {
+        battles.clear();
+        running.clear();
+    }
+
+    private Optional<RaidState> current(String playerId) {
         for (int attempt = 1; ; attempt++) {
             Optional<RaidDocument> active = repository.findByActiveFor(playerId);
             if (active.isEmpty()) {
+                running.remove(playerId);
+                battles.remove(playerId);
                 return lastUnseen(playerId);
             }
             RaidDocument doc = active.get();
+            running.add(playerId);
             Instant now = clock.instant();
-            Battle battle = replay(doc, rules.tickAt(doc.getStartedAt(), now));
+            Battle battle = battleAt(doc, rules.tickAt(doc.getStartedAt(), now));
             if (!battle.ended()) {
                 return Optional.of(new RaidState(doc, battle, now));
             }
@@ -88,6 +136,7 @@ public class RaidService {
                 return Optional.of(new RaidState(doc, battle, now));
             } catch (OptimisticLockingFailureException e) {
                 // Another request finished it first; read it again.
+                battles.remove(playerId);
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;
                 }
@@ -95,9 +144,9 @@ public class RaidService {
         }
     }
 
-    /** Starts a raid on the rival's camp. See {@link #start(String, Map, Target)}. */
-    public RaidState start(String playerId, Map<UnitType, Integer> troops) {
-        return start(playerId, troops, Target.CAMP);
+    /** Starts a raid on the rival's camp. See {@link #start(String, Map, Target, Function)}. */
+    public <T> T start(String playerId, Map<UnitType, Integer> troops, Function<RaidState, T> view) {
+        return start(playerId, troops, Target.CAMP, view);
     }
 
     /**
@@ -107,9 +156,15 @@ public class RaidService {
      * @throws RaidViolation if a raid is already running, the troops aren't the player's to bring,
      *                       or the altar isn't open to the player
      */
-    public RaidState start(String playerId, Map<UnitType, Integer> troops, Target target) {
-        Optional<RaidState> running = current(playerId);
-        if (running.isPresent() && !running.get().battle().ended()) {
+    public <T> T start(String playerId, Map<UnitType, Integer> troops, Target target, Function<RaidState, T> view) {
+        synchronized (lockFor(playerId)) {
+            return view.apply(start(playerId, troops, target));
+        }
+    }
+
+    private RaidState start(String playerId, Map<UnitType, Integer> troops, Target target) {
+        Optional<RaidState> underWay = current(playerId);
+        if (underWay.isPresent() && !underWay.get().battle().ended()) {
             throw new RaidViolation(Reason.RAID_UNDER_WAY, "A raid is already under way");
         }
         dismiss(playerId);
@@ -143,7 +198,10 @@ public class RaidService {
         } catch (DuplicateKeyException e) {
             throw new RaidViolation(Reason.RAID_UNDER_WAY, "A raid is already under way");
         }
-        return new RaidState(doc, rules.start(RaidMapper.setup(doc)), now);
+        Battle battle = rules.start(RaidMapper.setup(doc));
+        battles.put(playerId, new Running(doc.getId(), 0, battle));
+        running.add(playerId);
+        return new RaidState(doc, battle, now);
     }
 
     /**
@@ -153,29 +211,38 @@ public class RaidService {
      * @param input makes the action for the tick the server gives it
      * @throws RaidViolation if there's no raid running or the action isn't allowed now
      */
-    public RaidState input(String playerId, LongFunction<RaidInput> input) {
+    public <T> T input(String playerId, LongFunction<RaidInput> input, Function<RaidState, T> view) {
+        synchronized (lockFor(playerId)) {
+            return view.apply(input(playerId, input));
+        }
+    }
+
+    private RaidState input(String playerId, LongFunction<RaidInput> input) {
         for (int attempt = 1; ; attempt++) {
             RaidDocument doc = repository.findByActiveFor(playerId)
                     .orElseThrow(() -> new RaidViolation(Reason.NO_RAID, "No raid is under way"));
             Instant now = clock.instant();
             long lastTick = doc.getInputs().isEmpty() ? 0 : doc.getInputs().getLast().tick();
             long tick = Math.max(lastTick, rules.tickAt(doc.getStartedAt(), now));
-            Battle battle = replay(doc, tick);
+            Battle battle = battleAt(doc, tick);
             try {
                 if (battle.ended()) {
                     finish(doc, battle);
                     throw new RaidViolation(Reason.RAID_OVER, "The raid is over");
                 }
                 RaidInput action = input.apply(tick);
+                // A refused action throws here and leaves the battle as it was.
                 battle.apply(action);
                 doc.getInputs().add(RaidMapper.toDoc(action));
                 if (battle.ended()) {
                     finish(doc, battle);
                 } else {
                     repository.save(doc);
+                    battles.put(playerId, new Running(doc.getId(), doc.getInputs().size(), battle));
                 }
                 return new RaidState(doc, battle, now);
             } catch (OptimisticLockingFailureException e) {
+                battles.remove(playerId);
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;
                 }
@@ -211,6 +278,27 @@ public class RaidService {
     }
 
     /**
+     * The running raid's battle at {@code tick}: the one kept in memory stepped forward, when it
+     * belongs to this raid, has applied exactly the inputs on record and isn't past the tick;
+     * otherwise rebuilt from the record (and kept from then on).
+     */
+    private Battle battleAt(RaidDocument doc, long tick) {
+        Running kept = battles.get(doc.getPlayerId());
+        if (kept != null && kept.raidId().equals(doc.getId()) && kept.inputs() == doc.getInputs().size()
+                && kept.battle().tick() <= tick) {
+            kept.battle().runTo(tick);
+            return kept.battle();
+        }
+        Battle battle = replay(doc, tick);
+        battles.put(doc.getPlayerId(), new Running(doc.getId(), doc.getInputs().size(), battle));
+        return battle;
+    }
+
+    private Object lockFor(String playerId) {
+        return locks.computeIfAbsent(playerId, id -> new Object());
+    }
+
+    /**
      * Saves the raid as finished, then applies its losses and loot to both camps. The altar's
      * guards are the rival's own troops, so their losses come off the rival's camp too. A win
      * on the altar, or on the rival's camp while it holds the chapter's treasure, claims the treasure.
@@ -223,6 +311,8 @@ public class RaidService {
         doc.setFinishedAt(doc.getStartedAt().plusMillis(result.endTick() * rules.settings().tickMillis()));
         repository.save(doc);
         String playerId = doc.getPlayerId();
+        running.remove(playerId);
+        battles.remove(playerId);
         campService.change(playerId, (camp, now) -> rules.applyToRaider(camp, result, now));
         churnService.changeRivalCamp(playerId, (camp, now) -> rules.applyToDefender(camp, result, now));
         if (result.victory()) {
