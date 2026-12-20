@@ -5,7 +5,7 @@ import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
 import { buildingArt, wallTiles, type Faction } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
-import { builderAnimation, builderSpot, buildingAnimation, frameAt, type Animation } from './animation';
+import { builderAnimation, builderSpot, buildingAnimation, frameAt, secondBuilderSites, type Animation } from './animation';
 import {
   campLayout,
   depthOrder,
@@ -336,11 +336,12 @@ export class CampScene extends Phaser.Scene {
       boxes.map((b) => ({ x: b.building.x, y: b.building.y, w: b.spec.width, h: b.spec.height })),
     );
     this.drawn = order.map((i) => boxes[i]);
-    for (const box of this.drawn) this.drawBuilding(box, walls);
+    const second = secondBuilderSites(view.camp.buildings);
+    for (const box of this.drawn) this.drawBuilding(box, walls, second);
     this.drawGhost();
   }
 
-  private drawBuilding(box: Box, walls: Set<string>): void {
+  private drawBuilding(box: Box, walls: Set<string>, secondBuilder: Set<string>): void {
     const view = this.view!;
     const { building: b, spec } = box;
     const layer = this.layer!;
@@ -363,7 +364,7 @@ export class CampScene extends Phaser.Scene {
       // Start on the right frame now rather than waiting for the next update.
       this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
     }
-    const hammering = builderAnimation(b);
+    const hammering = builderAnimation(b, secondBuilder.has(b.id));
     if (hammering) {
       // A builder at work in front of anything whose timer runs, first build or upgrade.
       const spot = builderSpot(b, { width: spec.width, height: spec.height }, this.map.mapHeight);

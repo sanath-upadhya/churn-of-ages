@@ -1,6 +1,7 @@
 import { formatDuration, secondsUntil } from '../time';
 import type { LossView } from '../raid/types';
 import type { ChapterView, DefenseView } from './types';
+import { chapterWord } from './words';
 import './chapter.css';
 
 interface Props {
@@ -13,8 +14,8 @@ interface Props {
 }
 
 /**
- * Where Kamadhenu stands, just under the churn meter: risen at the altar, held by one side, or
- * won. Below it, the latest asura raid on your camp you haven't looked at yet.
+ * Where the chapter's treasure stands, just under the churn meter: risen at the altar, held by
+ * one side, or won. Below it, the latest asura raid on your camp you haven't looked at yet.
  */
 export function KamadhenuBanner({ chapter, nowMs, onAim, onWatchReplay, onDismissDefense }: Props) {
   if (chapter.status === 'NOT_RISEN') return null;
@@ -59,8 +60,8 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
           <div>
             <h2>The asuras hold {name}</h2>
             <p>
-              Win a raid on their camp to take her. Hold her for {chapter.holdMinutes} minutes to finish
-              chapter one.
+              Win a raid on their camp to take it. Hold it for {chapter.holdMinutes} minutes to finish
+              chapter {chapterWord(chapter.chapter)}.
             </p>
           </div>
           <button type="button" onClick={() => onAim('CAMP')}>
@@ -74,8 +75,8 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
           <div>
             <h2>You hold {name}</h2>
             <p>
-              <strong>{left(chapter.holdEndsAt)}</strong> left to hold · grain +{chapter.grainBonusPercent}% while
-              you hold her.
+              <strong>{left(chapter.holdEndsAt)}</strong> left to hold
+              {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}.
               {chapter.nextRivalRaidAt && secondsUntil(chapter.nextRivalRaidAt, nowMs) > 0
                 ? ` The asuras may raid in ${left(chapter.nextRivalRaidAt)}.`
                 : ' The asuras may raid at any moment.'}
@@ -88,7 +89,10 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
         <div className="kamadhenu-status yours">
           <div>
             <h2>{name} is yours</h2>
-            <p>Chapter one is complete. Grain +{chapter.grainBonusPercent}% for good.</p>
+            <p>
+              Chapter {chapterWord(chapter.chapter)} is complete.
+              {chapter.grainBonusPercent > 0 && ` Grain +${chapter.grainBonusPercent}% for good.`}
+            </p>
           </div>
         </div>
       );

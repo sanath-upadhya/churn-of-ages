@@ -1,5 +1,5 @@
 import type { ChurnView } from './types';
-import { nextTreasure, percent, projectedProgress, pullPerHourNow } from './project';
+import { latestRisen, nextTreasure, percent, projectedProgress, pullPerHourNow, pullShare } from './project';
 
 interface Props {
   churn: ChurnView;
@@ -16,6 +16,10 @@ export function ChurnMeter({ churn, nowMs }: Props) {
   const deva = churn.sides.DEVA;
   const asura = churn.sides.ASURA;
   const pulling = (s: typeof deva) => s.shiftEndsAt !== null && Date.parse(s.shiftEndsAt) > nowMs;
+  // Who is ahead for the first raid window on this chapter's treasure, once it has a rival to beat.
+  const contested = next && next.points <= churn.limit ? next : undefined;
+  const since = latestRisen(churn);
+  const share = contested ? pullShare(churn) : null;
 
   return (
     <section className="churn-meter" aria-label="Churn meter">
@@ -59,6 +63,28 @@ export function ChurnMeter({ churn, nowMs }: Props) {
           </div>
         ))}
       </div>
+      {contested && (
+        <div className="churn-share">
+          <span className="churn-share-label">Pull since {since ? since.name : 'the start'}</span>
+          {share ? (
+            <>
+              <div className="churn-share-bar" role="img" aria-label={`Devas ${share.deva}%, asuras ${share.asura}%`}>
+                <span className="deva" style={{ width: `${share.deva}%` }}>Devas {share.deva}%</span>
+                <span className="asura" style={{ width: `${share.asura}%` }}>Asuras {share.asura}%</span>
+              </div>
+              <span className="churn-share-note">
+                {share.devaLead
+                  ? `You lead: the first raid window on ${contested.name} would be yours.`
+                  : `The asuras lead: they would get the first raid window on ${contested.name}.`}
+              </span>
+            </>
+          ) : (
+            <span className="churn-share-note">
+              The side that pulls more before {contested.name} rises gets the first raid window.
+            </span>
+          )}
+        </div>
+      )}
     </section>
   );
 }

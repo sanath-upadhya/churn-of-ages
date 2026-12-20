@@ -31,7 +31,8 @@ public final class Chapters {
     /** The chapters built so far. Later chapters are added as they're made. */
     public static Chapters standard() {
         return new Chapters(List.of(
-                new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, ChapterSettings.standard())));
+                new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, 1, ChapterSettings.standard()),
+                new ChapterSpec(2, "The seven-headed horse", Treasure.UCHCHAIHSHRAVAS, 2, ChapterSettings.chapterTwo())));
     }
 
     public List<ChapterSpec> all() {

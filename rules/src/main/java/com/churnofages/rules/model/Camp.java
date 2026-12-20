@@ -92,6 +92,11 @@ public record Camp(
                 newTreasures);
     }
 
+    public Camp withBuilders(int newBuilders) {
+        return new Camp(faction, mapWidth, mapHeight, newBuilders, nextBuildingNumber, buildings, resources, army,
+                treasures);
+    }
+
     public Camp withNextBuildingNumber(long next) {
         return new Camp(faction, mapWidth, mapHeight, builders, next, buildings, resources, army, treasures);
     }

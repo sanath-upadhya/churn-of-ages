@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 import camp_art as A  # noqa: E402
 import characters as C  # noqa: E402
 import asura_art as S  # noqa: E402
+import chapter_two_art as X  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
@@ -86,8 +87,15 @@ def main():
                                                CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
         art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
+    for pose in C.BUILDER_POSES:
+        art[f'builder2-{pose}'] = write_svg(f'builder2-{pose}', C.second_builder(pose), C.BUILDER_VIEWBOX,
+                                            CHARACTER_SCALE)
     for i in range(3):
         art[f'blast-{i}'] = write_svg(f'blast-{i}', C.blast(i), (-56, -40, 112, 70))
+
+    # Story panels: whole pictures for the chapter opening cards, not map sprites.
+    with open(os.path.join(OUT_DIR, 'story-chapter-2.svg'), 'w') as fh:
+        fh.write(X.story_panel() + '\n')
 
     px, py = A.rope_plaque_centre()
     lines = [

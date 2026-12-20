@@ -3,11 +3,11 @@ package com.churnofages.rules.chapter;
 import java.time.Duration;
 
 /**
- * The numbers for chapter one's ending: claiming Kamadhenu and holding it. Every value in
- * {@link #standard()} is a placeholder to tune in playtests; none comes from the design doc.
+ * The numbers for a chapter's ending: claiming its treasure and holding it. Every value here is
+ * a placeholder to tune in playtests; none comes from the design doc.
  *
  * @param altarWindow         how long the side with more pull has the shore altar to itself
- * @param holdToWin           how long the player must hold Kamadhenu to finish the chapter
+ * @param holdToWin           how long the player must hold the treasure to finish the chapter
  * @param firstRivalRaid      how soon after the player claims it the rival raids for it
  * @param rivalRaidInterval   how long the rival waits between raids while the player holds it
  * @param guardShare          the share of the rival's army that guards the altar
@@ -24,10 +24,23 @@ public record ChapterSettings(
         double rivalRaidShare,
         double rivalRaidMargin) {
 
+    /** Chapter one: Kamadhenu. */
     public static ChapterSettings standard() {
         return new ChapterSettings(
                 Duration.ofMinutes(15),
                 Duration.ofMinutes(30),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(10),
+                0.5,
+                0.7,
+                1.2);
+    }
+
+    /** Chapter two: Uchchaihshravas. A longer hold than chapter one; the rest the same for now. */
+    public static ChapterSettings chapterTwo() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
                 Duration.ofMinutes(5),
                 Duration.ofMinutes(10),
                 0.5,

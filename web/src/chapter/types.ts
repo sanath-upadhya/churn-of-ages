@@ -1,9 +1,9 @@
-// The JSON shapes for chapter one's ending. They mirror server/src/main/java/.../api/ChapterViews.java.
+// The JSON shapes for the current chapter's ending. They mirror server/src/main/java/.../api/ChapterViews.java.
 import type { BattleUnitType, LossView } from '../raid/types';
 
 /**
- * NOT_RISEN: the meter hasn't reached Kamadhenu yet. AT_ALTAR: she waits at the shore altar.
- * HELD_BY_YOU / HELD_BY_RIVAL: one side has her in its camp. WON: you held her to the end.
+ * NOT_RISEN: the meter hasn't reached the chapter's treasure yet. AT_ALTAR: it waits at the shore altar.
+ * HELD_BY_YOU / HELD_BY_RIVAL: one side has it in its camp. WON: you held it to the end.
  */
 export type ChapterStatus = 'NOT_RISEN' | 'AT_ALTAR' | 'HELD_BY_YOU' | 'HELD_BY_RIVAL' | 'WON';
 
@@ -52,4 +52,16 @@ export interface ChapterView {
   holdMinutes: number;
   guards: GuardView[];
   defenses: DefenseView[];
+  /** The chapters won so far, oldest first. */
+  completed: CompletedView[];
+}
+
+/** A chapter you have won: its treasure is yours for good. */
+export interface CompletedView {
+  chapter: number;
+  title: string;
+  treasureKey: string;
+  treasure: string;
+  wonAt: string | null;
+  grainBonusPercent: number;
 }

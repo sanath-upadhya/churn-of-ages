@@ -14,10 +14,10 @@ interface Options {
 
 /** A fingerprint of what in the chapter also changes the camp. */
 function campSide(c: ChapterView): string {
-  return `${c.status}|${c.defenses.length}|${c.defenses[0]?.id ?? ''}`;
+  return `${c.chapter}|${c.status}|${c.defenses.length}|${c.defenses[0]?.id ?? ''}`;
 }
 
-/** Reads where Kamadhenu stands, every few seconds while the camp is on screen. */
+/** Reads where the current chapter's treasure stands, every few seconds while the camp is on screen. */
 export function useChapter({ onCampChanged, paused }: Options) {
   const [chapter, setChapter] = useState<ChapterView | null>(null);
   const lastSide = useRef<string | null>(null);
