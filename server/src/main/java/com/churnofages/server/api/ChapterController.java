@@ -14,12 +14,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Clock;
+import java.util.List;
 
 /**
  * The current chapter's ending: where its treasure stands, and the rival's raids on the player's camp.
  * <pre>
  * GET  /api/chapter                          where the chapter's treasure stands, with the latest defenses
- * GET  /api/defenses/{id}/replay?tick=120    a rival raid replayed to a tick, to watch it back
+ * GET  /api/defenses/{id}/replay?tick=120    a rival raid replayed to a tick
+ * GET  /api/defenses/{id}/replay/frames      the whole replay, a frame per second of battle, to watch it back
  * POST /api/defenses/{id}/seen               the player has seen how it went
  * </pre>
  * Claiming happens by winning a raid (see {@link RaidController}): on the altar with
@@ -53,6 +55,21 @@ public class ChapterController {
         Replay replay = defenseService.replay(signedIn.getName(), id, tick);
         return RaidView.of(replay.doc().getId(), "REPLAY", "CAMP", clock.instant(), replay.doc().getAt(),
                 replay.battle(), rules);
+    }
+
+    /** A rival raid's whole replay in one answer: a frame every second of battle, to play back in the browser. */
+    @GetMapping("/api/defenses/{id}/replay/frames")
+    public ReplayFramesView replayFrames(Authentication signedIn, @PathVariable("id") String id) {
+        var now = clock.instant();
+        return new ReplayFramesView(REPLAY_FRAME_TICKS, defenseService.replayFrames(signedIn.getName(), id,
+                REPLAY_FRAME_TICKS, (doc, battle) -> RaidView.of(doc.getId(), "REPLAY", "CAMP", now, doc.getAt(), battle, rules)));
+    }
+
+    /** Ticks between replay frames: one second of battle. */
+    static final int REPLAY_FRAME_TICKS = 10;
+
+    /** {@code everyTicks} apart, from tick 0 to the battle's end. */
+    public record ReplayFramesView(int everyTicks, List<RaidView> frames) {
     }
 
     @PostMapping("/api/defenses/{id}/seen")

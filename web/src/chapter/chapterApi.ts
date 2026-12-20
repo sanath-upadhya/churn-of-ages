@@ -2,10 +2,16 @@ import { request } from '../api';
 import type { RaidView } from '../raid/types';
 import type { ChapterView } from './types';
 
+/** A rival raid's whole replay: frames {@code everyTicks} apart, from the start to the battle's end. */
+export interface ReplayFrames {
+  everyTicks: number;
+  frames: RaidView[];
+}
+
 export const chapterApi = {
   state: () => request<ChapterView>('/api/chapter'),
-  replay: (defenseId: string, tick: number) =>
-    request<RaidView>(`/api/defenses/${encodeURIComponent(defenseId)}/replay?tick=${tick}`),
+  replayFrames: (defenseId: string) =>
+    request<ReplayFrames>(`/api/defenses/${encodeURIComponent(defenseId)}/replay/frames`),
   seen: (defenseId: string) =>
     request<ChapterView>(`/api/defenses/${encodeURIComponent(defenseId)}/seen`, { method: 'POST' }),
 };

@@ -2,13 +2,16 @@ package com.churnofages.server.raid;
 
 import com.churnofages.rules.chapter.ChapterRules.RivalRaid;
 import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.RaidInput;
 import com.churnofages.rules.raid.RaidRules;
 import com.churnofages.rules.raid.RaidSetup;
 import com.churnofages.server.churn.RivalMapper;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 
 /**
  * The rival's raids on the player's camp: kept so the player can see how each went and watch
@@ -63,6 +66,37 @@ public class DefenseService {
         Battle battle = rules.replay(setup, doc.getInputs().stream().map(RaidMapper::toInput)
                 .filter(input -> input.tick() <= at).toList(), at);
         return new Replay(doc, battle);
+    }
+
+    /**
+     * The whole battle as frames, every {@code every} ticks from the start to its end (the end
+     * always included), each turned into the caller's view as the battle passes it. One pass over
+     * the battle, instead of a replay from the start for each frame.
+     */
+    public <T> List<T> replayFrames(String playerId, String id, int every, BiFunction<DefenseDocument, Battle, T> view) {
+        DefenseDocument doc = find(playerId, id);
+        long end = doc.getResult().endTick();
+        RaidSetup setup = new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()),
+                RaidMapper.units(doc.getAttackers()), doc.getRaiderSpeedPercent());
+        List<RaidInput> inputs = doc.getInputs().stream().map(RaidMapper::toInput).toList();
+        Battle battle = rules.start(setup);
+        List<T> frames = new ArrayList<>();
+        int next = 0;
+        for (long at = 0; ; at = Math.min(end, at + every)) {
+            // The same order as RaidRules.replay: each input at its tick, then on to the frame's tick.
+            while (next < inputs.size() && inputs.get(next).tick() <= at) {
+                battle.runTo(inputs.get(next).tick());
+                if (!battle.ended()) {
+                    battle.apply(inputs.get(next));
+                }
+                next++;
+            }
+            battle.runTo(at);
+            frames.add(view.apply(doc, battle));
+            if (at >= end) {
+                return frames;
+            }
+        }
     }
 
     /** The player has looked at how this defense went. */
