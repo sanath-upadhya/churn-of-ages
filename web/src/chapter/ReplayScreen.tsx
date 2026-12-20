@@ -6,8 +6,7 @@ import { chapterApi } from './chapterApi';
 import type { DefenseView } from './types';
 import '../raid/raid.css';
 
-/** Battle ticks to step per frame, and how often: 10 ticks (1s of battle) every 200ms plays at 5x. */
-const STEP_TICKS = 10;
+/** How often to show the next frame. The server sends one per second of battle, so this plays at 5x. */
 const FRAME_MS = 200;
 
 interface Props {
@@ -17,42 +16,49 @@ interface Props {
 }
 
 /**
- * Plays back an asura raid on your camp. The server replays the battle from its record to each
- * tick asked for, so this only asks for the next frame and draws it on the raid map.
+ * Plays back an asura raid on your camp. The server replays the battle from its record once and
+ * sends every frame in one answer; this plays them on the raid map.
  */
 export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
-  const [frame, setFrame] = useState<RaidView | null>(null);
+  const [frames, setFrames] = useState<RaidView[] | null>(null);
+  const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const tickRef = useRef(0);
-  const inFlight = useRef(false);
-
+  const indexRef = useRef(0);
+  indexRef.current = index;
 
   useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(async () => {
-      if (inFlight.current) return;
-      inFlight.current = true;
-      try {
-        const next = await chapterApi.replay(defense.id, tickRef.current);
-        setFrame(next);
-        // The server caps the tick at the battle's end, so a frame short of the one asked for is the last.
-        if (next.tick < tickRef.current || next.tick >= next.durationTicks) {
+    let current = true;
+    setFrames(null);
+    setIndex(0);
+    chapterApi
+      .replayFrames(defense.id)
+      .then((r) => {
+        if (current) setFrames(r.frames);
+      })
+      .catch(() => {
+        if (current) {
+          setFailed(true);
           setPlaying(false);
-          setFinished(true);
-        } else {
-          tickRef.current = next.tick + STEP_TICKS;
         }
-      } catch {
-        setFailed(true);
-        setPlaying(false);
-      } finally {
-        inFlight.current = false;
-      }
+      });
+    return () => {
+      current = false;
+    };
+  }, [defense.id]);
+
+  const finished = frames !== null && index >= frames.length - 1;
+  useEffect(() => {
+    if (!playing || !frames || finished) return;
+    const id = window.setInterval(() => {
+      const next = Math.min(indexRef.current + 1, frames.length - 1);
+      setIndex(next);
+      if (next >= frames.length - 1) setPlaying(false);
     }, FRAME_MS);
     return () => window.clearInterval(id);
-  }, [playing, defense.id]);
+  }, [playing, frames, finished]);
+
+  const frame = frames?.[index] ?? null;
 
   const view = useMemo(() => (frame ? { raid: frame, tool: null } : null), [frame]);
   const over = finished && !failed;
@@ -103,8 +109,7 @@ export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
               </dl>
               <div className="replay-actions">
                 <button type="button" className="link" onClick={() => {
-                    tickRef.current = 0;
-                    setFinished(false);
+                    setIndex(0);
                     setPlaying(true);
                   }}>
                   Watch again

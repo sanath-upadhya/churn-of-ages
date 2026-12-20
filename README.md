@@ -130,24 +130,42 @@ in order, accruing resources at the rate in force between them. So a field that 
 hour ago has produced exactly one hour of grain, whether the player looked once or a hundred
 times.
 
-The browser counts down from the server's finish times and asks the server again when a
-timer runs out. It never decides an outcome.
+The browser counts down from the server's finish times. For a player with the live socket open,
+the server reads the camp itself when a timer runs out and pushes it (see The live socket); without
+the socket the browser asks again when a timer runs out. It never decides an outcome.
 
 ## The live socket
 
-The server is moving from being polled to pushing updates. `/api/ws` is a STOMP-over-WebSocket
-endpoint (Spring's in-memory broker). Nothing uses it yet; live raids come next.
+The server pushes what it has decided instead of being polled. `/api/ws` is a STOMP-over-WebSocket
+endpoint (Spring's in-memory broker); commands still go over REST.
 
 - **Sign-in:** the handshake needs no token (browsers can't send headers on it, and a token in the
   address would end up in logs). The STOMP `CONNECT` frame carries `Authorization: Bearer <token>`,
   checked like a REST call. Without a valid one the server answers with an `ERROR` frame and closes
   the socket.
-- **Following:** a player may subscribe only to their own queues, `/user/queue/<name>`. The server
-  pushes there through `LivePublisher`. Sending over the socket is refused; commands stay on REST.
+- **Following:** a player may subscribe only to their own queues, `/user/queue/<name>`. Sending over
+  the socket is refused.
 - **Who may connect:** only pages from `game.live.allowed-origins` (`GAME_ORIGIN`; Vite's
   `http://localhost:5173` by default, `https://<CHURN_DOMAIN>` in production).
 - **Limits:** heartbeats every 10 s both ways, 64 KB per message, at most 3 tabs per player (the
   oldest closes with code 4409). A socket closes with code 4401 when its sign-in token runs out.
+
+What the server pushes:
+
+| Queue | Shape | When |
+|-------|-------|------|
+| `/user/queue/raid` | `GET /api/raids/current` | Every 200 ms while a raid runs (`LiveRaidFrames`). Running raids are kept in memory and stepped forward, finish on time with no tab open, and are picked up again after a restart. |
+| `/user/queue/churn` | `GET /api/churn` (the meter with the camp) | When something is due: a build or training batch, a shift ending, the meter reaching a treasure (`LivePlayerClock`). Also on the next second after any of the player's commands, and at least once a minute. |
+| `/user/queue/rival` | `GET /api/rival` | With the above, and at the rival's next turn. |
+| `/user/queue/chapter` | `GET /api/chapter` | With the above, and when the treasure window or hold ends or the rival's next raid is due. |
+
+The browser (`web/src/live/connection.ts`) keeps one socket per tab and reconnects after 1 s, 2 s,
+4 s and so on up to 30 s. After each connect every screen reads its state once over REST, then
+follows the pushes. While the socket is away for more than 5 s the old polling switches back on and
+a small "Reconnecting…" note shows beside the camp title.
+
+A rival raid's replay comes in one answer, `GET /api/defenses/{id}/replay/frames` (a frame per
+second of battle), and plays back in the browser.
 
 ## API
 

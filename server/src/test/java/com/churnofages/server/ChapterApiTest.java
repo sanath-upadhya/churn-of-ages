@@ -227,6 +227,28 @@ class ChapterApiTest {
         mvc.perform(get("/api/defenses/nope/replay?tick=0").with(player()))
                 .andExpect(status().isNotFound());
 
+        // The whole replay in one answer, frame for frame the same as asking tick by tick.
+        String all = mvc.perform(get("/api/defenses/" + id + "/replay/frames").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.everyTicks").value(10))
+                .andExpect(jsonPath("$.frames[0].tick").value(0))
+                .andReturn().getResponse().getContentAsString();
+        List<Integer> ticks = JsonPath.read(all, "$.frames[*].tick");
+        int end = JsonPath.read(all, "$.frames[-1].tick");
+        assertThat(ticks).isSorted().doesNotHaveDuplicates();
+        assertThat(JsonPath.<Boolean>read(all, "$.frames[-1].result.victory")).isTrue();
+        for (int i : new int[]{1, ticks.size() / 2, ticks.size() - 1}) {
+            String one = mvc.perform(get("/api/defenses/" + id + "/replay?tick=" + ticks.get(i)).with(player()))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(JsonPath.<Object>read(all, "$.frames[" + i + "].fighters"))
+                    .isEqualTo(JsonPath.read(one, "$.fighters"));
+            assertThat(JsonPath.<Object>read(all, "$.frames[" + i + "].structures"))
+                    .isEqualTo(JsonPath.read(one, "$.structures"));
+        }
+        assertThat(end).isLessThanOrEqualTo(1800);
+        mvc.perform(get("/api/defenses/nope/replay/frames").with(player()))
+                .andExpect(status().isNotFound());
+
         mvc.perform(post("/api/defenses/" + id + "/seen").with(player())).andExpect(status().isOk());
         mvc.perform(get("/api/chapter").with(player()))
                 .andExpect(jsonPath("$.defenses[0].seen").value(true));
