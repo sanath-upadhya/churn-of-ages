@@ -19,6 +19,7 @@ import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import { ChapterOpening, hasOpening, markOpeningSeen, openingSeen } from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
+import { startLive, stopLive, useReconnectingNote } from './live/connection';
 
 const RESYNC_MS = 60_000;
 
@@ -61,6 +62,13 @@ export function App() {
     api.catalog().then(setCatalog).catch(() => setMessage('The server could not be reached.'));
     void refresh();
   }, [refresh]);
+
+  // The live socket, open while the camp is on screen (signed in).
+  useEffect(() => {
+    startLive();
+    return () => stopLive();
+  }, []);
+  const reconnecting = useReconnectingNote();
 
   // Tick once a second; ask the server again whenever a timer has run out.
   useEffect(() => {
@@ -199,6 +207,7 @@ export function App() {
         <div className="title">
           <h1>Churn of Ages</h1>
           <span className="subtitle">Deva camp</span>
+          {reconnecting && <span className="live-note" role="status">Reconnecting…</span>}
         </div>
         <div className="top-right">
           <ResourceBar camp={state.camp} nowMs={nowMs} />

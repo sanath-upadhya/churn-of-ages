@@ -13,6 +13,7 @@
   "dependencies": {
     "@sanath-upadhya/auth": "^1.0.0",
     "@sanath-upadhya/ui": "^1.0.0",
+    "@stomp/stompjs": "^7.5.0",
     "@tanstack/react-query": "^5.108.8",
     "phaser": "^3.90.0",
     "react": "^19.3.1",

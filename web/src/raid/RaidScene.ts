@@ -32,8 +32,8 @@ export interface RaidSceneView {
   tool: RaidTool | null;
 }
 
-/** How long a fighter takes to glide to its next polled position. Matches the poll interval. */
-const GLIDE_MS = 250;
+/** How long a fighter takes to glide to its next position. Matches the server's frame beat (200 ms). */
+const GLIDE_MS = 200;
 const RUBBLE = 0xb89a6a;
 const GREEN = 0x2f7d32;
 /** The snare ropes' glowing asura cord, as on the stakes' drawings. */
