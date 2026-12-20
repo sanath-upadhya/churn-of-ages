@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLiveStream, useOnLiveConnect, usePollingFallback } from '../live/connection';
 import { rivalApi } from './rivalApi';
 import type { RivalView } from './types';
 
-/** How often to ask the server what the rival has done. The rival only moves every few minutes. */
+/** How often to ask the server what the rival has done, while the live socket is away. */
 const POLL_MS = 20_000;
 
 /**
- * Reads the computer-run rival from the server now and then. Read only: the rival plays on the
- * server's clock, and reading it lets the server run any turns it was due.
+ * The computer-run rival. Read once, and again each time the live socket connects; after that the
+ * server pushes the rival whenever its turn comes. Polls as before while the socket is away.
  */
 export function useRival() {
   const [rival, setRival] = useState<RivalView | null>(null);
@@ -25,9 +26,19 @@ export function useRival() {
 
   useEffect(() => {
     void refresh();
+  }, [refresh]);
+  useOnLiveConnect(() => void refresh());
+  useLiveStream<RivalView>('/user/queue/rival', (next) => {
+    setRival(next);
+    setFailed(false);
+  });
+
+  const polling = usePollingFallback();
+  useEffect(() => {
+    if (!polling) return;
     const id = window.setInterval(() => void refresh(), POLL_MS);
     return () => window.clearInterval(id);
-  }, [refresh]);
+  }, [polling, refresh]);
 
   return { rival, failed };
 }

@@ -19,7 +19,7 @@ import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import { ChapterOpening, hasOpening, markOpeningSeen, openingSeen } from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
-import { startLive, stopLive, useReconnectingNote } from './live/connection';
+import { startLive, stopLive, usePollingFallback, useReconnectingNote } from './live/connection';
 
 const RESYNC_MS = 60_000;
 
@@ -63,19 +63,22 @@ export function App() {
     void refresh();
   }, [refresh]);
 
-  // The live socket, open while the camp is on screen (signed in).
+  // The live socket, open while the camp is on screen (signed in). The server pushes the camp
+  // (with the meter) when a timer runs out, so the checks below only run while it's away.
   useEffect(() => {
     startLive();
     return () => stopLive();
   }, []);
   const reconnecting = useReconnectingNote();
+  const polling = usePollingFallback();
 
-  // Tick once a second; ask the server again whenever a timer has run out.
+  // Tick once a second for the countdowns; while the socket is away, also ask the server again
+  // whenever a timer has run out.
   useEffect(() => {
     const id = window.setInterval(() => {
       const now = Date.now() + offsetRef.current;
       setNowMs(now);
-      if (!state) return;
+      if (!state || !polling) return;
       const sinceLast = Date.now() - lastRefreshRef.current;
       const timerDone =
         state.camp.buildings.some((b) => b.upgradeFinishesAt !== null && Date.parse(b.upgradeFinishesAt) <= now) ||
@@ -85,7 +88,7 @@ export function App() {
       }
     }, 1_000);
     return () => window.clearInterval(id);
-  }, [state, refresh]);
+  }, [state, polling, refresh]);
 
   useEffect(() => {
     if (!message) return;
