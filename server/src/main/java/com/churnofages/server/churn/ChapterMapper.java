@@ -26,7 +26,7 @@ final class ChapterMapper {
             treasures.put(Treasure.KAMADHENU, toState(doc.getKamadhenu()));
         }
         int chapter = doc.getChapter() == null ? 1 : doc.getChapter();
-        return new ChapterProgress(chapter, treasures);
+        return new ChapterProgress(chapter, treasures, doc.getNextLootRaidAt(), doc.getLootRaidsLaunched());
     }
 
     /** Stores {@code progress} on {@code doc}, and drops the old Kamadhenu field once it has moved. */
@@ -37,6 +37,8 @@ final class ChapterMapper {
                 .forEach(e -> treasures.put(e.getKey().name(), toDoc(e.getValue())));
         doc.setChapter(progress.chapter());
         doc.setTreasures(treasures);
+        doc.setNextLootRaidAt(progress.nextLootRaidAt());
+        doc.setLootRaidsLaunched(progress.lootRaidsLaunched());
         doc.setKamadhenu(null);
     }
 

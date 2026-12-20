@@ -16,6 +16,7 @@ import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.RaidResult;
 import com.churnofages.rules.raid.RaidRules;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -179,6 +180,62 @@ public final class ChapterRules {
             return camp;
         }
         return rules.withTreasures(camp, withOrWithout(camp.treasures(), treasure, holds), now);
+    }
+
+    /**
+     * The rival's raids on the player's camp for grain and timber that fell due by {@code now},
+     * in chapters that have them. Every {@link ChapterSettings#lootRaidInterval()} the rival weighs
+     * a raid, and goes only when its raiding party beats the player's army by its margin. While the
+     * player holds the chapter's treasure the rival raids for that instead, so it skips these.
+     *
+     * @param playerCamp the player's camp settled to {@code now}, after any treasure raids
+     */
+    public LootRaids lootRaids(ChapterSpec chapter, ChapterProgress progress, Camp rivalCamp, long rivalSeed,
+                               Camp playerCamp, Instant now) {
+        Duration every = chapter.settings().lootRaidInterval();
+        if (every == null) {
+            return new LootRaids(progress, rivalCamp, playerCamp, List.of());
+        }
+        if (progress.nextLootRaidAt() == null) {
+            return new LootRaids(progress.withLootRaids(now.plus(every), progress.lootRaidsLaunched()), rivalCamp,
+                    playerCamp, List.of());
+        }
+        ChapterSettings settings = chapter.settings();
+        TreasureState treasure = progress.state(chapter.treasure());
+        Instant next = progress.nextLootRaidAt();
+        int launched = progress.lootRaidsLaunched();
+        Camp rival = rivalCamp;
+        Camp player = playerCamp;
+        List<RivalRaid> raids = new ArrayList<>();
+        for (int step = 0; step < MAX_STEPS && !next.isAfter(now); step++) {
+            Instant at = next;
+            next = at.plus(every);
+            if (treasure.playerHolds() || treasure.won()) {
+                continue;
+            }
+            Map<UnitType, Integer> party = planner.share(rival, settings.rivalRaidShare());
+            if (!planner.raids(party, player, settings.rivalRaidMargin(), false)) {
+                continue;
+            }
+            RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party);
+            rival = raidRules.applyToRaider(rival, planned.result(), now);
+            player = raidRules.applyToDefender(player, planned.result(), now);
+            raids.add(new RivalRaid(at, planned, false));
+            launched++;
+        }
+        return new LootRaids(progress.withLootRaids(next, launched), rival, player, List.copyOf(raids));
+    }
+
+    /** Loot raids get their own seeds, apart from the treasure raids'. */
+    static long lootSeed(long rivalSeed, int chapter, int raidNumber) {
+        return rivalSeed ^ (0xD1B54A32D192ED03L * (raidNumber + 1L)) ^ (0xC2B2AE3D27D4EB4FL * chapter);
+    }
+
+    /**
+     * What {@link #lootRaids} worked out: the progress with the next loot raid's time, the camps
+     * after the raids, and the raids, oldest first.
+     */
+    public record LootRaids(ChapterProgress progress, Camp rivalCamp, Camp playerCamp, List<RivalRaid> raids) {
     }
 
     /**

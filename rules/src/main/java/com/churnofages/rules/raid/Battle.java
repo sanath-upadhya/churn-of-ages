@@ -197,7 +197,18 @@ public final class Battle {
     }
 
     private long loot(long stored) {
-        return (long) Math.floor(stored * settings.lootShare() * destructionPercent() / 100.0);
+        return (long) Math.floor(stored * settings.lootShare() * lootMultiplier() * destructionPercent() / 100.0);
+    }
+
+    /** 1, plus each brought troop type's loot bonus weighted by its share of the troops brought. */
+    private double lootMultiplier() {
+        int brought = 0;
+        double bonus = 0;
+        for (Map.Entry<UnitType, Integer> e : setup.attackers().entrySet()) {
+            brought += e.getValue();
+            bonus += e.getValue() * settings.lootBonus().getOrDefault(e.getKey(), 0.0);
+        }
+        return brought == 0 ? 1 : 1 + bonus / brought;
     }
 
     /** True when a point is somewhere the raider may drop troops: near the map's edge, not on a building. */

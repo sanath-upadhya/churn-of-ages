@@ -27,6 +27,8 @@ import java.util.Map;
  * @param riders              unit types that ride past defenders to fields and timber yards, and charge
  * @param chargeDistance      how far a rider must run, in tiles, for its next blow to be a charge
  * @param chargeBlowSeconds   a charge lands this many seconds of the rider's damage at once
+ * @param lootBonus           extra loot share by unit type: a raid's loot grows by each type's
+ *                            bonus times its share of the troops brought (night raiders +50%)
  */
 public record RaidSettings(
         long tickMillis,
@@ -45,9 +47,11 @@ public record RaidSettings(
         int victoryPercent,
         Set<UnitType> riders,
         double chargeDistance,
-        double chargeBlowSeconds) {
+        double chargeBlowSeconds,
+        Map<UnitType, Double> lootBonus) {
 
     public RaidSettings {
+        lootBonus = Map.copyOf(lootBonus);
         riders = riders.isEmpty() ? Set.of() : Set.copyOf(riders);
         speed = Map.copyOf(speed);
         buildingHitpoints = Map.copyOf(buildingHitpoints);
@@ -125,7 +129,8 @@ public record RaidSettings(
                 50,
                 EnumSet.of(UnitType.GANDHARVA_RIDER, UnitType.NIGHT_RAIDER),
                 3.0,
-                3.0);
+                3.0,
+                Map.of(UnitType.NIGHT_RAIDER, 0.5));
     }
 
     public boolean isRider(UnitType type) {

@@ -204,7 +204,8 @@ public class ChurnService {
         Rival rival = doc.getRival() != null
                 ? RivalMapper.toRival(doc.getRival())
                 : rivalTurns.newRival(rivalSettings.difficulty(), rivalSettings.seeds().getAsLong(), now);
-        return rivalTurns.catchUp(rival, ChurnMapper.toChurn(doc.getChurn()), now);
+        int chapter = ChapterMapper.toProgress(doc).chapter();
+        return rivalTurns.catchUp(rival, ChurnMapper.toChurn(doc.getChurn()), now, chapter);
     }
 
     private CampaignDocument loadOrCreate(String playerId, Instant now) {

@@ -3,6 +3,7 @@ package com.churnofages.server.chapter;
 import com.churnofages.rules.chapter.ChapterProgress;
 import com.churnofages.rules.chapter.ChapterRules;
 import com.churnofages.rules.chapter.ChapterRules.Advance;
+import com.churnofages.rules.chapter.ChapterRules.LootRaids;
 import com.churnofages.rules.chapter.ChapterRules.RivalRaid;
 import com.churnofages.rules.chapter.ChapterSpec;
 import com.churnofages.rules.chapter.Chapters;
@@ -21,6 +22,7 @@ import com.churnofages.server.raid.RaidRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -80,21 +82,32 @@ public class ChapterService {
                 churn = rules.churnFor(current, churn);
                 rivalAfter = rules.campFor(current, rivalAfter);
             }
+            // Then the rival's raids for loot, against the player's camp as the treasure raids left it.
+            Camp playerAfter = player;
+            for (RivalRaid raid : a.raids()) {
+                playerAfter = raidRules.applyToDefender(playerAfter, raid.planned().result(), now);
+            }
+            LootRaids loot = rules.lootRaids(current, next, rivalAfter, campaign.rival().seed(), playerAfter, now);
+            next = loot.progress();
+            rivalAfter = loot.rivalCamp();
+            List<RivalRaid> raids = new ArrayList<>(a.raids());
+            raids.addAll(loot.raids());
             boolean changed = a.changed() || !next.equals(progress) || churn != campaign.churn()
                     || rivalAfter != campaign.rival().camp();
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
-                    new Worked(current, next, a, rivalAfter, now));
+                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now));
         });
         Advance a = worked.advance();
         ChapterSpec chapter = worked.chapter();
-        if (!a.raids().isEmpty()) {
-            defenses.record(playerId, a.raids());
+        List<RivalRaid> raids = worked.raids();
+        if (!raids.isEmpty()) {
+            defenses.record(playerId, raids);
         }
-        if (!a.raids().isEmpty() || !holdsAsCampaignSays(player, worked.progress())
+        if (!raids.isEmpty() || !holdsAsCampaignSays(player, worked.progress())
                 || player.builders() < chapter.builders()) {
             campService.change(playerId, (camp, now) -> {
                 Camp after = camp;
-                for (RivalRaid raid : a.raids()) {
+                for (RivalRaid raid : raids) {
                     after = raidRules.applyToDefender(after, raid.planned().result(), now);
                 }
                 return rules.campFor(chapter, withTreasuresHeld(after, worked.progress(), now));
@@ -148,7 +161,8 @@ public class ChapterService {
         return after;
     }
 
-    private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, Camp rivalCamp, Instant now) {
+    private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, List<RivalRaid> raids,
+                          Camp rivalCamp, Instant now) {
     }
 
     /**

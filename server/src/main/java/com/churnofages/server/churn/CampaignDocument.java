@@ -43,6 +43,10 @@ public class CampaignDocument {
     private Integer chapter;
     /** Where each treasure that has risen stands, keyed by treasure (KAMADHENU and so on). */
     private Map<String, TreasureDoc> treasures;
+    /** When the rival next weighs a raid on the player's camp for loot; missing until a chapter has them. */
+    private Instant nextLootRaidAt;
+    /** The rival's loot raids so far, for their seeds. */
+    private int lootRaidsLaunched;
     /**
      * Chapter one's treasure as campaigns saved it before chapters existed. Read once and moved into
      * {@link #treasures}; never written again.
@@ -103,6 +107,10 @@ public class CampaignDocument {
     public void setChapter(Integer chapter) { this.chapter = chapter; }
     public Map<String, TreasureDoc> getTreasures() { return treasures; }
     public void setTreasures(Map<String, TreasureDoc> treasures) { this.treasures = treasures; }
+    public Instant getNextLootRaidAt() { return nextLootRaidAt; }
+    public void setNextLootRaidAt(Instant nextLootRaidAt) { this.nextLootRaidAt = nextLootRaidAt; }
+    public int getLootRaidsLaunched() { return lootRaidsLaunched; }
+    public void setLootRaidsLaunched(int lootRaidsLaunched) { this.lootRaidsLaunched = lootRaidsLaunched; }
     public TreasureDoc getKamadhenu() { return kamadhenu; }
     public void setKamadhenu(TreasureDoc kamadhenu) { this.kamadhenu = kamadhenu; }
     public Long getVersion() { return version; }

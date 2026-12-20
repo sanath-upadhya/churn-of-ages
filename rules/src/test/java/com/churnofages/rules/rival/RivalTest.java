@@ -255,4 +255,64 @@ class RivalTest {
         camp = rules.apply(camp, new PlaceBuilding(BuildingType.BARRACKS, 0, 0), T0).camp();
         return rules.settle(camp, T0.plus(Duration.ofHours(1))).camp();
     }
+
+    // ---------------------------------------------------------------- chapter two
+
+    /** An asura camp with a level 2 Sabha, a barracks, a stable and full stores. */
+    private Camp chapterTwoCamp() {
+        Camp camp = rules.newCamp(Faction.ASURA, T0);
+        java.util.List<Building> buildings = new java.util.ArrayList<>(camp.buildings());
+        buildings.replaceAll(b -> b.type() == BuildingType.SABHA
+                ? new Building(b.id(), b.type(), b.x(), b.y(), 2, null) : b);
+        buildings.add(new Building("b2", BuildingType.BARRACKS, 0, 0, 1, null));
+        buildings.add(new Building("b3", BuildingType.STABLE, 0, 4, 1, null));
+        camp = camp.withBuildings(buildings).withBuilders(2);
+        java.util.Map<com.churnofages.rules.model.Resource, com.churnofages.rules.model.ResourceStock> rich =
+                new java.util.EnumMap<>(com.churnofages.rules.model.Resource.class);
+        for (com.churnofages.rules.model.Resource r : com.churnofages.rules.model.Resource.values()) {
+            rich.put(r, new com.churnofages.rules.model.ResourceStock(3_000, 0, T0));
+        }
+        return camp.withResources(rich);
+    }
+
+    @Test
+    void chapterOnePacingIsUnchangedAndChapterTwoAddsTheStable() {
+        assertEquals(normal, normal.forChapter(1));
+        RivalPacing two = normal.forChapter(2);
+        assertEquals(normal.buildOrder().size() + RivalPacing.CHAPTER_TWO_STEPS.size(), two.buildOrder().size());
+        assertTrue(two.buildOrder().stream().anyMatch(st -> st.type() == BuildingType.STABLE));
+        assertTrue(two.raiderShare() > 0);
+        assertEquals(1.3, two.sprintMatch(), DELTA);
+    }
+
+    @Test
+    void inChapterTwoTheRivalTrainsNightRaidersAtItsStable() {
+        RivalDirector.Turn turn = director.takeTurn(chapterTwoCamp(), churnRules.newChurn(T0).withLimit(3_000),
+                normal.forChapter(2), T0, new SplittableRandom(SEED));
+
+        assertTrue(turn.moves().stream().anyMatch(m -> m.kind() == Kind.TRAIN && m.unit() == UnitType.NIGHT_RAIDER),
+                "moves: " + turn.moves());
+        assertTrue(turn.moves().stream().anyMatch(m -> m.kind() == Kind.TRAIN && m.unit() == UnitType.DANAVA_WARRIOR));
+        // Chapter one's pacing never trains riders.
+        RivalDirector.Turn one = director.takeTurn(chapterTwoCamp(), churnRules.newChurn(T0), normal, T0,
+                new SplittableRandom(SEED));
+        assertFalse(one.moves().stream().anyMatch(m -> m.unit() == UnitType.NIGHT_RAIDER));
+    }
+
+    @Test
+    void closeToTheTreasureTheRivalSprintsPastItsLeadCap() {
+        Camp camp = campWithRopePost(Faction.ASURA);
+        Camp player = campWithRopePost(Faction.DEVA);
+        Instant now = T0.plus(Duration.ofHours(1));
+        // The player pulls with 3 workers; the rival is already well ahead in total pull.
+        Churn churn = churnRules.newChurn(T0).withLimit(3_000);
+        churn = new Churn(2_600, 3_000, now, churn.sides(), churn.risen());
+        churn = churnRules.apply(churn, player, new StartShift(Faction.DEVA, 3), now).churn();
+        churn = churn.withSide(Faction.ASURA, new com.churnofages.rules.churn.SidePull(null, 0, 5_000));
+
+        assertEquals(normal.minWorkers(), director.workersWanted(camp, churn, normal, now));
+        RivalPacing two = normal.forChapter(2);
+        assertTrue(director.sprinting(churn, two));
+        assertEquals(3, director.workersWanted(camp, churn, two, now), "3 slots at the rope post, all sent");
+    }
 }

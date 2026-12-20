@@ -6,6 +6,9 @@ interface Props {
   nowMs: number;
 }
 
+/** How close to the chapter's treasure, in meter points, the rival starts to sprint (RivalPacing.forChapter). */
+const SPRINT_WINDOW = 500;
+
 /** The shared churn meter, across the top of the camp. */
 export function ChurnMeter({ churn, nowMs }: Props) {
   const progress = projectedProgress(churn, nowMs);
@@ -20,6 +23,8 @@ export function ChurnMeter({ churn, nowMs }: Props) {
   const contested = next && next.points <= churn.limit ? next : undefined;
   const since = latestRisen(churn);
   const share = contested ? pullShare(churn) : null;
+  // Near the treasure the rival pulls harder than you to win the first raid window.
+  const sprinting = !!contested && churn.limit - progress <= SPRINT_WINDOW && asura.pullPerHour > deva.pullPerHour;
 
   return (
     <section className="churn-meter" aria-label="Churn meter">
@@ -39,7 +44,7 @@ export function ChurnMeter({ churn, nowMs }: Props) {
             Devas {pulling(deva) ? `+${Math.round(deva.pullPerHour)} an hour` : 'resting'}
           </span>
           <span className={`side asura${pulling(asura) ? ' pulling' : ''}`}>
-            Asuras {pulling(asura) ? `+${Math.round(asura.pullPerHour)} an hour` : 'not pulling yet'}
+            Asuras {pulling(asura) ? `${sprinting ? 'pulling hard, ' : ''}+${Math.round(asura.pullPerHour)} an hour` : 'not pulling yet'}
           </span>
         </span>
       </div>

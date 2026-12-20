@@ -50,4 +50,16 @@ class ChapterMapperTest {
         ChapterProgress progress = ChapterMapper.toProgress(new CampaignDocument());
         assertEquals(ChapterProgress.START, progress);
     }
+
+    @Test
+    void theLootRaidTimerIsKept() {
+        CampaignDocument doc = new CampaignDocument();
+        ChapterProgress progress = new ChapterProgress(2, Map.of()).withLootRaids(T0, 3);
+
+        ChapterMapper.store(doc, progress);
+
+        assertEquals(T0, doc.getNextLootRaidAt());
+        assertEquals(3, doc.getLootRaidsLaunched());
+        assertEquals(progress, ChapterMapper.toProgress(doc));
+    }
 }

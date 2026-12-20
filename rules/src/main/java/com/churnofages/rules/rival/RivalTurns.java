@@ -59,7 +59,12 @@ public final class RivalTurns {
      * {@code now}, and the rival's camp too, so the result is ready to show and save.
      */
     public Progress catchUp(Rival rival, Churn churn, Instant now) {
-        RivalPacing p = pacing.apply(rival.difficulty());
+        return catchUp(rival, churn, now, 1);
+    }
+
+    /** As {@link #catchUp(Rival, Churn, Instant)}, with the rival playing {@code chapter}. */
+    public Progress catchUp(Rival rival, Churn churn, Instant now, int chapter) {
+        RivalPacing p = pacing.apply(rival.difficulty()).forChapter(chapter);
         List<GameEvent> campEvents = new ArrayList<>();
         List<ChurnEvent> churnEvents = new ArrayList<>();
         Rival current = rival;

@@ -14,6 +14,8 @@ import java.time.Duration;
  * @param rivalRaidShare      the share of its army the rival sends on a raid
  * @param rivalRaidMargin     how much stronger the raiding party must be than the player's army
  *                            for the rival to raid again (the first raid always goes ahead)
+ * @param lootRaidInterval    how often the rival weighs a raid on the player's camp for grain and
+ *                            timber, outside the treasure's hold; null for none (chapter one)
  */
 public record ChapterSettings(
         Duration altarWindow,
@@ -22,7 +24,8 @@ public record ChapterSettings(
         Duration rivalRaidInterval,
         double guardShare,
         double rivalRaidShare,
-        double rivalRaidMargin) {
+        double rivalRaidMargin,
+        Duration lootRaidInterval) {
 
     /** Chapter one: Kamadhenu. */
     public static ChapterSettings standard() {
@@ -33,10 +36,11 @@ public record ChapterSettings(
                 Duration.ofMinutes(10),
                 0.5,
                 0.7,
-                1.2);
+                1.2,
+                null);
     }
 
-    /** Chapter two: Uchchaihshravas. A longer hold than chapter one; the rest the same for now. */
+    /** Chapter two: Uchchaihshravas. A longer hold than chapter one, and the rival raids for loot every 25 minutes. */
     public static ChapterSettings chapterTwo() {
         return new ChapterSettings(
                 Duration.ofMinutes(15),
@@ -45,6 +49,7 @@ public record ChapterSettings(
                 Duration.ofMinutes(10),
                 0.5,
                 0.7,
-                1.2);
+                1.2,
+                Duration.ofMinutes(25));
     }
 }
