@@ -64,6 +64,10 @@ web-basics:
     skip-paths: [/actuator/health]
 
 game:
+  live:
+    # Pages allowed to open the live socket (/api/ws), comma separated. Production sets
+    # GAME_ORIGIN to https://<CHURN_DOMAIN> (docker-compose.prod.yml); this default is Vite's dev server.
+    allowed-origins: ${GAME_ORIGIN:http://localhost:5173}
   rival:
     # The computer-run asura rival's difficulty for new campaigns: EASY, NORMAL or HARD.
     difficulty: ${RIVAL_DIFFICULTY:NORMAL}

@@ -188,6 +188,19 @@ jobs:
           sleep 1
           docker compose logs server | grep 'POST /api/auth/login 401' | grep -q 'ip=203.0.113.7'
 
+      - name: The live socket opens through nginx
+        run: |
+          # A WebSocket handshake: 101 (switching protocols) from the game's own page, 403 from
+          # anyone else's. curl then waits on the open socket, so --max-time ends it.
+          handshake() {
+            curl -s -o /dev/null -w '%{http_code}' --max-time 3 \
+              -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' \
+              -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H "Origin: $1" \
+              http://127.0.0.1:3200/api/ws || true
+          }
+          [ "$(handshake https://churn.sanathupadhya.com)" = 101 ]
+          [ "$(handshake https://evil.example)" = 403 ]
+
       - name: Back up and restore
         run: |
           docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.insertOne({n: 42})'

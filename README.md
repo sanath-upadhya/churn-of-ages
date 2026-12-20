@@ -133,6 +133,22 @@ times.
 The browser counts down from the server's finish times and asks the server again when a
 timer runs out. It never decides an outcome.
 
+## The live socket
+
+The server is moving from being polled to pushing updates. `/api/ws` is a STOMP-over-WebSocket
+endpoint (Spring's in-memory broker). Nothing uses it yet; live raids come next.
+
+- **Sign-in:** the handshake needs no token (browsers can't send headers on it, and a token in the
+  address would end up in logs). The STOMP `CONNECT` frame carries `Authorization: Bearer <token>`,
+  checked like a REST call. Without a valid one the server answers with an `ERROR` frame and closes
+  the socket.
+- **Following:** a player may subscribe only to their own queues, `/user/queue/<name>`. The server
+  pushes there through `LivePublisher`. Sending over the socket is refused; commands stay on REST.
+- **Who may connect:** only pages from `game.live.allowed-origins` (`GAME_ORIGIN`; Vite's
+  `http://localhost:5173` by default, `https://<CHURN_DOMAIN>` in production).
+- **Limits:** heartbeats every 10 s both ways, 64 KB per message, at most 3 tabs per player (the
+  oldest closes with code 4409). A socket closes with code 4401 when its sign-in token runs out.
+
 ## API
 
 All calls except the catalog and `/api/auth/*` need a sign-in token:
