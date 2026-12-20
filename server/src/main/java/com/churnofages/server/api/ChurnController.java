@@ -63,6 +63,11 @@ public class ChurnController {
     }
 
     private ChurnStateView view(ChurnSnapshot snapshot) {
+        return view(snapshot, churnService, campService);
+    }
+
+    /** The meter and the camp as one view; also what the live socket pushes (LivePlayerClock). */
+    static ChurnStateView view(ChurnSnapshot snapshot, ChurnService churnService, CampService campService) {
         ChurnRules rules = churnService.rules();
         var camp = snapshot.camp().result().camp();
         StateView state = new StateView(
