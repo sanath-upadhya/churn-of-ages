@@ -12,6 +12,8 @@
 #   CHURN_VERSION     which released images to run: a tag like v0.1.0 (required; deploy.sh sets it)
 #   CHURN_IMAGES      image name prefix (default ghcr.io/sanath-upadhya/churn-of-ages)
 #   CHURN_PORT        the 127.0.0.1 port Caddy forwards to (default 3200)
+#   CHURN_DOMAIN      the game's address (default churn.sanathupadhya.com); also the only page
+#                     allowed to open the live socket
 #   MAIL_HOST         SMTP server (required), e.g. smtp-relay.brevo.com
 #   MAIL_PORT         default 587
 #   MAIL_USERNAME     SMTP login (Brevo: the "Login" on its SMTP page)
@@ -54,6 +56,8 @@ services:
       MAIL_STARTTLS: "true"
       MAIL_FROM: ${MAIL_FROM:-Churn of Ages <no-reply@churn.sanathupadhya.com>}
       RIVAL_DIFFICULTY: ${RIVAL_DIFFICULTY:-NORMAL}
+      # The only page address allowed to open the live socket (/api/ws).
+      GAME_ORIGIN: https://${CHURN_DOMAIN:-churn.sanathupadhya.com}
       # nginx (web) sends the player's address and the https scheme in X-Forwarded-* headers.
       # Tomcat trusts them from private addresses only (the Compose network), so the failed-login
       # limit counts per player, not per nginx.

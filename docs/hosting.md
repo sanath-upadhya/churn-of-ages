@@ -25,6 +25,7 @@ browser ──https──> Caddy (Hold'em project, host network)
 | Settings | `/etc/churn/churn.env` (settings only, mode 600) |
 | Secrets | `/etc/churn/secrets/` (`JWT_SECRET`, `DB_PASSWORD`, `MAIL_PASSWORD`) |
 | Caddy site file | `deploy/caddy/churn.caddy`, written to `/etc/caddy-sites/churn.caddy` by `scripts/deploy.sh` |
+| Live socket | `/api/ws`; Caddy passes WebSockets on as is, nginx's `location = /api/ws` adds the upgrade headers. Only `https://<CHURN_DOMAIN>` pages may open it (`GAME_ORIGIN`). A deploy drops open sockets and browsers reconnect; the first deploy with this change rewrites the Caddy site file once (`stream_close_delay 5m`) |
 | Deploy | `scripts/deploy.sh [vX.Y.Z]` |
 | Restore | `scripts/restore-backup.sh <backup> <age-key-file>` |
 
