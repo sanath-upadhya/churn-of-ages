@@ -177,6 +177,13 @@ button.user-dropdown-signout:active:not(:disabled) { transform: none; box-shadow
   border: 2px solid var(--ochre); font-weight: 600;
 }
 
+/* Shown only while the live socket is trying to come back; the game keeps working by polling. */
+.live-note {
+  padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+  background: var(--cream); color: var(--ink); border: 1px solid var(--ochre);
+  font-size: 12px; font-weight: 600; letter-spacing: normal; text-transform: none;
+}
+
 /* Barracks training */
 .barracks h3 { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--red); margin: 12px 0 6px; }
 .army-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; font-size: 14px; }
