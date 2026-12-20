@@ -282,4 +282,71 @@ class TrainingTest {
         RuleViolation violation = assertThrows(RuleViolation.class, () -> rules.apply(camp, command, now));
         assertEquals(reason, violation.reason());
     }
+
+    // ---------------------------------------------------------------- the stable
+
+    /** A camp with a level 2 Sabha, a barracks and a finished stable, settled to when the stable finished. */
+    private Camp stable() {
+        Camp camp = sabhaTwo(barracks());
+        Instant now = at(camp);
+        camp = rules.apply(camp, new PlaceBuilding(BuildingType.STABLE, 16, 2), now).camp();
+        Instant built = camp.buildings().stream().filter(b -> b.type() == BuildingType.STABLE).findFirst()
+                .orElseThrow().upgradeFinishesAt();
+        return rules.settle(camp, built).camp();
+    }
+
+    @Test
+    void theStableNeedsALevelTwoSabha() {
+        Camp camp = barracks();
+        assertRefused(Reason.LIMIT_REACHED, camp, new PlaceBuilding(BuildingType.STABLE, 16, 2), BUILT);
+    }
+
+    @Test
+    void ridersNeedAFinishedStable() {
+        assertRefused(Reason.NO_STABLE, barracks(), new TrainUnits(UnitType.GANDHARVA_RIDER, 1), BUILT);
+    }
+
+    @Test
+    void theStableTrainsRidersBesideTheBarracksQueue() {
+        Camp camp = stable();
+        Instant now = at(camp);
+        camp = rules.apply(camp, new TrainUnits(UnitType.GUARDIAN, 2), now).camp();
+        camp = rules.apply(camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 2), now).camp();
+
+        TrainingBatch riders = camp.army().queue().getLast();
+        assertEquals(UnitType.GANDHARVA_RIDER, riders.type());
+        assertEquals(now, riders.startsAt(), "riders start at once, not after the guardians");
+        TrainingStatus status = rules.trainingStatus(camp);
+        assertEquals(1, status.queueUsed());
+        assertEquals(1, status.stableUsed());
+        assertEquals(2, status.ridersUsed());
+        // Two army spaces each.
+        assertEquals(2 + 2 * 2, status.armyUsed());
+    }
+
+    @Test
+    void aLevelOneStableHoldsFourRiders() {
+        Camp camp = stable();
+        Instant now = at(camp);
+        camp = rules.apply(camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 3), now).camp();
+        assertRefused(Reason.STABLE_FULL, camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 2), now);
+        assertEquals(4, rules.trainingStatus(rules.apply(camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 1), now).camp())
+                .ridersUsed());
+    }
+
+    @Test
+    void cancellingARiderBatchLeavesTheBarracksQueueAlone() {
+        Camp camp = stable();
+        Instant now = at(camp);
+        camp = rules.apply(camp, new TrainUnits(UnitType.GUARDIAN, 2), now).camp();
+        camp = rules.apply(camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 1), now).camp();
+        camp = rules.apply(camp, new TrainUnits(UnitType.GANDHARVA_RIDER, 1), now).camp();
+        TrainingBatch guardians = camp.army().queue().getFirst();
+        String firstRiders = camp.army().queue().get(1).id();
+
+        Camp after = rules.apply(camp, new CancelTraining(firstRiders), now).camp();
+
+        assertEquals(guardians, after.army().queue().getFirst());
+        assertEquals(now, after.army().queue().getLast().startsAt(), "the second rider batch moves up to now");
+    }
 }

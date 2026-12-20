@@ -9,6 +9,8 @@ public final class RuleViolation extends RuntimeException {
         OVERLAPS,
         LIMIT_REACHED,
         BUILDER_BUSY,
+        NO_STABLE,
+        STABLE_FULL,
         ALREADY_UPGRADING,
         MAX_LEVEL,
         CAPPED_BY_SABHA,

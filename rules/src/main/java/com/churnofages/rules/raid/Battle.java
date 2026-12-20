@@ -40,6 +40,9 @@ import java.util.function.Function;
  *       buildings where they can, breaking through only if they can't.</li>
  *   <li>Defenders wait at their post by the barracks, leave it for a raider within sight, and
  *       go back when no raider is near.</li>
+ *   <li>Riders (Gandharva riders, night raiders) ride past defenders, fighting only one that
+ *       is already within reach, and head for fields and timber yards first. Their first blow
+ *       after a run of a few tiles is a charge that lands several seconds of damage at once.</li>
  *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
  * </ul>
  */
@@ -342,21 +345,22 @@ public final class Battle {
     }
 
     private void actRaider(Fighter f, double dt) {
-        Fighter enemy = nearestFighter(Side.DEFENDER, f.x, f.y, settings.attackerSight());
+        boolean rider = !f.champion && settings.isRider(f.unit);
+        Fighter enemy = nearestFighter(Side.DEFENDER, f.x, f.y, rider ? f.reach : settings.attackerSight());
         if (enemy != null) {
             engageFighter(f, enemy, dt);
             return;
         }
         Structure target = f.target;
         if (target == null || !target.standing()) {
-            target = nearestStructure(f.x, f.y);
+            target = rider ? nearestStore(f.x, f.y) : nearestStructure(f.x, f.y);
             f.target = target;
         }
         if (target == null) {
             return;
         }
         if (target.distanceTo(f.x, f.y) <= f.reach + EPSILON) {
-            hit(target, f.dps * dt);
+            hit(target, blow(f, dt));
             return;
         }
         double[] goal = target.closestPoint(f.x, f.y);
@@ -374,7 +378,7 @@ public final class Battle {
 
     private void engageFighter(Fighter f, Fighter enemy, double dt) {
         if (distance(f.x, f.y, enemy.x, enemy.y) <= f.reach + EPSILON) {
-            hit(enemy, f.dps * dt);
+            hit(enemy, blow(f, dt));
         } else {
             moveToward(f, enemy.x, enemy.y, dt, null);
         }
@@ -396,7 +400,7 @@ public final class Battle {
         double ny = f.y + dy / dist * step;
         Structure blocker = blockerAt(nx, ny, goal);
         if (blocker == null) {
-            f.moveTo(nx, ny);
+            f.run(nx, ny);
             return;
         }
         if (f.side == Side.RAIDER && blocker.type == BuildingType.WALL) {
@@ -423,7 +427,7 @@ public final class Battle {
                 : new double[][]{{f.x, sy}, {sx, f.y}};
         for (double[] t : tries) {
             if (Math.abs(t[0] - f.x) + Math.abs(t[1] - f.y) > EPSILON && blockerAt(t[0], t[1], goal) == null) {
-                f.moveTo(t[0], t[1]);
+                f.run(t[0], t[1]);
                 return;
             }
         }
@@ -464,6 +468,36 @@ public final class Battle {
             }
         }
         return best;
+    }
+
+    /**
+     * The damage a fighter deals this step. A rider's first blow after running far enough is a
+     * charge: several seconds of its damage at once. Any blow ends the run.
+     */
+    private double blow(Fighter f, double dt) {
+        double damage = f.dps * dt;
+        if (!f.champion && settings.isRider(f.unit) && f.ran >= settings.chargeDistance() - EPSILON) {
+            damage = f.dps * settings.chargeBlowSeconds();
+        }
+        f.ran = 0;
+        return damage;
+    }
+
+    /** The nearest standing field or timber yard, or else the nearest standing building that isn't a wall. */
+    private Structure nearestStore(double x, double y) {
+        Structure best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Structure s : structures) {
+            if (!s.standing() || (s.type != BuildingType.FIELDS && s.type != BuildingType.TIMBER_YARD)) {
+                continue;
+            }
+            double d = s.distanceTo(x, y);
+            if (d < bestDistance) {
+                best = s;
+                bestDistance = d;
+            }
+        }
+        return best != null ? best : nearestStructure(x, y);
     }
 
     private Structure nearestStructure(double x, double y) {
@@ -607,6 +641,8 @@ public final class Battle {
         double x;
         double y;
         double hp;
+        /** Tiles run since this fighter last struck: a rider's charge needs a run. */
+        double ran;
         Structure target;
 
         Fighter(String id, Side side, UnitType unit, boolean champion, double x, double y, double hp, double dps,
@@ -637,6 +673,12 @@ public final class Battle {
         void moveTo(double nx, double ny) {
             x = nx;
             y = ny;
+        }
+
+        /** Moves under its own power, counting the run toward a charge. */
+        void run(double nx, double ny) {
+            ran += Math.hypot(nx - x, ny - y);
+            moveTo(nx, ny);
         }
 
         FighterView view() {

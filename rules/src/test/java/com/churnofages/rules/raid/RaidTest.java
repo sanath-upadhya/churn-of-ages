@@ -2,6 +2,7 @@ package com.churnofages.rules.raid;
 
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.UnitSpec;
 import com.churnofages.rules.model.Army;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
@@ -345,5 +346,67 @@ class RaidTest {
         Battle battle = raids.start(setup(emptyAsuraCamp(), 1, 0));
         battle.runTo(10);
         assertNull(battle.result());
+    }
+
+    // ---------------------------------------------------------------- riders
+
+    private Battle riderRaid(Camp defender) {
+        Camp raider = rules.newCamp(Faction.DEVA, T0)
+                .withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GANDHARVA_RIDER, 1)));
+        Battle battle = raids.start(new RaidSetup(SEED, defender, Map.of(UnitType.GANDHARVA_RIDER, 1)));
+        battle.apply(new DropTroops(0, UnitType.GANDHARVA_RIDER, 1, 0.5, 8));
+        return battle;
+    }
+
+    private static Battle.StructureView structure(Battle battle, String id) {
+        return battle.structures().stream().filter(st -> st.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void ridersGoForFieldsBeforeTheNearerSabha() {
+        Building fields = new Building("b2", BuildingType.FIELDS, 18, 12, 1, null);
+        Battle battle = riderRaid(asuraCamp(List.of(fields), Map.of()));
+
+        while (!battle.ended() && !structure(battle, "b2").destroyed()) {
+            battle.step();
+        }
+
+        assertTrue(structure(battle, "b2").destroyed());
+        Battle.StructureView sabha = battle.structures().stream()
+                .filter(st -> st.type() == BuildingType.SABHA).findFirst().orElseThrow();
+        assertEquals(sabha.maxHp(), sabha.hp(), 1e-9);
+    }
+
+    @Test
+    void aRidersFirstBlowAfterAGallopIsACharge() {
+        Building fields = new Building("b2", BuildingType.FIELDS, 4, 7, 1, null);
+        Battle battle = riderRaid(asuraCamp(List.of(fields), Map.of()));
+        UnitSpec rider = rules.unitCatalog().spec(UnitType.GANDHARVA_RIDER);
+        double charge = rider.damagePerSecond() * settings.chargeBlowSeconds();
+
+        double before = structure(battle, "b2").hp();
+        double after = before;
+        while (!battle.ended() && after == before) {
+            battle.step();
+            after = structure(battle, "b2").hp();
+        }
+
+        assertEquals(charge, before - after, 1e-6);
+        // The next blow is an ordinary one.
+        battle.step();
+        assertEquals(rider.damagePerSecond() * settings.tickSeconds(), after - structure(battle, "b2").hp(), 1e-6);
+    }
+
+    @Test
+    void ridersRidePastDefendersOutOfReach() {
+        Building barracks = new Building("b2", BuildingType.BARRACKS, 3, 2, 1, null);
+        Building fields = new Building("b3", BuildingType.FIELDS, 18, 12, 1, null);
+        Battle battle = riderRaid(asuraCamp(List.of(barracks, fields), Map.of(UnitType.DANAVA_WARRIOR, 1)));
+
+        battle.runTo(5);
+        Battle.FighterView rider = battle.fighters().stream()
+                .filter(fv -> fv.unit() == UnitType.GANDHARVA_RIDER).findFirst().orElseThrow();
+        // Five steps in, it has kept riding (a guardian would have stopped to fight).
+        assertTrue(rider.x() > 0.5 + 0.5, "rider moved on to " + rider.x());
     }
 }
