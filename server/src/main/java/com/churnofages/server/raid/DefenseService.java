@@ -1,6 +1,6 @@
 package com.churnofages.server.raid;
 
-import com.churnofages.rules.chapter.KamadhenuRules.RivalRaid;
+import com.churnofages.rules.chapter.ChapterRules.RivalRaid;
 import com.churnofages.rules.raid.Battle;
 import com.churnofages.rules.raid.RaidRules;
 import com.churnofages.rules.raid.RaidSetup;

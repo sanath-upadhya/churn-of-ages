@@ -3,7 +3,8 @@ package com.churnofages.rules.chapter;
 import java.time.Instant;
 
 /**
- * Where Kamadhenu stands in chapter one. Before it rises every field is null and the counts are 0.
+ * Where one chapter's treasure stands: Kamadhenu in chapter one, and so on. Before it rises every
+ * field is null and the counts are 0.
  *
  * @param roseAt             when it rose at the shore altar
  * @param holder             who has it now
@@ -12,11 +13,11 @@ import java.time.Instant;
  * @param heldSince          when the current holder took it
  * @param holdEndsAt         while the player holds it: when the chapter is won if they still do
  * @param nextRivalRaidAt    while the player holds it: when the rival next tries to raid for it
- * @param rivalRaidsLaunched rival raids for Kamadhenu so far, used to give each its own seed
+ * @param rivalRaidsLaunched rival raids for the treasure so far, used to give each its own seed
  * @param rivalRaidsThisHold rival raids since the player last claimed it
- * @param wonAt              when the player finished the chapter by holding it to the end
+ * @param wonAt              when the player finished the chapter by holding it to the end; they keep it for good
  */
-public record KamadhenuState(
+public record TreasureState(
         Instant roseAt,
         Holder holder,
         boolean playerWindow,
@@ -35,8 +36,8 @@ public record KamadhenuState(
         RIVAL
     }
 
-    public static final KamadhenuState NOT_RISEN =
-            new KamadhenuState(null, null, false, null, null, null, null, 0, 0, null);
+    public static final TreasureState NOT_RISEN =
+            new TreasureState(null, null, false, null, null, null, null, 0, 0, null);
 
     public boolean risen() {
         return roseAt != null;
@@ -60,32 +61,32 @@ public record KamadhenuState(
         return holder == Holder.ALTAR && playerWindow && now.isBefore(windowEndsAt);
     }
 
-    KamadhenuState takenBy(Holder newHolder, Instant at) {
-        return new KamadhenuState(roseAt, newHolder, playerWindow, windowEndsAt, at, null, null,
+    TreasureState takenBy(Holder newHolder, Instant at) {
+        return new TreasureState(roseAt, newHolder, playerWindow, windowEndsAt, at, null, null,
                 rivalRaidsLaunched, 0, wonAt);
     }
 
-    KamadhenuState claimedByPlayer(Instant at, ChapterSettings settings) {
-        return new KamadhenuState(roseAt, Holder.PLAYER, playerWindow, windowEndsAt, at,
+    TreasureState claimedByPlayer(Instant at, ChapterSettings settings) {
+        return new TreasureState(roseAt, Holder.PLAYER, playerWindow, windowEndsAt, at,
                 at.plus(settings.holdToWin()), at.plus(settings.firstRivalRaid()), rivalRaidsLaunched, 0, null);
     }
 
-    KamadhenuState afterRivalRaid(Instant at, boolean rivalWon, ChapterSettings settings) {
+    TreasureState afterRivalRaid(Instant at, boolean rivalWon, ChapterSettings settings) {
         if (rivalWon) {
-            return new KamadhenuState(roseAt, Holder.RIVAL, playerWindow, windowEndsAt, at, null, null,
+            return new TreasureState(roseAt, Holder.RIVAL, playerWindow, windowEndsAt, at, null, null,
                     rivalRaidsLaunched + 1, 0, null);
         }
-        return new KamadhenuState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt,
+        return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt,
                 at.plus(settings.rivalRaidInterval()), rivalRaidsLaunched + 1, rivalRaidsThisHold + 1, null);
     }
 
-    KamadhenuState rivalWaits(Instant until) {
-        return new KamadhenuState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, until,
+    TreasureState rivalWaits(Instant until) {
+        return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, until,
                 rivalRaidsLaunched, rivalRaidsThisHold, wonAt);
     }
 
-    KamadhenuState wonAt(Instant at) {
-        return new KamadhenuState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, null,
+    TreasureState wonAt(Instant at) {
+        return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, null,
                 rivalRaidsLaunched, rivalRaidsThisHold, at);
     }
 }

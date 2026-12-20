@@ -11,6 +11,7 @@ import com.churnofages.rules.raid.RaidViolation;
 import com.churnofages.rules.raid.RaidViolation.Reason;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.chapter.ChapterService;
+import com.churnofages.server.chapter.ChapterService.ChapterSnapshot;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.ChurnSnapshot;
 import com.churnofages.server.churn.RivalMapper;
@@ -30,7 +31,7 @@ import java.util.Optional;
 import java.util.function.LongFunction;
 
 /**
- * Live raids on the computer-run rival's camp, or on the shore altar while Kamadhenu waits there
+ * Live raids on the computer-run rival's camp, or on the shore altar while a treasure waits there
  * in the player's window. The battle runs on the server's clock: every
  * request replays it from its seed and inputs up to now, so the server alone decides what
  * happened. A raid that ran out of time while nobody was looking is finished on the next request.
@@ -114,7 +115,8 @@ public class RaidService {
         dismiss(playerId);
 
         boolean altar = target == Target.ALTAR;
-        boolean altarOpen = altar && chapterService.state(playerId).state().altarOpen(clock.instant());
+        ChapterSnapshot chapter = altar ? chapterService.state(playerId) : null;
+        boolean altarOpen = altar && chapter.state().altarOpen(clock.instant());
         ChurnSnapshot snapshot = churnService.state(playerId);
         Camp raider = snapshot.camp().result().camp();
         Instant now = snapshot.serverTime();
@@ -122,7 +124,7 @@ public class RaidService {
         if (altar && !altarOpen) {
             throw new RaidViolation(Reason.ALTAR_CLOSED, "The shore altar isn't yours to raid right now");
         }
-        Camp defender = altar ? chapterService.rules().altarCamp(snapshot.rival().camp(), now)
+        Camp defender = altar ? chapterService.altarCamp(chapter, snapshot.rival().camp(), now)
                 : snapshot.rival().camp();
 
         RaidDocument doc = new RaidDocument();
@@ -210,7 +212,7 @@ public class RaidService {
     /**
      * Saves the raid as finished, then applies its losses and loot to both camps. The altar's
      * guards are the rival's own troops, so their losses come off the rival's camp too. A win
-     * on the altar, or on the rival's camp while it holds Kamadhenu, claims the treasure.
+     * on the altar, or on the rival's camp while it holds the chapter's treasure, claims the treasure.
      */
     private void finish(RaidDocument doc, Battle battle) {
         RaidResult result = battle.result();
