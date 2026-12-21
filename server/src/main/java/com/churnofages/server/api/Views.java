@@ -45,19 +45,20 @@ public final class Views {
             int builders,
             long buildersBusy,
             long storageCap,
+            long tapasCap,
             List<BuildingView> buildings,
             Map<Resource, ResourceView> resources,
             ArmyView army,
             List<Treasure> treasures) {
 
-        static CampView of(Camp camp, long storageCap, TrainingStatus training) {
+        static CampView of(Camp camp, long storageCap, long tapasCap, TrainingStatus training) {
             Map<Resource, ResourceView> resources = new EnumMap<>(Resource.class);
             for (Resource resource : Resource.values()) {
                 ResourceStock stock = camp.stock(resource);
                 resources.put(resource, new ResourceView(stock.amount(), stock.ratePerHour(), stock.asOf()));
             }
             return new CampView(camp.faction(), camp.mapWidth(), camp.mapHeight(), camp.builders(),
-                    camp.buildersBusy(), storageCap,
+                    camp.buildersBusy(), storageCap, tapasCap,
                     camp.buildings().stream().map(BuildingView::of).toList(), resources,
                     ArmyView.of(camp, training), camp.treasures().stream().sorted().toList());
         }
@@ -159,10 +160,10 @@ public final class Views {
     }
 
     public record LevelView(int level, long grain, long timber, long buildSeconds, long grainPerHour,
-                            long timberPerHour, long storageCap) {
+                            long timberPerHour, long storageCap, long tapasPerHour, long tapasStorage) {
         static LevelView of(LevelSpec l) {
             return new LevelView(l.level(), l.cost().grain(), l.cost().timber(), l.buildTime().toSeconds(),
-                    l.grainPerHour(), l.timberPerHour(), l.storageCap());
+                    l.grainPerHour(), l.timberPerHour(), l.storageCap(), l.tapasPerHour(), l.tapasStorage());
         }
     }
 }

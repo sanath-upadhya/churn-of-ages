@@ -327,6 +327,26 @@ class RaidTest {
     }
 
     @Test
+    void tapasTakenGoesOnlyAsFarAsTheRaidersRitualGroundsStore() {
+        Camp raider = devaCamp(1, 0);
+        Camp defender = emptyAsuraCamp();
+        Map<Resource, ResourceStock> stores = new EnumMap<>(defender.resources());
+        stores.put(Resource.TAPAS, new ResourceStock(200, 0, T0));
+        defender = defender.withResources(stores);
+        RaidResult result = new RaidResult(EndReason.TIME_UP, 1800, 50, false, true, 0, 0, 40,
+                Map.of(), Map.of(), false);
+        Instant end = T0.plusSeconds(180);
+
+        assertEquals(160, raids.applyToDefender(defender, result, end).stock(Resource.TAPAS).amount(), 1e-9);
+        // With no ritual ground the raider has nowhere to keep it.
+        assertEquals(0, raids.applyToRaider(raider, result, end).stock(Resource.TAPAS).amount(), 1e-9);
+        Camp withGround = raider.withBuildings(new java.util.ArrayList<>(raider.buildings()) {{
+            add(new com.churnofages.rules.model.Building("rg", com.churnofages.rules.model.BuildingType.RITUAL_GROUND, 1, 1, 1, null));
+        }});
+        assertEquals(40, raids.applyToRaider(withGround, result, end).stock(Resource.TAPAS).amount(), 1e-9);
+    }
+
+    @Test
     void lootNeverPushesTheRaiderPastTheirStorageCapOrTheDefenderBelowZero() {
         Camp raider = devaCamp(1, 0);
         long cap = rules.storageCap(raider);

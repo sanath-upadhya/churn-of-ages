@@ -101,6 +101,7 @@ export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
                 <dd>
                   <span className="cost-grain">{defense.lootGrain} grain</span>,{' '}
                   <span className="cost-timber">{defense.lootTimber} timber</span>
+                  {defense.lootTapas > 0 && (<>, <span className="cost-tapas">{defense.lootTapas} tapas</span></>)}
                 </dd>
                 <dt>You lost</dt>
                 <dd>{losses(defense.yourLosses)}</dd>

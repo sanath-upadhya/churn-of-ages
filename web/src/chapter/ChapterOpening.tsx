@@ -26,9 +26,9 @@ const OPENINGS: Record<number, Opening> = {
     lines: [
       'The churning goes on, and the ocean of milk begins to darken.',
       'At 45% Halahala, a poison that could burn the three worlds, will rise and spread over both camps.',
-      'Nothing can be claimed this time. Both sides will have to contain it.',
+      'Nothing can be claimed this time. Both sides will have to contain it, and containing it costs tapas.',
     ],
-    news: 'The meter runs on to the poison at 45%.',
+    news: 'New: the ritual ground, which makes tapas for containing the poison, at Sabha level 2.',
   },
 };
 

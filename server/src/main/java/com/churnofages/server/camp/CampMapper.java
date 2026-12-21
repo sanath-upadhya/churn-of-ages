@@ -28,6 +28,10 @@ public final class CampMapper {
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource resource : Resource.values()) {
             ResourceDoc stored = doc.getResources().get(resource.name());
+            if (stored == null && resource == Resource.TAPAS) {
+                // Saved before tapas existed: the camp fills it in at 0.
+                continue;
+            }
             if (stored == null) {
                 throw new IllegalStateException("Camp " + doc.getId() + " has no " + resource);
             }

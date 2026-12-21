@@ -113,10 +113,10 @@ public final class RaidRules {
      */
     public Camp applyToRaider(Camp raider, RaidResult result, Instant now) {
         Army army = raider.army().withUnits(subtract(raider.army().units(), result.attackerLosses()));
-        long cap = rules.storageCap(raider);
         Map<Resource, ResourceStock> resources = new EnumMap<>(raider.resources());
-        add(resources, Resource.GRAIN, result.lootGrain(), cap, now);
-        add(resources, Resource.TIMBER, result.lootTimber(), cap, now);
+        add(resources, Resource.GRAIN, result.lootGrain(), rules.storageCap(raider, Resource.GRAIN), now);
+        add(resources, Resource.TIMBER, result.lootTimber(), rules.storageCap(raider, Resource.TIMBER), now);
+        add(resources, Resource.TAPAS, result.lootTapas(), rules.storageCap(raider, Resource.TAPAS), now);
         return raider.withArmy(army).withResources(resources);
     }
 
@@ -130,6 +130,7 @@ public final class RaidRules {
         Map<Resource, ResourceStock> resources = new EnumMap<>(defender.resources());
         take(resources, Resource.GRAIN, result.lootGrain(), now);
         take(resources, Resource.TIMBER, result.lootTimber(), now);
+        take(resources, Resource.TAPAS, result.lootTapas(), now);
         return defender.withArmy(army).withResources(resources);
     }
 

@@ -79,6 +79,8 @@ export interface ResultView {
   sabhaDestroyed: boolean;
   lootGrain: number;
   lootTimber: number;
+  /** Tapas taken from the defender's ritual grounds. */
+  lootTapas: number;
   raiderLosses: LossView[];
   defenderLosses: LossView[];
   championFell: boolean;
@@ -110,6 +112,7 @@ export interface RaidView {
   destructionPercent: number;
   lootGrain: number;
   lootTimber: number;
+  lootTapas: number;
   fighters: FighterView[];
   structures: StructureView[];
   result: ResultView | null;

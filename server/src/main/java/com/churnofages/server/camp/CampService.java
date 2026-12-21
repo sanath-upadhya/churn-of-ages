@@ -97,6 +97,11 @@ public class CampService {
         return rules.storageCap(camp);
     }
 
+    /** The most tapas the camp can store: what its ritual grounds hold. */
+    public long tapasCap(Camp camp) {
+        return rules.storageCap(camp, com.churnofages.rules.model.Resource.TAPAS);
+    }
+
     public TrainingStatus trainingStatus(Camp camp) {
         return rules.trainingStatus(camp);
     }

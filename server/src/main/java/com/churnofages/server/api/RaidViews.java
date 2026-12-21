@@ -49,6 +49,7 @@ public final class RaidViews {
             int destructionPercent,
             long lootGrain,
             long lootTimber,
+            long lootTapas,
             List<FighterView> fighters,
             List<StructureView> structures,
             ResultView result) {
@@ -101,6 +102,7 @@ public final class RaidViews {
                     battle.destructionPercent(),
                     battle.lootGrain(),
                     battle.lootTimber(),
+                    battle.lootTapas(),
                     battle.fighters().stream().map(f -> FighterView.of(f, rules)).toList(),
                     battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
                     result == null ? null : ResultView.of(result, rules));
@@ -140,11 +142,11 @@ public final class RaidViews {
 
     /** How the raid ended. {@code reason} is TIME_UP, RETREAT, ALL_DESTROYED or RAIDERS_GONE. */
     public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
-                             long lootGrain, long lootTimber, List<LossView> raiderLosses,
+                             long lootGrain, long lootTimber, long lootTapas, List<LossView> raiderLosses,
                              List<LossView> defenderLosses, boolean championFell) {
         static ResultView of(RaidResult r, Rules rules) {
             return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
-                    r.lootGrain(), r.lootTimber(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
+                    r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
                     r.championFell());
         }
     }

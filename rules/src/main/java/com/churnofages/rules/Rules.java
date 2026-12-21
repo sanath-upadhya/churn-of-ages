@@ -76,6 +76,7 @@ public final class Rules {
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         resources.put(Resource.GRAIN, new ResourceStock(STARTING_GRAIN, 0, now));
         resources.put(Resource.TIMBER, new ResourceStock(STARTING_TIMBER, 0, now));
+        resources.put(Resource.TAPAS, new ResourceStock(0, 0, now));
         Camp camp = new Camp(faction, MAP_WIDTH, MAP_HEIGHT, STARTING_BUILDERS, 2,
                 List.of(new Building("b1", BuildingType.SABHA, x, y, 1, null)), resources);
         return settler.withCurrentRates(camp);
@@ -111,6 +112,11 @@ public final class Rules {
     /** The most of each resource the camp can store, set by the Sabha's level. */
     public long storageCap(Camp camp) {
         return settler.storageCap(camp);
+    }
+
+    /** The most of this resource the camp can store: the Sabha caps grain and timber, the ritual grounds tapas. */
+    public long storageCap(Camp camp, Resource resource) {
+        return settler.storageCap(camp, resource);
     }
 
     /**

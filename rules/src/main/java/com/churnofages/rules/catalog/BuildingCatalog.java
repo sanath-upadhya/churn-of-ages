@@ -111,11 +111,24 @@ public final class BuildingCatalog {
                         "An asura stake holding one of the horse's ropes.",
                         1, 1,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
-                        List.of(0, 0, 0))));
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.RITUAL_GROUND, "Ritual ground",
+                        "Makes and stores tapas, the spiritual energy that pays for containing the poison. Needs a level 2 Sabha.",
+                        2, 2,
+                        List.of(
+                                ritual(1, 500, 700, Duration.ofMinutes(8), 30, 300),
+                                ritual(2, 1_200, 1_600, Duration.ofMinutes(18), 60, 600),
+                                ritual(3, 2_500, 3_200, Duration.ofMinutes(40), 100, 1_000)),
+                        List.of(0, 1, 1))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,
                                    long grainPerHour, long timberPerHour, long storageCap) {
         return new LevelSpec(level, new Cost(grain, timber), time, grainPerHour, timberPerHour, storageCap);
+    }
+
+    private static LevelSpec ritual(int level, long grain, long timber, Duration time, long tapasPerHour,
+                                    long tapasStorage) {
+        return new LevelSpec(level, new Cost(grain, timber), time, 0, 0, 0, tapasPerHour, tapasStorage);
     }
 }

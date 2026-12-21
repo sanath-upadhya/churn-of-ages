@@ -63,7 +63,7 @@ public class RaidDocument {
 
     public record ResultDoc(String reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
                             boolean victory, long lootGrain, long lootTimber, Map<String, Integer> attackerLosses,
-                            Map<String, Integer> defenderLosses, boolean championFell) {
+                            Map<String, Integer> defenderLosses, boolean championFell, long lootTapas) {
     }
 
     public String getId() { return id; }

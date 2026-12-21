@@ -36,11 +36,14 @@ export function BuildingPanel({ camp, building, spec, nowMs, busy, onUpgrade, on
       </p>
       <p className="build-desc">{spec.description}</p>
 
-      {current && (current.grainPerHour > 0 || current.timberPerHour > 0 || current.storageCap > 0) && (
+      {current && (current.grainPerHour > 0 || current.timberPerHour > 0 || current.storageCap > 0
+        || current.tapasPerHour > 0) && (
         <dl className="stats">
           {current.grainPerHour > 0 && (<><dt>Grain</dt><dd>{current.grainPerHour} an hour</dd></>)}
           {current.timberPerHour > 0 && (<><dt>Timber</dt><dd>{current.timberPerHour} an hour</dd></>)}
-          {current.storageCap > 0 && (<><dt>Storage</dt><dd>{current.storageCap.toLocaleString()} of each resource</dd></>)}
+          {current.storageCap > 0 && (<><dt>Storage</dt><dd>{current.storageCap.toLocaleString()} of grain and timber</dd></>)}
+          {current.tapasPerHour > 0 && (<><dt>Tapas</dt><dd>{current.tapasPerHour} an hour</dd></>)}
+          {current.tapasStorage > 0 && (<><dt>Stores</dt><dd>{current.tapasStorage.toLocaleString()} tapas</dd></>)}
         </dl>
       )}
 
@@ -60,7 +63,10 @@ export function BuildingPanel({ camp, building, spec, nowMs, busy, onUpgrade, on
               Produces {next.grainPerHour > 0 ? `${next.grainPerHour} grain` : `${next.timberPerHour} timber`} an hour
             </p>
           )}
-          {next.storageCap > 0 && <p className="hint">Stores {next.storageCap.toLocaleString()} of each resource</p>}
+          {next.storageCap > 0 && <p className="hint">Stores {next.storageCap.toLocaleString()} of grain and timber</p>}
+          {next.tapasPerHour > 0 && (
+            <p className="hint">Makes {next.tapasPerHour} tapas an hour and stores {next.tapasStorage.toLocaleString()}</p>
+          )}
           <button type="button" disabled={reason !== null || busy} onClick={() => onUpgrade(building.id)}>
             {reason ?? `Upgrade to level ${next.level}`}
           </button>
