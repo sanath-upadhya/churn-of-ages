@@ -133,12 +133,16 @@ class GameApiTest {
     void theCatalogListsEveryBuilding() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.buildings.length()").value(11))
+                .andExpect(jsonPath("$.buildings.length()").value(12))
                 .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
                 .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30))
                 .andExpect(jsonPath("$.buildings[10].type").value("RITUAL_GROUND"))
                 .andExpect(jsonPath("$.buildings[10].levels[0].tapasPerHour").value(30))
-                .andExpect(jsonPath("$.buildings[10].levels[0].tapasStorage").value(300));
+                .andExpect(jsonPath("$.buildings[10].levels[0].tapasStorage").value(300))
+                .andExpect(jsonPath("$.buildings[11].type").value("SIEGE_WORKSHOP"))
+                .andExpect(jsonPath("$.buildings[11].maxCountBySabhaLevel[2]").value(1))
+                .andExpect(jsonPath("$.training.units[?(@.type == 'GAJA_RAM')].trainedAt").value("SIEGE_WORKSHOP"))
+                .andExpect(jsonPath("$.training.siegeLevels[0].units").value(2));
     }
 
     @Test

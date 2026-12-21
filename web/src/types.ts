@@ -3,7 +3,7 @@
 /** ALTAR is the shore altar on a treasure's raid map; nobody builds one in a camp. */
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
-  | 'RITUAL_GROUND';
+  | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER';
@@ -74,7 +74,17 @@ export interface ArmyView {
   ridersUsed: number;
   /** The stable queue's batch slots. */
   stableSlots: number;
+  /** Finished siege workshop level; 0 when there is none yet. */
+  siegeLevel?: number;
+  /** How many siege units the workshop holds, built and queued. */
+  siegeCap?: number;
+  siegeUsed?: number;
+  /** The workshop queue's batch slots. */
+  siegeSlots?: number;
 }
+
+/** A building that trains units, each with its own queue. */
+export type TrainingBuilding = 'BARRACKS' | 'STABLE' | 'SIEGE_WORKSHOP';
 
 export type EventView = BuildingEventView | TrainingEventView;
 
@@ -138,7 +148,7 @@ export interface UnitSpecView {
   damagePerSecond: number;
   range: number;
   /** The building that trains it; barracksLevel is that building's level that unlocks it. */
-  trainedAt: 'BARRACKS' | 'STABLE';
+  trainedAt: TrainingBuilding;
 }
 
 export interface StableLevelSpecView {
@@ -159,6 +169,7 @@ export interface CatalogView {
     units: UnitSpecView[];
     barracksLevels: BarracksLevelSpecView[];
     stableLevels: StableLevelSpecView[];
+    siegeLevels?: { level: number; units: number; queueSlots: number }[];
   };
 }
 

@@ -2,6 +2,7 @@ package com.churnofages.rules;
 
 import com.churnofages.rules.RuleViolation.Reason;
 import com.churnofages.rules.catalog.BarracksLevelSpec;
+import com.churnofages.rules.catalog.SiegeLevelSpec;
 import com.churnofages.rules.catalog.StableLevelSpec;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.UnitSpec;
@@ -49,6 +50,7 @@ final class Training {
         int space = 0;
         int slots = 0;
         int stableLevel = 0;
+        int siegeLevel = 0;
         for (Building building : camp.buildings()) {
             if (building.type() == BuildingType.BARRACKS && building.level() > 0) {
                 BarracksLevelSpec spec = units.barracksLevel(building.level());
@@ -57,31 +59,41 @@ final class Training {
                 slots += spec.queueSlots();
             } else if (building.type() == BuildingType.STABLE && building.level() > 0) {
                 stableLevel = Math.max(stableLevel, building.level());
+            } else if (building.type() == BuildingType.SIEGE_WORKSHOP && building.level() > 0) {
+                siegeLevel = Math.max(siegeLevel, building.level());
             }
         }
         StableLevelSpec stable = units.stableLevel(stableLevel);
+        SiegeLevelSpec siege = units.siegeLevel(siegeLevel);
         Army army = camp.army();
         int used = 0;
         int riders = 0;
+        int siegeUnits = 0;
         for (UnitType type : UnitType.values()) {
             used += army.count(type) * units.spec(type).housing();
             if (trainedAt(type) == BuildingType.STABLE) {
                 riders += army.count(type);
+            } else if (trainedAt(type) == BuildingType.SIEGE_WORKSHOP) {
+                siegeUnits += army.count(type);
             }
         }
         int barracksBatches = 0;
         int stableBatches = 0;
+        int siegeBatches = 0;
         for (TrainingBatch batch : army.queue()) {
             used += batch.remaining() * units.spec(batch.type()).housing();
             if (trainedAt(batch.type()) == BuildingType.STABLE) {
                 riders += batch.remaining();
                 stableBatches++;
+            } else if (trainedAt(batch.type()) == BuildingType.SIEGE_WORKSHOP) {
+                siegeUnits += batch.remaining();
+                siegeBatches++;
             } else {
                 barracksBatches++;
             }
         }
         return new TrainingStatus(level, space, used, slots, barracksBatches, stableLevel, stable.riders(), riders,
-                stable.queueSlots(), stableBatches);
+                stable.queueSlots(), stableBatches, siegeLevel, siege.units(), siegeUnits, siege.queueSlots(), siegeBatches);
     }
 
     private BuildingType trainedAt(UnitType type) {
@@ -147,6 +159,25 @@ final class Training {
                         ? "Your stable is full. Upgrade it for more riders."
                         : "Only " + roomInStable + " more " + plural(spec) + " fit in your stable");
             }
+        } else if (spec.trainedAt() == BuildingType.SIEGE_WORKSHOP) {
+            if (status.siegeLevel() < 1) {
+                throw new RuleViolation(Reason.NO_WORKSHOP, "Build a siege workshop before building " + plural(spec));
+            }
+            if (spec.barracksLevel() > status.siegeLevel()) {
+                throw new RuleViolation(Reason.UNIT_LOCKED,
+                        "Raise the siege workshop to level " + spec.barracksLevel() + " to build " + plural(spec));
+            }
+            if (status.siegeQueued() >= status.siegeSlots()) {
+                throw new RuleViolation(Reason.QUEUE_FULL,
+                        "The siege workshop's queue is full. Wait for a batch to finish or cancel one.");
+            }
+            int room = status.siegeCap() - status.siegeUsed();
+            if (command.count() > room) {
+                throw new RuleViolation(Reason.WORKSHOP_FULL, room <= 0
+                        ? "Your siege workshop is full. Upgrade it for more siege units."
+                        : "Only " + room + " more " + (room == 1 ? spec.name().toLowerCase() : plural(spec))
+                        + " fit in your siege workshop");
+            }
         } else {
             if (status.barracksLevel() < 1) {
                 throw new RuleViolation(Reason.NO_BARRACKS, "Build a barracks before training units");
@@ -169,7 +200,7 @@ final class Training {
         Camp paid = Rules.spend(camp, total);
 
         Army army = paid.army();
-        // The barracks and the stable each train one batch at a time, side by side.
+        // The barracks, the stable and the siege workshop each train one batch at a time, side by side.
         Instant startsAt = army.queue().stream()
                 .filter(b -> trainedAt(b.type()) == spec.trainedAt())
                 .reduce((first, second) -> second)

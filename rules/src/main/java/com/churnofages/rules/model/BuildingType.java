@@ -5,7 +5,8 @@ package com.churnofages.rules.model;
  * only stands on the map of an altar raid. The stable comes with chapter two, and so do the shore
  * dais, where the seven-headed horse stands, and the asura snare stakes that hold it: like the
  * altar, they stand only on a treasure raid's map. The ritual ground, which makes and stores
- * tapas, comes with chapter three.
+ * tapas, comes with chapter three. The siege workshop, which builds siege units, comes with
+ * chapter four.
  */
 public enum BuildingType {
     SABHA,
@@ -18,5 +19,6 @@ public enum BuildingType {
     STABLE,
     DAIS,
     SNARE,
-    RITUAL_GROUND
+    RITUAL_GROUND,
+    SIEGE_WORKSHOP
 }

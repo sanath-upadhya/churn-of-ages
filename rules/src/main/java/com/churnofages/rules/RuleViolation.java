@@ -24,7 +24,9 @@ public final class RuleViolation extends RuntimeException {
         WRONG_FACTION,
         POISONED,
         NO_POISON,
-        NOT_POISONED
+        NOT_POISONED,
+        NO_WORKSHOP,
+        WORKSHOP_FULL
     }
 
     private final Reason reason;

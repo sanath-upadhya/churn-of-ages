@@ -21,6 +21,7 @@ public final class UnitCatalog {
     private final Map<UnitType, UnitSpec> units;
     private final List<BarracksLevelSpec> barracksLevels;
     private final List<StableLevelSpec> stableLevels;
+    private final List<SiegeLevelSpec> siegeLevels;
 
     public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels) {
         this(units, barracksLevels, List.of());
@@ -28,6 +29,11 @@ public final class UnitCatalog {
 
     public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels,
                        List<StableLevelSpec> stableLevels) {
+        this(units, barracksLevels, stableLevels, List.of());
+    }
+
+    public UnitCatalog(List<UnitSpec> units, List<BarracksLevelSpec> barracksLevels,
+                       List<StableLevelSpec> stableLevels, List<SiegeLevelSpec> siegeLevels) {
         Map<UnitType, UnitSpec> byType = new EnumMap<>(UnitType.class);
         for (UnitSpec spec : units) {
             byType.put(spec.type(), spec);
@@ -43,6 +49,19 @@ public final class UnitCatalog {
         this.units = Map.copyOf(byType);
         this.barracksLevels = List.copyOf(barracksLevels);
         this.stableLevels = List.copyOf(stableLevels);
+        this.siegeLevels = List.copyOf(siegeLevels);
+    }
+
+    public List<SiegeLevelSpec> siegeLevels() {
+        return siegeLevels;
+    }
+
+    /** What a siege workshop of this finished level gives; level 0 (still being built, or none) gives nothing. */
+    public SiegeLevelSpec siegeLevel(int level) {
+        if (level < 1 || siegeLevels.isEmpty()) {
+            return new SiegeLevelSpec(0, 0, 0);
+        }
+        return siegeLevels.get(Math.min(level, siegeLevels.size()) - 1);
     }
 
     public UnitSpec spec(UnitType type) {
@@ -105,7 +124,11 @@ public final class UnitCatalog {
                                 new Cost(90, 40), Duration.ofSeconds(45), 2, 1, 150, 16, 1, BuildingType.STABLE),
                         new UnitSpec(UnitType.NIGHT_RAIDER, "Night raider",
                                 "Fast asura riders with torches. They ride past defenders to fields and timber yards.",
-                                new Cost(80, 45), Duration.ofSeconds(40), 2, 1, 130, 18, 1, BuildingType.STABLE)),
+                                new Cost(80, 45), Duration.ofSeconds(40), 2, 1, 130, 18, 1, BuildingType.STABLE),
+                        // Chapter four's siege units, built at the siege workshop. Four army spaces each.
+                        new UnitSpec(UnitType.GAJA_RAM, "Gaja ram",
+                                "A covered ram with a bronze elephant head. Slow and tough: it rolls to the nearest wall and breaks it, then the next building, and never fights troops.",
+                                new Cost(150, 220), Duration.ofSeconds(90), 4, 1, 900, 20, 1, BuildingType.SIEGE_WORKSHOP)),
                 List.of(
                         new BarracksLevelSpec(1, 20, 3),
                         new BarracksLevelSpec(2, 35, 4),
@@ -113,6 +136,10 @@ public final class UnitCatalog {
                 List.of(
                         new StableLevelSpec(1, 4, 2),
                         new StableLevelSpec(2, 8, 3),
-                        new StableLevelSpec(3, 12, 4)));
+                        new StableLevelSpec(3, 12, 4)),
+                List.of(
+                        new SiegeLevelSpec(1, 2, 2),
+                        new SiegeLevelSpec(2, 3, 2),
+                        new SiegeLevelSpec(3, 4, 3)));
     }
 }

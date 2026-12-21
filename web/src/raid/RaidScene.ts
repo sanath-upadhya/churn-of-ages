@@ -234,6 +234,12 @@ export class RaidScene extends Phaser.Scene {
       layer.add(placeArt(this, 'snare-cut', anchor.x, anchor.y));
       return;
     }
+    if (s.destroyed && s.type === 'WALL') {
+      // A broken wall: a low heap of its own blocks, which troops walk over.
+      const anchor = gridToScreen(this.grid, s.x, s.y);
+      layer.add(placeArt(this, raidDefender(this.view!.raid) === 'ASURA' ? 'asura-wall-rubble' : 'wall-rubble', anchor.x, anchor.y));
+      return;
+    }
     if (s.destroyed) {
       const g = this.add.graphics();
       layer.add(g);

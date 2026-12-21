@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { CampView, UnitSpecView, UnitType } from '../types';
+import type { CampView, TrainingBuilding, UnitSpecView, UnitType } from '../types';
 import { projectedAmount, formatDuration, secondsUntil } from '../time';
-import { batchesAt, finishedSoFar, freeSpace, freeStalls, maxTrainable, trainBlocker, trainedBy } from '../training';
+import { batchesAt, finishedSoFar, freeRoom, freeSpace, maxTrainable, trainBlocker, trainedBy, trainingLevel } from '../training';
 
 interface Props {
   camp: CampView;
-  /** Which building's training to show: the barracks, or the stable for riders. */
-  building: 'BARRACKS' | 'STABLE';
+  /** Which building's training to show: the barracks, the stable for riders, or the siege workshop. */
+  building: TrainingBuilding;
   /** Every unit the camp's side trains; the panel shows the ones this building trains. */
   units: UnitSpecView[];
   nowMs: number;
@@ -23,17 +23,19 @@ interface Props {
 export function BarracksPanel({ camp, building, units: allUnits, nowMs, busy, onTrain, onCancel }: Props) {
   const army = camp.army;
   const stable = building === 'STABLE';
+  const siege = building === 'SIEGE_WORKSHOP';
   const units = allUnits.filter((u) => (u.trainedAt ?? 'BARRACKS') === building);
   const names = new Map(allUnits.map((u) => [u.type, u]));
   const trained = trainedBy(camp, nowMs);
   const queue = batchesAt(camp, allUnits, building);
-  const title = stable ? 'Riders' : 'Training';
+  const title = stable ? 'Riders' : siege ? 'Siege units' : 'Training';
+  const where = stable ? 'stable' : siege ? 'siege workshop' : 'barracks';
 
-  if ((stable ? army.stableLevel : army.barracksLevel) < 1) {
+  if (trainingLevel(camp, building) < 1) {
     return (
       <section className="panel barracks">
         <h2>{title}</h2>
-        <p className="hint">Training opens once the {stable ? 'stable' : 'barracks'} is built.</p>
+        <p className="hint">Training opens once the {where} is built.</p>
       </section>
     );
   }
@@ -50,11 +52,17 @@ export function BarracksPanel({ camp, building, units: allUnits, nowMs, busy, on
             <dd>{army.ridersUsed} of {army.riderCap} riders</dd>
           </>
         )}
+        {siege && (
+          <>
+            <dt>Workshop</dt>
+            <dd>{army.siegeUsed ?? 0} of {army.siegeCap ?? 0} siege units</dd>
+          </>
+        )}
         <dt>Queue</dt>
-        <dd>{queue.length} of {stable ? army.stableSlots : army.queueSlots} batches</dd>
+        <dd>{queue.length} of {stable ? army.stableSlots : siege ? army.siegeSlots ?? 0 : army.queueSlots} batches</dd>
       </dl>
 
-      <h3>{stable ? 'Your riders' : 'Your army'}</h3>
+      <h3>{stable ? 'Your riders' : siege ? 'Your siege units' : 'Your army'}</h3>
       <ul className="army-list">
         {units.map((u) => (
           <li key={u.type}>
@@ -125,13 +133,13 @@ function TrainRow(props: {
     grain: Math.floor(projectedAmount(camp, 'GRAIN', nowMs)),
     timber: Math.floor(projectedAmount(camp, 'TIMBER', nowMs)),
   };
-  const stable = unit.trainedAt === 'STABLE';
-  const locked = unit.barracksLevel > (stable ? camp.army.stableLevel : camp.army.barracksLevel);
+  const locked = unit.barracksLevel > trainingLevel(camp, unit.trainedAt);
+  const buildingName = unit.trainedAt === 'STABLE' ? 'Stable' : unit.trainedAt === 'SIEGE_WORKSHOP' ? 'Workshop' : 'Barracks';
   const max = maxTrainable(camp, unit, have);
   const blocker = trainBlocker(camp, unit, count, nowMs, units);
   const spaceLimit = Math.max(
     1,
-    Math.min(Math.floor(freeSpace(camp) / unit.housing), stable ? freeStalls(camp) : Infinity),
+    Math.min(Math.floor(freeSpace(camp) / unit.housing), freeRoom(camp, unit.trainedAt)),
   );
 
   return (
@@ -140,7 +148,7 @@ function TrainRow(props: {
         <span className="build-name">{unit.name}</span>
         <span className="build-count">
           {locked
-            ? `${stable ? 'Stable' : 'Barracks'} level ${unit.barracksLevel}`
+            ? `${buildingName} level ${unit.barracksLevel}`
             : `${unit.hitpoints} HP, ${unit.damagePerSecond} dmg/s`}
         </span>
       </div>

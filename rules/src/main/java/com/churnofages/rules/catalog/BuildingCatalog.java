@@ -119,7 +119,15 @@ public final class BuildingCatalog {
                                 ritual(1, 500, 700, Duration.ofMinutes(8), 30, 300),
                                 ritual(2, 1_200, 1_600, Duration.ofMinutes(18), 60, 600),
                                 ritual(3, 2_500, 3_200, Duration.ofMinutes(40), 100, 1_000)),
-                        List.of(0, 1, 1))));
+                        List.of(0, 1, 1)),
+                new BuildingSpec(BuildingType.SIEGE_WORKSHOP, "Siege workshop",
+                        "Builds siege units in its own queue, to break walls in raids. Needs a level 3 Sabha. Each level holds more.",
+                        3, 3,
+                        List.of(
+                                level(1, 900, 1_400, Duration.ofMinutes(12), 0, 0, 0),
+                                level(2, 2_000, 2_800, Duration.ofMinutes(30), 0, 0, 0),
+                                level(3, 4_000, 5_000, Duration.ofMinutes(60), 0, 0, 0)),
+                        List.of(0, 0, 1))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,

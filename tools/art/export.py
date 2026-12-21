@@ -74,6 +74,12 @@ def main():
     art['poison-edge'] = building('poison-edge', Y.poison_tile('edge', 3), 1, 1, 30)
     art['poison-full'] = building('poison-full', Y.poison_tile('full', 5), 1, 1, 30)
     art['fume-2x2'] = building('fume-2x2', Y.fume_over(2, 2, 34), 2, 2, 60)
+    # Chapter four: the siege workshops, deva and asura, on the same 3 x 3 footprint, and a broken
+    # wall tile of each side for raid maps.
+    art['siege-workshop'] = building('siege-workshop', Z.siege_workshop(), 3, 3, 80)
+    art['asura-siege-workshop'] = building('asura-siege-workshop', Z.asura_siege_workshop(), 3, 3, 80)
+    art['wall-rubble'] = building('wall-rubble', Z.wall_rubble(0, 0), 1, 1, 30)
+    art['asura-wall-rubble'] = building('asura-wall-rubble', Z.wall_rubble(0, 0, True), 1, 1, 30)
     # The horse's raid map: the dais with the horse on it, and the snare stakes. The game draws the
     # ropes from each standing stake to the horse.
     art['dais-horse'] = building('dais-horse', X.dais_with_horse(), 3, 3, 96)
@@ -111,6 +117,10 @@ def main():
         for key, pose in poses.items():
             art[f'unit-{unit}-{key}'] = write_svg(f'unit-{unit}-{key}', fn(pose), (-56, -92, 112, 116),
                                                   CHARACTER_SCALE)
+    # Chapter four's Gaja ram: a wheeled machine, wider than a rider, on the same scale and anchor rule.
+    for key, pose in {'idle': 'idle', 'walk1': 'roll1', 'walk2': 'roll2', 'attack': 'strike'}.items():
+        art[f'unit-GAJA_RAM-{key}'] = write_svg(f'unit-GAJA_RAM-{key}', Z.gaja_ram(pose), (-56, -72, 124, 90),
+                                                CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
         art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:

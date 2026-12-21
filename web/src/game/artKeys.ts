@@ -80,6 +80,8 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'snare-taut';
     case 'RITUAL_GROUND':
       return 'ritual-ground';
+    case 'SIEGE_WORKSHOP':
+      return 'siege-workshop';
   }
 }
 
@@ -109,6 +111,8 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'snare-taut';
     case 'RITUAL_GROUND':
       return 'asura-ritual-ground';
+    case 'SIEGE_WORKSHOP':
+      return 'asura-siege-workshop';
   }
 }
 
