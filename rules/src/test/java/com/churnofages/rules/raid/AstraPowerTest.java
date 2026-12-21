@@ -93,7 +93,7 @@ class AstraPowerTest {
         battle.apply(new FireAstra(0, 12, 8));
         assertEquals(Reason.ASTRA_USED, assertThrows(RaidViolation.class,
                 () -> battle.apply(new FireAstra(0, 12, 8))).reason());
-        battle.apply(new Retreat(1));
+        battle.apply(new Retreat(0));
         assertEquals(0, battle.result().astraTapas());
     }
 
