@@ -69,3 +69,6 @@
 /* A complete card with a story panel is as wide as an opening card. */
 .chapter-complete.chapter-opening { max-width: none; }
 .poison-news { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.astras-panel h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; color: var(--red); font-size: 20px; }
+.astras-panel p { margin: 4px 0; font-size: 14px; }
+.astras-panel .astras-ok { color: var(--leaf); font-weight: 600; }

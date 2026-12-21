@@ -18,6 +18,7 @@ import java.util.Map;
  * @param defenderLosses     the defender's troops that fell, by type
  * @param championFell       the champion fell; they still come back for the next raid
  * @param wallsBroken        ids of the defender's walls that were broken; they stay broken in its camp
+ * @param astraTapas         tapas the raider owes for astra blasts after the first (chapter five on)
  */
 public record RaidResult(
         Battle.EndReason reason,
@@ -31,7 +32,17 @@ public record RaidResult(
         Map<UnitType, Integer> attackerLosses,
         Map<UnitType, Integer> defenderLosses,
         boolean championFell,
-        List<String> wallsBroken) {
+        List<String> wallsBroken,
+        long astraTapas) {
+
+    /** A result with no extra astra blasts paid for, as every raid before chapter five. */
+    public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
+                      boolean victory, long lootGrain, long lootTimber, long lootTapas,
+                      Map<UnitType, Integer> attackerLosses, Map<UnitType, Integer> defenderLosses, boolean championFell,
+                      List<String> wallsBroken) {
+        this(reason, endTick, destructionPercent, sabhaDestroyed, victory, lootGrain, lootTimber, lootTapas,
+                attackerLosses, defenderLosses, championFell, wallsBroken, 0);
+    }
 
     /** A result with no walls broken, as every raid before chapter four. */
     public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,

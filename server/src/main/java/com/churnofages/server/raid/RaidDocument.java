@@ -46,6 +46,8 @@ public class RaidDocument {
     private Integer raiderSpeedPercent;
     /** Whether Durjaya, the asura champion, was in the raid. Missing on raids from before chapter three. */
     private Boolean asuraChampion;
+    /** The champion's astra blasts and what extra ones cost. Missing on raids from before chapter five: one free blast. */
+    private AstraDoc astra;
     /** Troops brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The rival's camp as it was when the raid began. */
@@ -66,7 +68,16 @@ public class RaidDocument {
     public record ResultDoc(String reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
                             boolean victory, long lootGrain, long lootTimber, Map<String, Integer> attackerLosses,
                             Map<String, Integer> defenderLosses, boolean championFell, long lootTapas,
-                            List<String> wallsBroken) {
+                            List<String> wallsBroken, Long astraTapas) {
+
+        /** Tapas paid for extra astra blasts; 0 on raids from before chapter five. */
+        public long astraTapasPaid() {
+            return astraTapas == null ? 0 : astraTapas;
+        }
+    }
+
+    /** How many astra blasts the champion may fire, the recharge between them and the tapas for each extra one. */
+    public record AstraDoc(int blasts, int rechargeTicks, long tapasPerExtra) {
     }
 
     public String getId() { return id; }
@@ -85,6 +96,8 @@ public class RaidDocument {
     public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
     public boolean isAsuraChampion() { return asuraChampion != null && asuraChampion; }
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
+    public AstraDoc getAstra() { return astra; }
+    public void setAstra(AstraDoc astra) { this.astra = astra; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }

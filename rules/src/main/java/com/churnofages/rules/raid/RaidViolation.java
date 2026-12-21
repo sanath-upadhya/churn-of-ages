@@ -17,6 +17,7 @@ public final class RaidViolation extends RuntimeException {
         CHAMPION_ALREADY_DROPPED,
         CHAMPION_NOT_ON_FIELD,
         ASTRA_USED,
+        ASTRA_RECHARGING,
         ALTAR_CLOSED
     }
 

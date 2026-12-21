@@ -98,7 +98,7 @@ public final class Battle {
     private long tick;
     private long nextRaiderNumber = 1;
     private ChampionState championState = ChampionState.READY;
-    private AstraBlast astraBlast;
+    private final List<AstraBlast> astraBlasts = new ArrayList<>();
     private boolean anyDropped;
     private RaidResult result;
 
@@ -204,9 +204,28 @@ public final class Battle {
         return settings.astra(raiderFaction);
     }
 
-    /** Where and when the astra was fired, or null if it hasn't been. */
+    /** Where and when the astra was last fired, or null if it hasn't been. */
     public AstraBlast astraBlast() {
-        return astraBlast;
+        return astraBlasts.isEmpty() ? null : astraBlasts.getLast();
+    }
+
+    /** Every astra blast so far, oldest first. */
+    public List<AstraBlast> astraBlasts() {
+        return List.copyOf(astraBlasts);
+    }
+
+    /** Astra blasts the champion may still fire in this raid. */
+    public int astrasLeft() {
+        return Math.max(0, setup.astra().blasts() - astraBlasts.size());
+    }
+
+    /** The first tick the next blast may be fired, once it has recharged; null with none left. */
+    public Long astraReadyAtTick() {
+        if (astrasLeft() == 0) {
+            return null;
+        }
+        AstraBlast last = astraBlast();
+        return last == null ? 0L : last.tick() + setup.astra().rechargeTicks();
     }
 
     /** Fighters still standing, raiders and defenders. */
@@ -354,8 +373,13 @@ public final class Battle {
     }
 
     private void fireAstra(FireAstra fire) {
-        if (astraBlast != null) {
-            throw new RaidViolation(Reason.ASTRA_USED, "The astra has already been fired this raid");
+        if (astrasLeft() == 0) {
+            int all = setup.astra().blasts();
+            throw new RaidViolation(Reason.ASTRA_USED, all == 1 ? "The astra has already been fired this raid"
+                    : "All " + all + " astra blasts have been fired this raid");
+        }
+        if (tick < astraReadyAtTick()) {
+            throw new RaidViolation(Reason.ASTRA_RECHARGING, "The astra is still recharging");
         }
         if (championState != ChampionState.ON_FIELD) {
             throw new RaidViolation(Reason.CHAMPION_NOT_ON_FIELD, "Drop the champion first: the astra is theirs to fire");
@@ -378,7 +402,7 @@ public final class Battle {
                 hit(s, astra.buildingDamage());
             }
         }
-        astraBlast = new AstraBlast(tick, fire.x(), fire.y(), r);
+        astraBlasts.add(new AstraBlast(tick, fire.x(), fire.y(), r));
     }
 
     /**
@@ -745,7 +769,8 @@ public final class Battle {
         boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
                 lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
-                structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList());
+                structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList(),
+                setup.astra().tapasFor(astraBlasts.size()));
     }
 
     // ---------------------------------------------------------------- setup

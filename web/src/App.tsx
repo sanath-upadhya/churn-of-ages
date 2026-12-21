@@ -16,6 +16,7 @@ import type { RaidTarget } from './raid/types';
 import { useChapter } from './chapter/useChapter';
 import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { PoisonPanel } from './chapter/PoisonPanel';
+import { AstrasPanel } from './chapter/AstrasPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
   ChapterOpening, EventRising, hasOpening, hasRising, markOpeningSeen, markRisingSeen, openingSeen, risingSeen,
@@ -358,6 +359,9 @@ export function App() {
                       onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
                       onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
                     />
+                  )}
+                  {selected.type === 'RITUAL_GROUND' && selected.level > 0 && chapter?.astras && (
+                    <AstrasPanel astras={chapter.astras} camp={state.camp} />
                   )}
                   {selected.type === 'RITUAL_GROUND' && selected.level > 0 && poison && (
                     <PoisonPanel

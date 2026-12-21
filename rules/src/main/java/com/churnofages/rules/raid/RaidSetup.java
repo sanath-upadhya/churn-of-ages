@@ -16,9 +16,16 @@ import java.util.Map;
  *                  percent: the seven-headed horse's bonus for the side that holds it
  * @param asuraChampion whether Durjaya, the asura champion, is in this raid: leading the asura
  *                  raiders, or guarding the asura camp's Sabha. From chapter three on.
+ * @param astra     how many astra blasts the raiders' champion may fire, and what extra ones cost
  */
 public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent,
-                        boolean asuraChampion) {
+                        boolean asuraChampion, AstraPower astra) {
+
+    /** A raid with one free astra blast, as every raid before chapter five. */
+    public RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent,
+                     boolean asuraChampion) {
+        this(seed, defender, attackers, raiderSpeedPercent, asuraChampion, AstraPower.ONE);
+    }
 
     /** A raid at the usual speed. */
     public RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers) {
@@ -41,6 +48,7 @@ public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attacke
             }
         });
         attackers = Map.copyOf(copy);
+        astra = astra == null ? AstraPower.ONE : astra;
     }
 
     public int brought(UnitType type) {
