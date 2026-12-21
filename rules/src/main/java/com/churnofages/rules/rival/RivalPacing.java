@@ -84,8 +84,9 @@ public record RivalPacing(
      * This pacing as the rival plays a chapter. From chapter two its build order goes on to the
      * stable, a third of its army becomes night raiders, and in the last 5% of the meter before
      * the chapter's treasure it pulls harder than the player (0.9x easy, 1.3x normal, 1.5x hard)
-     * to win the first raid window. From chapter three it builds a ritual ground for tapas, and
-     * doesn't sprint, since the poison can't be claimed. Chapter one is unchanged.
+     * to win the first raid window. From chapter three it builds a ritual ground for tapas. It
+     * doesn't sprint in chapter three, since the poison can't be claimed, and sprints again for
+     * Airavata in chapter four. Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
@@ -101,7 +102,7 @@ public record RivalPacing(
             order.addAll(CHAPTER_THREE_STEPS.subList(1, CHAPTER_THREE_STEPS.size()));
         }
         // Nothing can be claimed from the poison in chapter three, so there is no window to sprint for.
-        double sprint = chapter >= 3 ? pullMatch : pullMatch + 0.3;
+        double sprint = chapter == 3 ? pullMatch : pullMatch + 0.3;
         return new RivalPacing(turnInterval, turnJitter, order, armyFillShare, minDefenseShare, slingerShare, maxBatch,
                 grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint);
     }

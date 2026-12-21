@@ -17,6 +17,7 @@ import characters as C  # noqa: E402
 import asura_art as S  # noqa: E402
 import chapter_two_art as X  # noqa: E402
 import chapter_three_art as Y  # noqa: E402
+import chapter_four_art as Z  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
@@ -131,6 +132,8 @@ def main():
         fh.write(Y.poison_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-3-end.svg'), 'w') as fh:
         fh.write(Y.drinking_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chapter-4.svg'), 'w') as fh:
+        fh.write(Z.airavata_panel() + '\n')
 
     px, py = A.rope_plaque_centre()
     lines = [

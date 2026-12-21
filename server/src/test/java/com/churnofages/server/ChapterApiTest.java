@@ -541,6 +541,15 @@ class ChapterApiTest {
         var rival = campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp();
         assertTrue(rival.poisoned() == null || rival.poisoned().isEmpty(), "the poison is gone from their camp");
         assertTrue(rival.treasures() == null || !rival.treasures().contains(Treasure.HALAHALA));
+
+        // Chapter four follows: the meter runs on to Airavata at 55%.
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(4))
+                .andExpect(jsonPath("$.treasureKey").value("AIRAVATA"))
+                .andExpect(jsonPath("$.event").value(false))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.limit").value(5500.0));
     }
 
     @Test

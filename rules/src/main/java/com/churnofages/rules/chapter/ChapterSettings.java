@@ -103,4 +103,22 @@ public record ChapterSettings(
                 0,
                 true);
     }
+
+    /**
+     * Chapter four: Airavata. The elephant waits on the warded shore altar, the hold is as long as
+     * the horse's, and the rival goes on raiding for loot every 25 minutes, led by Durjaya.
+     */
+    public static ChapterSettings chapterFour() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(10),
+                0.5,
+                0.7,
+                1.2,
+                Duration.ofMinutes(25),
+                0,
+                true);
+    }
 }

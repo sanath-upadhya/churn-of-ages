@@ -30,6 +30,16 @@ const OPENINGS: Record<number, Opening> = {
     ],
     news: 'New: the ritual ground, which makes tapas for containing the poison, at Sabha level 2.',
   },
+  4: {
+    art: 'story-chapter-4.svg',
+    alt: 'A white elephant with four tusks steps out of the ocean of milk with its trunk raised, beside Mount Mandara, as devas and asuras watch from both shores.',
+    lines: [
+      'The poison is gone and the churning goes on. A white elephant with four tusks walks out of the milk.',
+      'In the old tellings Airavata goes to Indra. Here he goes to whoever wins him.',
+      'Pull harder than the asuras before the meter reaches 55% to get the first raid window.',
+    ],
+    news: 'Neelakantha\u2019s blessing counts from now on: its keeper\u2019s rope workers pull 15% harder.',
+  },
 };
 
 interface Props {

@@ -71,6 +71,28 @@ class ChaptersTest {
     }
 
     @Test
+    void chapterFourEndsOnAiravataHeldToTheEnd() {
+        Chapters chapters = Chapters.standard();
+        ChapterSpec four = chapters.next(chapters.chapter(3)).orElseThrow();
+        assertEquals(4, four.number());
+        assertEquals(Treasure.AIRAVATA, four.treasure());
+        assertFalse(four.endsOnEvent());
+        assertEquals(2, four.builders());
+        assertTrue(four.settings().asuraChampion());
+        assertEquals(0, four.settings().snares());
+        assertEquals(java.time.Duration.ofMinutes(25), four.settings().lootRaidInterval());
+        assertEquals(four, chapters.endingOn(Treasure.AIRAVATA).orElseThrow());
+    }
+
+    @Test
+    void enteringChapterFourRunsTheMeterOnToAiravata() {
+        Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
+        ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));
+        var churn = new ChurnRules(ChurnCatalog.standard()).newChurn(Instant.parse("2026-12-21T00:00:00Z"));
+        assertEquals(Treasure.AIRAVATA.points(), chapterRules.churnFor(Chapters.standard().chapter(4), churn).limit());
+    }
+
+    @Test
     void enteringChapterThreeRunsTheMeterOnToThePoison() {
         Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
         ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));
