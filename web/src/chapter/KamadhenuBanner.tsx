@@ -87,7 +87,26 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
           </div>
         </div>
       );
+    case 'EVENT':
+      return (
+        <div className="kamadhenu-status rival">
+          <div>
+            <h2>{name} has risen</h2>
+            <p>The meter waits here until the poison is contained.</p>
+          </div>
+        </div>
+      );
     case 'WON':
+      if (chapter.event) {
+        return (
+          <div className="kamadhenu-status yours">
+            <div>
+              <h2>The poison is contained</h2>
+              <p>Chapter {chapterWord(chapter.chapter)} is complete.</p>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="kamadhenu-status yours">
           <div>

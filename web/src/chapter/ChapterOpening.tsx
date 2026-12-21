@@ -20,6 +20,16 @@ const OPENINGS: Record<number, Opening> = {
     ],
     news: 'A second builder joins your camp.',
   },
+  3: {
+    art: 'story-chapter-3.svg',
+    alt: 'A column of black poison boils up from the darkened ocean beside Mount Mandara, and the devas and asuras fall back on both shores.',
+    lines: [
+      'The churning goes on, and the ocean of milk begins to darken.',
+      'At 45% Halahala, a poison that could burn the three worlds, will rise and spread over both camps.',
+      'Nothing can be claimed this time. Both sides will have to contain it.',
+    ],
+    news: 'The meter runs on to the poison at 45%.',
+  },
 };
 
 interface Props {

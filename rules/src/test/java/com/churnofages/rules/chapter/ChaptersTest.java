@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,7 +46,6 @@ class ChaptersTest {
         assertThrows(IllegalArgumentException.class, () -> new Chapters(List.of(
                 new ChapterSpec(1, "a", Treasure.UCHCHAIHSHRAVAS, 1, s), new ChapterSpec(2, "b", Treasure.KAMADHENU, 1, s))));
         assertThrows(IllegalArgumentException.class, () -> new Chapters(List.of(new ChapterSpec(2, "a", Treasure.KAMADHENU, 1, s))));
-        assertThrows(IllegalArgumentException.class, () -> new ChapterSpec(3, "poison", Treasure.HALAHALA, 1, s));
     }
 
     @Test
@@ -56,6 +56,26 @@ class ChaptersTest {
         assertEquals(Treasure.UCHCHAIHSHRAVAS, two.treasure());
         assertEquals(2, two.builders());
         assertEquals(1, chapters.first().builders());
+    }
+
+    @Test
+    void chapterThreeEndsOnThePoisonWithTwoBuilders() {
+        Chapters chapters = Chapters.standard();
+        ChapterSpec three = chapters.next(chapters.chapter(2)).orElseThrow();
+        assertEquals(3, three.number());
+        assertEquals(Treasure.HALAHALA, three.treasure());
+        assertTrue(three.endsOnEvent());
+        assertFalse(chapters.chapter(2).endsOnEvent());
+        assertEquals(2, three.builders());
+        assertEquals(three, chapters.endingOn(Treasure.HALAHALA).orElseThrow());
+    }
+
+    @Test
+    void enteringChapterThreeRunsTheMeterOnToThePoison() {
+        Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
+        ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));
+        var churn = new ChurnRules(ChurnCatalog.standard()).newChurn(Instant.parse("2026-12-21T00:00:00Z"));
+        assertEquals(Treasure.HALAHALA.points(), chapterRules.churnFor(Chapters.standard().chapter(3), churn).limit());
     }
 
     @Test
