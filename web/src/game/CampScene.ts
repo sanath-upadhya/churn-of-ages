@@ -3,7 +3,7 @@ import type { BuildingSpecView, BuildingType, BuildingView, CampView } from '../
 import { fits } from '../rules';
 import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
-import { buildingArt, wallTiles, type Faction } from './artKeys';
+import { buildingArt, onPoison, poisonArt, poisonTiles, wallTiles, type Faction } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
 import { builderAnimation, builderSpot, buildingAnimation, frameAt, secondBuilderSites, type Animation } from './animation';
 import {
@@ -250,6 +250,7 @@ export class CampScene extends Phaser.Scene {
   private drawn: Box[] = [];
   /** The drawings that animate (crops, flags, Vasuki's tail, builders), as last drawn. */
   private animated: Animated[] = [];
+  private poisoned: Set<string> = new Set();
   private readonly reducedMotion = prefersReducedMotion();
 
   constructor(
@@ -336,6 +337,13 @@ export class CampScene extends Phaser.Scene {
       boxes.map((b) => ({ x: b.building.x, y: b.building.y, w: b.spec.width, h: b.spec.height })),
     );
     this.drawn = order.map((i) => boxes[i]);
+    // Halahala's poison lies on the ground, under everything standing on it.
+    const poisoned = poisonTiles(view.camp.poisoned ?? []);
+    for (const t of view.camp.poisoned ?? []) {
+      const at = gridToScreen(this.grid, t.x, t.y);
+      this.layer.add(placeArt(this, poisonArt(t.x, t.y, poisoned), at.x, at.y));
+    }
+    this.poisoned = poisoned;
     const second = secondBuilderSites(view.camp.buildings);
     for (const box of this.drawn) this.drawBuilding(box, walls, second);
     this.drawGhost();
@@ -356,6 +364,11 @@ export class CampScene extends Phaser.Scene {
     }
     const placed = placeBuilding(this, layer, this.grid, b, spec.width, spec.height, walls);
     box.placed = placed;
+    if ((b.type === 'FIELDS' || b.type === 'TIMBER_YARD') && b.level > 0
+      && onPoison(b, spec.width, spec.height, this.poisoned)) {
+      // Fumes rise off a field or timber yard on the poison: it makes half as much.
+      layer.add(placeArt(this, 'fume-2x2', placed.anchor.x, placed.anchor.y));
+    }
     const pulling = (view.ropeShift?.workers ?? 0) > 0;
     const anim = buildingAnimation(b, pulling);
     if (anim) {

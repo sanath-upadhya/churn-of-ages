@@ -4,6 +4,8 @@ import com.churnofages.rules.Rules;
 import com.churnofages.rules.chapter.ChapterRules;
 import com.churnofages.rules.chapter.ChapterSettings;
 import com.churnofages.rules.chapter.Chapters;
+import com.churnofages.rules.chapter.PoisonRules;
+import com.churnofages.rules.chapter.PoisonSettings;
 import com.churnofages.rules.raid.RaidRules;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +17,11 @@ public class ChapterConfig {
     @Bean
     public Chapters chapters() {
         return Chapters.standard();
+    }
+
+    @Bean
+    public PoisonRules poisonRules() {
+        return new PoisonRules(PoisonSettings.standard());
     }
 
     @Bean

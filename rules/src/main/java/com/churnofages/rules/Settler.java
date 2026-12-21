@@ -91,7 +91,13 @@ final class Settler {
         for (Building building : camp.buildings()) {
             if (building.level() > 0) {
                 BuildingSpec spec = catalog.spec(building.type());
-                rate += spec.level(building.level()).productionPerHour(resource);
+                long made = spec.level(building.level()).productionPerHour(resource);
+                // Halahala's poison halves what fields and timber yards on it make.
+                boolean producer = building.type() == BuildingType.FIELDS || building.type() == BuildingType.TIMBER_YARD;
+                if (producer && camp.onPoison(building, spec.width(), spec.height())) {
+                    made /= 2;
+                }
+                rate += made;
             }
         }
         if (resource == Resource.GRAIN) {

@@ -15,14 +15,20 @@ import java.util.Map;
  * @param nextLootRaidAt     when the rival next weighs a raid on the player's camp for loot; null
  *                           until the chapter has loot raids
  * @param lootRaidsLaunched  loot raids so far, used to give each its own seed
+ * @param poison             Halahala, the poison, in chapter three; null until it rises
  */
 public record ChapterProgress(int chapter, Map<Treasure, TreasureState> treasures, Instant nextLootRaidAt,
-                              int lootRaidsLaunched) {
+                              int lootRaidsLaunched, Poison poison) {
 
     public static final ChapterProgress START = new ChapterProgress(1, Map.of());
 
     public ChapterProgress(int chapter, Map<Treasure, TreasureState> treasures) {
-        this(chapter, treasures, null, 0);
+        this(chapter, treasures, null, 0, null);
+    }
+
+    public ChapterProgress(int chapter, Map<Treasure, TreasureState> treasures, Instant nextLootRaidAt,
+                           int lootRaidsLaunched) {
+        this(chapter, treasures, nextLootRaidAt, lootRaidsLaunched, null);
     }
 
     public ChapterProgress {
@@ -46,15 +52,19 @@ public record ChapterProgress(int chapter, Map<Treasure, TreasureState> treasure
         Map<Treasure, TreasureState> next = new EnumMap<>(Treasure.class);
         next.putAll(treasures);
         next.put(treasure, state);
-        return new ChapterProgress(chapter, next, nextLootRaidAt, lootRaidsLaunched);
+        return new ChapterProgress(chapter, next, nextLootRaidAt, lootRaidsLaunched, poison);
     }
 
     /** A new chapter: its loot raids, if it has any, start their own timer. */
     public ChapterProgress inChapter(int number) {
-        return new ChapterProgress(number, treasures, null, lootRaidsLaunched);
+        return new ChapterProgress(number, treasures, null, lootRaidsLaunched, poison);
     }
 
     public ChapterProgress withLootRaids(Instant next, int launched) {
-        return new ChapterProgress(chapter, treasures, next, launched);
+        return new ChapterProgress(chapter, treasures, next, launched, poison);
+    }
+
+    public ChapterProgress withPoison(Poison next) {
+        return new ChapterProgress(chapter, treasures, nextLootRaidAt, lootRaidsLaunched, next);
     }
 }

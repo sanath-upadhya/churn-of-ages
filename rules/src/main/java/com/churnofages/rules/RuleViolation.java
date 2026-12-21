@@ -21,7 +21,8 @@ public final class RuleViolation extends RuntimeException {
         ARMY_FULL,
         QUEUE_FULL,
         UNKNOWN_BATCH,
-        WRONG_FACTION
+        WRONG_FACTION,
+        POISONED
     }
 
     private final Reason reason;

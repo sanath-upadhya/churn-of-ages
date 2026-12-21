@@ -52,11 +52,18 @@ public class CampaignDocument {
      * {@link #treasures}; never written again.
      */
     private TreasureDoc kamadhenu;
+    /** Halahala, the poison, in chapter three. Missing until it rises. */
+    private PoisonDoc poison;
 
     @Version
     private Long version;
 
     /** The meter, in points (100 points = 1%). Sides are keyed DEVA and ASURA. */
+    /** The poison: its tiles in each camp as [x, y] pairs, oldest first, and each side's offerings. */
+    public record PoisonDoc(Instant roseAt, Instant nextSpreadAt, int spreads, List<List<Integer>> playerTiles,
+                            List<List<Integer>> rivalTiles, int playerOffered, int rivalOffered, Instant containedAt) {
+    }
+
     public record ChurnDoc(double progress, double limit, Instant asOf, Map<String, SideDoc> sides,
                            List<RisenDoc> risen) {
     }
@@ -80,7 +87,7 @@ public class CampaignDocument {
 
     public record RivalCampDoc(Faction faction, int mapWidth, int mapHeight, int builders, long nextBuildingNumber,
                                List<BuildingDoc> buildings, Map<String, ResourceDoc> resources, ArmyDoc army,
-                               List<Treasure> treasures) {
+                               List<Treasure> treasures, List<List<Integer>> poisoned) {
     }
 
     /** See {@code TreasureState} in the rules for what each field means. {@code holder} is null before it rises. */
@@ -107,6 +114,8 @@ public class CampaignDocument {
     public void setChapter(Integer chapter) { this.chapter = chapter; }
     public Map<String, TreasureDoc> getTreasures() { return treasures; }
     public void setTreasures(Map<String, TreasureDoc> treasures) { this.treasures = treasures; }
+    public PoisonDoc getPoison() { return poison; }
+    public void setPoison(PoisonDoc poison) { this.poison = poison; }
     public Instant getNextLootRaidAt() { return nextLootRaidAt; }
     public void setNextLootRaidAt(Instant nextLootRaidAt) { this.nextLootRaidAt = nextLootRaidAt; }
     public int getLootRaidsLaunched() { return lootRaidsLaunched; }

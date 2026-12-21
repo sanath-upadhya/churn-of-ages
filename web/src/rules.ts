@@ -38,6 +38,9 @@ export function fits(
   y: number,
 ): boolean {
   if (x < 0 || y < 0 || x + spec.width > camp.mapWidth || y + spec.height > camp.mapHeight) return false;
+  // Nothing new goes on Halahala's poison.
+  const poisoned = camp.poisoned ?? [];
+  if (poisoned.some((t) => t.x >= x && t.x < x + spec.width && t.y >= y && t.y < y + spec.height)) return false;
   return camp.buildings.every((other) => {
     const o = specs.get(other.type)!;
     return !(x < other.x + o.width && other.x < x + spec.width && y < other.y + o.height && other.y < y + spec.height);

@@ -4,6 +4,8 @@ import com.churnofages.rules.model.Army;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.Tile;
+import com.churnofages.server.churn.ChapterMapper;
 import com.churnofages.rules.model.ResourceStock;
 import com.churnofages.rules.model.TrainingBatch;
 import com.churnofages.rules.model.UnitType;
@@ -48,7 +50,8 @@ public final class CampMapper {
                         .toList(),
                 resources,
                 toArmy(doc.getArmy()),
-                doc.getTreasures() == null ? Set.of() : Set.copyOf(doc.getTreasures()));
+                doc.getTreasures() == null ? Set.of() : Set.copyOf(doc.getTreasures()),
+                Set.copyOf(ChapterMapper.tiles(doc.getPoisoned())));
     }
 
     /** Copies the camp's state onto the document, keeping its id, owner and version. */
@@ -69,6 +72,8 @@ public final class CampMapper {
         doc.setResources(resources);
         doc.setArmy(toArmyDoc(camp.army()));
         doc.setTreasures(camp.treasures().stream().sorted().toList());
+        doc.setPoisoned(camp.poisoned().isEmpty() ? null : ChapterMapper.pairs(camp.poisoned().stream()
+                .sorted(java.util.Comparator.comparingInt(Tile::y).thenComparingInt(Tile::x)).toList()));
     }
 
     private static Army toArmy(ArmyDoc doc) {

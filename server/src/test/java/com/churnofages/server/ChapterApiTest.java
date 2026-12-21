@@ -34,6 +34,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -377,6 +378,47 @@ class ChapterApiTest {
         startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"ALTAR\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ALTAR_CLOSED"));
+    }
+
+    /** Chapter three, with the poison risen now. */
+    private void poisonRises() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        doc.setChapter(3);
+        doc.setChurn(new ChurnDoc(4500, 4500, c.asOf(), c.sides(),
+                List.of(new RisenDoc(Treasure.HALAHALA, clock.instant(), 900, 600, Faction.DEVA))));
+        campaigns.save(doc);
+    }
+
+    @Test
+    void thePoisonRisesOnBothCampsAndSpreadsATileEveryFourMinutes() throws Exception {
+        poisonRises();
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("EVENT"))
+                .andExpect(jsonPath("$.poison.yourTiles").value(6))
+                .andExpect(jsonPath("$.poison.rivalTiles").value(6))
+                .andExpect(jsonPath("$.poison.percent").value(0))
+                .andExpect(jsonPath("$.poison.goal").value(100))
+                .andExpect(jsonPath("$.poison.nextSpreadAt").exists());
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.poisoned.length()").value(6))
+                .andExpect(jsonPath("$.camp.poisoned[0].x").value(0));
+
+        clock.advance(Duration.ofMinutes(9));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.poison.yourTiles").value(8))
+                .andExpect(jsonPath("$.poison.rivalTiles").value(8));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.poisoned.length()").value(8));
+        mvc.perform(get("/api/rival").with(player())).andExpect(status().isOk());
+        assertEquals(8, campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp().poisoned().size());
+
+        // Nothing new goes on poisoned ground.
+        mvc.perform(post("/api/commands").with(player()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"PLACE_BUILDING\",\"payload\":{\"buildingType\":\"WALL\",\"x\":0,\"y\":7}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("POISONED"));
     }
 
     private void dropSix() throws Exception {

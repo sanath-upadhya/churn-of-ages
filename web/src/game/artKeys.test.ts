@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildingArt, fighterArt, wallRun, wallTiles } from './artKeys.ts';
+import { buildingArt, fighterArt, onPoison, poisonArt, poisonTiles, wallRun, wallTiles } from './artKeys.ts';
 
 const walls = (...tiles: [number, number][]) =>
   wallTiles(tiles.map(([x, y]) => ({ type: 'WALL' as const, x, y })));
@@ -70,4 +70,23 @@ test('the stable has a deva and an asura drawing, and riders use their own', () 
   assert.equal(buildingArt(stable, { width: 3, height: 3 }, none, 'ASURA'), 'asura-stable');
   assert.equal(fighterArt({ champion: false, type: 'GANDHARVA_RIDER' }), 'unit-GANDHARVA_RIDER-idle');
   assert.equal(fighterArt({ champion: false, type: 'NIGHT_RAIDER' }), 'unit-NIGHT_RAIDER-idle');
+});
+
+test('a poisoned tile with two poisoned neighbours is fully covered, one at the patch edge is thinner', () => {
+  const p = poisonTiles([{ x: 0, y: 5 }, { x: 0, y: 6 }, { x: 0, y: 7 }, { x: 1, y: 6 }]);
+  assert.equal(poisonArt(0, 6, p), 'poison-full');
+  assert.equal(poisonArt(0, 5, p), 'poison-edge');
+  assert.equal(poisonArt(1, 6, p), 'poison-edge');
+});
+
+test('a building is on the poison when any tile under it is', () => {
+  const p = poisonTiles([{ x: 3, y: 4 }]);
+  assert.equal(onPoison({ x: 2, y: 3 }, 2, 2, p), true);
+  assert.equal(onPoison({ x: 4, y: 3 }, 2, 2, p), false);
+});
+
+test('the ritual ground has a deva and an asura drawing', () => {
+  const g = { type: 'RITUAL_GROUND' as const, x: 1, y: 1, level: 1 };
+  assert.equal(buildingArt(g, { width: 2, height: 2 }, new Set()), 'ritual-ground');
+  assert.equal(buildingArt(g, { width: 2, height: 2 }, new Set(), 'ASURA'), 'asura-ritual-ground');
 });

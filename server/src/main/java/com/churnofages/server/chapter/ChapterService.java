@@ -1,5 +1,10 @@
 package com.churnofages.server.chapter;
 
+import com.churnofages.rules.chapter.Poison;
+import com.churnofages.rules.chapter.PoisonRules;
+import com.churnofages.rules.model.Tile;
+import java.util.Set;
+
 import com.churnofages.rules.chapter.ChapterProgress;
 import com.churnofages.rules.chapter.ChapterRules;
 import com.churnofages.rules.chapter.ChapterRules.Advance;
@@ -44,9 +49,10 @@ public class ChapterService {
     private final RaidRules raidRules;
     private final RaidRepository raids;
     private final DefenseService defenses;
+    private final PoisonRules poisonRules;
 
     public ChapterService(ChurnService churnService, CampService campService, ChapterRules rules, Chapters chapters,
-                          RaidRules raidRules, RaidRepository raids, DefenseService defenses) {
+                          RaidRules raidRules, RaidRepository raids, DefenseService defenses, PoisonRules poisonRules) {
         this.churnService = churnService;
         this.campService = campService;
         this.rules = rules;
@@ -54,6 +60,7 @@ public class ChapterService {
         this.raidRules = raidRules;
         this.raids = raids;
         this.defenses = defenses;
+        this.poisonRules = poisonRules;
     }
 
     public ChapterRules rules() {
@@ -82,6 +89,21 @@ public class ChapterService {
                 churn = rules.churnFor(current, churn);
                 rivalAfter = rules.campFor(current, rivalAfter);
             }
+            // The poison, in a chapter that ends on it: it rises with the event and spreads from then on.
+            List<PoisonRules.Step> spreads = List.of();
+            Poison poison = next.poison();
+            TreasureState event = next.state(current.treasure());
+            if (current.endsOnEvent() && event.risen() && !event.won()) {
+                Poison before = poison != null ? poison : poisonRules.rise(event.roseAt(), player, rivalAfter);
+                PoisonRules.Spread spread = poisonRules.spread(before, player, rivalAfter, campaign.rival().seed(), now);
+                rivalAfter = rules.withPoison(rivalAfter, Set.copyOf(before.rivalTiles()), before.roseAt());
+                for (PoisonRules.Step step : spread.steps()) {
+                    rivalAfter = rules.withPoison(rivalAfter, step.rivalTiles(), step.at());
+                }
+                spreads = poison == null ? withRising(before, spread.steps()) : spread.steps();
+                next = next.withPoison(spread.poison());
+                poison = spread.poison();
+            }
             // Then the rival's raids for loot, against the player's camp as the treasure raids left it.
             Camp playerAfter = player;
             for (RivalRaid raid : a.raids()) {
@@ -95,13 +117,25 @@ public class ChapterService {
             boolean changed = a.changed() || !next.equals(progress) || churn != campaign.churn()
                     || rivalAfter != campaign.rival().camp();
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
-                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now));
+                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads));
         });
         Advance a = worked.advance();
         ChapterSpec chapter = worked.chapter();
         List<RivalRaid> raids = worked.raids();
         if (!raids.isEmpty()) {
             defenses.record(playerId, raids);
+        }
+        Poison poison = worked.progress().poison();
+        Set<Tile> playerPoison = poison == null ? Set.of() : Set.copyOf(poison.playerTiles());
+        if (!worked.spreads().isEmpty() || !player.poisoned().equals(playerPoison)) {
+            // Each spread counts from its own moment, so fields on the poison made half from then on.
+            campService.changeBeforeSettling(playerId, (camp, now) -> {
+                Camp after = camp;
+                for (PoisonRules.Step step : worked.spreads()) {
+                    after = rules.withPoison(after, step.playerTiles(), step.at());
+                }
+                return rules.withPoison(after, playerPoison, now);
+            });
         }
         if (!raids.isEmpty() || !holdsAsCampaignSays(player, worked.progress())
                 || player.builders() < chapter.builders()) {
@@ -114,7 +148,8 @@ public class ChapterService {
             });
         }
         return new ChapterSnapshot(chapter, worked.progress().state(chapter.treasure()), worked.now(),
-                rules.guards(chapter, worked.rivalCamp()), altarRaid, worked.progress(), chapters);
+                rules.guards(chapter, worked.rivalCamp()), altarRaid, worked.progress(), chapters,
+                poisonRules.settings());
     }
 
     /**
@@ -162,7 +197,15 @@ public class ChapterService {
     }
 
     private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, List<RivalRaid> raids,
-                          Camp rivalCamp, Instant now) {
+                          Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads) {
+    }
+
+    /** The poison's first tiles as a step of their own, at the moment it rose, before its spreads. */
+    private static List<PoisonRules.Step> withRising(Poison risen, List<PoisonRules.Step> spreads) {
+        List<PoisonRules.Step> all = new ArrayList<>();
+        all.add(new PoisonRules.Step(risen.roseAt(), Set.copyOf(risen.playerTiles()), Set.copyOf(risen.rivalTiles())));
+        all.addAll(spreads);
+        return List.copyOf(all);
     }
 
     /**
@@ -172,7 +215,7 @@ public class ChapterService {
      */
     public record ChapterSnapshot(ChapterSpec chapter, TreasureState state, Instant serverTime,
                                   Map<UnitType, Integer> guards, boolean altarRaidUnderWay, ChapterProgress progress,
-                                  Chapters chapters) {
+                                  Chapters chapters, com.churnofages.rules.chapter.PoisonSettings poisonSettings) {
 
         /** The chapters won so far, oldest first. */
         public List<ChapterSpec> won() {

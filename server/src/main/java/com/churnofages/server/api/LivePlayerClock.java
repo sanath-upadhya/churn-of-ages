@@ -131,6 +131,9 @@ public class LivePlayerClock {
         due.add(treasureRisesAt(churn.churn(), now));
         due.add(rival.nextTurnAt());
         Stream.of(chapter.windowEndsAt(), chapter.holdEndsAt(), chapter.nextRivalRaidAt()).forEach(due::add);
+        if (chapter.poison() != null) {
+            due.add(chapter.poison().nextSpreadAt());
+        }
         Instant latest = now.plus(SAFETY_SWEEP);
         return due.stream()
                 .filter(Objects::nonNull)

@@ -318,6 +318,10 @@ public final class RivalDirector {
                 return false;
             }
         }
+        // Nothing goes on the poison.
+        if (camp.onPoison(new Building("spot", spec.type(), x, y, 0, null), spec.width(), spec.height())) {
+            return false;
+        }
         return true;
     }
 

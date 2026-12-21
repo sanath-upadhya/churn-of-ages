@@ -293,6 +293,11 @@ public final class ChapterRules {
         return churn.limit() >= limit ? churn : churn.withLimit(limit);
     }
 
+    /** The camp with these tiles poisoned from {@code at}, its production rates to match. */
+    public Camp withPoison(Camp camp, java.util.Set<com.churnofages.rules.model.Tile> tiles, Instant at) {
+        return rules.withPoison(camp, tiles, at);
+    }
+
     /** A camp with at least the chapter's builders: a second one joins in chapter two. */
     public Camp campFor(ChapterSpec chapter, Camp camp) {
         return camp.builders() >= chapter.builders() ? camp : camp.withBuilders(chapter.builders());

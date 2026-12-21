@@ -104,6 +104,20 @@ public final class Rules {
         return settler.withCurrentRates(settled.withTreasures(treasures));
     }
 
+    /**
+     * The camp with these tiles poisoned from {@code at}: it is settled to that moment first, so
+     * what it made before then is counted at the old rates, then fields and timber yards on the
+     * poison make half as much. A camp already settled past {@code at} takes the change from where
+     * it is.
+     */
+    public Camp withPoison(Camp camp, java.util.Set<com.churnofages.rules.model.Tile> tiles, Instant at) {
+        if (camp.poisoned().equals(tiles)) {
+            return camp;
+        }
+        Camp settled = settle(camp, at).camp();
+        return settler.withCurrentRates(settled.withPoisoned(tiles));
+    }
+
     /** Army space, queue slots and the barracks level that unlocks units. */
     public TrainingStatus trainingStatus(Camp camp) {
         return training.status(camp);
@@ -195,6 +209,9 @@ public final class Rules {
             if (overlaps) {
                 throw new RuleViolation(Reason.OVERLAPS, spec.name() + " would overlap " + otherSpec.name());
             }
+        }
+        if (camp.onPoison(new Building("new", spec.type(), x, y, 0, null), spec.width(), spec.height())) {
+            throw new RuleViolation(Reason.POISONED, "The poison covers that ground: nothing can be built on it");
         }
     }
 

@@ -87,15 +87,25 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
           </div>
         </div>
       );
-    case 'EVENT':
+    case 'EVENT': {
+      const p = chapter.poison;
       return (
-        <div className="kamadhenu-status rival">
+        <div className="kamadhenu-status poison">
           <div>
-            <h2>{name} has risen</h2>
-            <p>The meter waits here until the poison is contained.</p>
+            <h2>{name} is spreading</h2>
+            <p>
+              {p
+                ? `It covers ${p.yourTiles} tiles of your camp and ${p.rivalTiles} of theirs. Fields and timber yards on it make half. `
+                : ''}
+              {p?.nextSpreadAt && secondsUntil(p.nextSpreadAt, nowMs) > 0
+                ? `It spreads again in ${left(p.nextSpreadAt)}.`
+                : 'It spreads again at any moment.'}{' '}
+              The meter waits here until the poison is contained.
+            </p>
           </div>
         </div>
       );
+    }
     case 'WON':
       if (chapter.event) {
         return (

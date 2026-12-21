@@ -1,5 +1,10 @@
 package com.churnofages.server.churn;
 
+import com.churnofages.rules.chapter.Poison;
+import com.churnofages.rules.model.Tile;
+import com.churnofages.server.churn.CampaignDocument.PoisonDoc;
+import java.util.List;
+
 import com.churnofages.rules.chapter.ChapterProgress;
 import com.churnofages.rules.chapter.TreasureState;
 import com.churnofages.rules.churn.Treasure;
@@ -13,7 +18,7 @@ import java.util.Map;
  * Converts between the rules' chapter progress and the stored campaign. Campaigns saved before
  * chapters existed are in chapter one, with Kamadhenu in their old {@code kamadhenu} field.
  */
-final class ChapterMapper {
+public final class ChapterMapper {
 
     private ChapterMapper() {
     }
@@ -26,7 +31,8 @@ final class ChapterMapper {
             treasures.put(Treasure.KAMADHENU, toState(doc.getKamadhenu()));
         }
         int chapter = doc.getChapter() == null ? 1 : doc.getChapter();
-        return new ChapterProgress(chapter, treasures, doc.getNextLootRaidAt(), doc.getLootRaidsLaunched());
+        return new ChapterProgress(chapter, treasures, doc.getNextLootRaidAt(), doc.getLootRaidsLaunched(),
+                toPoison(doc.getPoison()));
     }
 
     /** Stores {@code progress} on {@code doc}, and drops the old Kamadhenu field once it has moved. */
@@ -39,7 +45,32 @@ final class ChapterMapper {
         doc.setTreasures(treasures);
         doc.setNextLootRaidAt(progress.nextLootRaidAt());
         doc.setLootRaidsLaunched(progress.lootRaidsLaunched());
+        doc.setPoison(toDoc(progress.poison()));
         doc.setKamadhenu(null);
+    }
+
+    static Poison toPoison(PoisonDoc d) {
+        if (d == null) {
+            return null;
+        }
+        return new Poison(d.roseAt(), d.nextSpreadAt(), d.spreads(), tiles(d.playerTiles()), tiles(d.rivalTiles()),
+                d.playerOffered(), d.rivalOffered(), d.containedAt());
+    }
+
+    static PoisonDoc toDoc(Poison p) {
+        if (p == null) {
+            return null;
+        }
+        return new PoisonDoc(p.roseAt(), p.nextSpreadAt(), p.spreads(), pairs(p.playerTiles()), pairs(p.rivalTiles()),
+                p.playerOffered(), p.rivalOffered(), p.containedAt());
+    }
+
+    public static List<Tile> tiles(List<List<Integer>> pairs) {
+        return pairs == null ? List.of() : pairs.stream().map(xy -> new Tile(xy.get(0), xy.get(1))).toList();
+    }
+
+    public static List<List<Integer>> pairs(java.util.Collection<Tile> tiles) {
+        return tiles.stream().map(t -> List.of(t.x(), t.y())).toList();
     }
 
     static TreasureState toState(TreasureDoc d) {
