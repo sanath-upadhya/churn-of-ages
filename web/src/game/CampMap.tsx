@@ -17,14 +17,14 @@ interface Props extends SceneCallbacks {
  * keeps its shape, so the whole island shows at normal browser zoom. It is sized again
  * whenever that space changes, for example when the window is resized.
  */
-export function CampMap({ view, onTileClick, onBuildingClick, onCancelPlacing }: Props) {
+export function CampMap({ view, onTileClick, onWallRun, onBuildingClick, onCancelPlacing }: Props) {
   const spaceRef = useRef<HTMLDivElement>(null);
   const canvasParentRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const sceneRef = useRef<CampScene | null>(null);
   // Keep the latest callbacks without recreating the game.
-  const callbacksRef = useRef<SceneCallbacks>({ onTileClick, onBuildingClick, onCancelPlacing });
-  callbacksRef.current = { onTileClick, onBuildingClick, onCancelPlacing };
+  const callbacksRef = useRef<SceneCallbacks>({ onTileClick, onWallRun, onBuildingClick, onCancelPlacing });
+  callbacksRef.current = { onTileClick, onWallRun, onBuildingClick, onCancelPlacing };
 
   const { mapWidth, mapHeight } = view.camp;
   const { width, height } = layoutFor(view.camp);
@@ -63,6 +63,7 @@ export function CampMap({ view, onTileClick, onBuildingClick, onCancelPlacing }:
     const scene = new CampScene(
       {
         onTileClick: (x, y) => callbacksRef.current.onTileClick(x, y),
+        onWallRun: (from, to) => callbacksRef.current.onWallRun(from, to),
         onBuildingClick: (id) => callbacksRef.current.onBuildingClick(id),
         onCancelPlacing: () => callbacksRef.current.onCancelPlacing(),
       },

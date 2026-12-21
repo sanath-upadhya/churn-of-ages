@@ -1,5 +1,5 @@
 import type { BuildingSpecView, BuildingView, CampView } from '../types';
-import { builderFree, canAfford, sabhaLevel } from '../rules';
+import { builderFree, canAfford, raiseAllSeconds, sabhaLevel, wallsAtLevel } from '../rules';
 import { formatDuration, secondsUntil } from '../time';
 import { Cost } from './Cost';
 
@@ -9,11 +9,18 @@ interface Props {
   spec: BuildingSpecView;
   nowMs: number;
   busy: boolean;
+  /** Whether this building is picked up to move. */
+  moving: boolean;
   onUpgrade(id: string): void;
+  /** Raise every finished wall at this level to the next, together. */
+  onRaiseWalls(fromLevel: number): void;
+  onMove(on: boolean): void;
   onClose(): void;
 }
 
-export function BuildingPanel({ camp, building, spec, nowMs, busy, onUpgrade, onClose }: Props) {
+export function BuildingPanel({
+  camp, building, spec, nowMs, busy, moving, onUpgrade, onRaiseWalls, onMove, onClose,
+}: Props) {
   const current = building.level > 0 ? spec.levels[building.level - 1] : null;
   const next = spec.levels[building.level] ?? null;
   const upgrading = building.upgradeFinishesAt !== null;
@@ -74,6 +81,59 @@ export function BuildingPanel({ camp, building, spec, nowMs, busy, onUpgrade, on
       ) : (
         <p className="hint">This building is at its highest level.</p>
       )}
+
+      {spec.type === 'WALL' && building.level > 0 && !upgrading && next && (
+        <RaiseEveryWall camp={camp} spec={spec} level={building.level} nowMs={nowMs} busy={busy} onRaise={onRaiseWalls} />
+      )}
+
+      {building.level > 0 && !upgrading && (
+        <div className="upgrade-box">
+          {moving ? (
+            <>
+              <p className="hint">Click where it should stand. Right-click or press Esc to cancel.</p>
+              <button type="button" className="secondary" onClick={() => onMove(false)}>Cancel move</button>
+            </>
+          ) : (
+            <>
+              <p className="hint">Pick it up and set it down somewhere free. Moving is free and instant.</p>
+              <button type="button" className="secondary" disabled={busy} onClick={() => onMove(true)}>Move</button>
+            </>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+interface RaiseProps {
+  camp: CampView;
+  spec: BuildingSpecView;
+  level: number;
+  nowMs: number;
+  busy: boolean;
+  onRaise(fromLevel: number): void;
+}
+
+/** Every finished wall at this level goes up a level together, as one build for one builder. */
+function RaiseEveryWall({ camp, spec, level, nowMs, busy, onRaise }: RaiseProps) {
+  const next = spec.levels[level];
+  const count = wallsAtLevel(camp, level);
+  if (!next || count < 2) return null;
+  const total = { ...next, grain: next.grain * count, timber: next.timber * count, buildSeconds: raiseAllSeconds(next.buildSeconds, count) };
+  let reason: string | null = null;
+  if (next.level > sabhaLevel(camp)) reason = `Needs Sabha level ${next.level}`;
+  else if (!builderFree(camp, nowMs)) reason = 'Builder busy';
+  else if (!canAfford(camp, total, nowMs)) reason = 'Not enough resources';
+  return (
+    <div className="upgrade-box">
+      <p>
+        Raise every wall: <strong>{count} walls</strong> at level {level} go to level {next.level} together, as one
+        build for one builder.
+      </p>
+      <Cost level={total} />
+      <button type="button" disabled={reason !== null || busy} onClick={() => onRaise(level)}>
+        {reason ?? `Raise all ${count}`}
+      </button>
+    </div>
   );
 }
