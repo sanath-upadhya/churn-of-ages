@@ -117,6 +117,12 @@ def main():
                                             CHARACTER_SCALE)
     for i in range(3):
         art[f'blast-{i}'] = write_svg(f'blast-{i}', C.blast(i), (-56, -40, 112, 70))
+    # Chapter three's asura champion, 1.3 times a troop's size like Vira, and his astra's gust.
+    for pose in ('idle', 'walk1', 'walk2', 'attack', 'astra'):
+        art[f'durjaya-{pose}'] = write_svg(f'durjaya-{pose}', Y.durjaya(pose), (-56, -128, 128, 146),
+                                           CHARACTER_SCALE)
+    for i in range(3):
+        art[f'gust-{i}'] = write_svg(f'gust-{i}', Y.vayavyastra(i), (-56, -46, 112, 76))
 
     # Story panels: whole pictures for the chapter opening cards, not map sprites.
     with open(os.path.join(OUT_DIR, 'story-chapter-2.svg'), 'w') as fh:
@@ -156,6 +162,9 @@ def main():
         '',
         '/** Radius across of the flame ring in each blast frame, in sprite pixels. */',
         'export const BLAST_RING_RX = [10, 36, 44];',
+        '',
+        '/** Radius across of the Vayavyastra\'s whirl in each gust frame, in sprite pixels. */',
+        'export const GUST_RING_RX = [12, 40, 46];',
         '',
     ]
     with open(MANIFEST, 'w') as fh:

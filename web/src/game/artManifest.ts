@@ -104,6 +104,14 @@ export const ART = {
   'blast-0': { file: 'blast-0.svg', width: 112, height: 70, anchorX: 56.0, anchorY: 40.0 },
   'blast-1': { file: 'blast-1.svg', width: 112, height: 70, anchorX: 56.0, anchorY: 40.0 },
   'blast-2': { file: 'blast-2.svg', width: 112, height: 70, anchorX: 56.0, anchorY: 40.0 },
+  'durjaya-idle': { file: 'durjaya-idle.svg', width: 77, height: 88, anchorX: 33.6, anchorY: 76.8 },
+  'durjaya-walk1': { file: 'durjaya-walk1.svg', width: 77, height: 88, anchorX: 33.6, anchorY: 76.8 },
+  'durjaya-walk2': { file: 'durjaya-walk2.svg', width: 77, height: 88, anchorX: 33.6, anchorY: 76.8 },
+  'durjaya-attack': { file: 'durjaya-attack.svg', width: 77, height: 88, anchorX: 33.6, anchorY: 76.8 },
+  'durjaya-astra': { file: 'durjaya-astra.svg', width: 77, height: 88, anchorX: 33.6, anchorY: 76.8 },
+  'gust-0': { file: 'gust-0.svg', width: 112, height: 76, anchorX: 56.0, anchorY: 46.0 },
+  'gust-1': { file: 'gust-1.svg', width: 112, height: 76, anchorX: 56.0, anchorY: 46.0 },
+  'gust-2': { file: 'gust-2.svg', width: 112, height: 76, anchorX: 56.0, anchorY: 46.0 },
 } satisfies Record<string, ArtSprite>;
 
 export type ArtKey = keyof typeof ART;
@@ -113,3 +121,6 @@ export const ROPE_PLAQUE = { x: 0.0, y: -59.92 };
 
 /** Radius across of the flame ring in each blast frame, in sprite pixels. */
 export const BLAST_RING_RX = [10, 36, 44];
+
+/** Radius across of the Vayavyastra's whirl in each gust frame, in sprite pixels. */
+export const GUST_RING_RX = [12, 40, 46];

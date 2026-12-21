@@ -22,7 +22,7 @@ final class RaidMapper {
 
     static RaidSetup setup(RaidDocument doc) {
         return new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()), units(doc.getAttackers()),
-                doc.getRaiderSpeedPercent());
+                doc.getRaiderSpeedPercent(), doc.isAsuraChampion());
     }
 
     static List<RaidInput> inputs(RaidDocument doc) {

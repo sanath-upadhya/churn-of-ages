@@ -487,4 +487,72 @@ class RaidTest {
         assertFalse(onPoison.onPoison(9.5, 16));
         assertTrue(clean.poisoned().isEmpty());
     }
+
+    // ---------------------------------------------------------------- Durjaya
+
+    private static java.util.Optional<Battle.FighterView> findFighter(Battle battle, String id) {
+        return battle.fighters().stream().filter(f -> f.id().equals(id)).findFirst();
+    }
+
+    @Test
+    void asuraRaidersHaveNoChampionUntilDurjayaJoins() {
+        Map<UnitType, Integer> warriors = Map.of(UnitType.DANAVA_WARRIOR, 3);
+        Battle without = raids.start(new RaidSetup(SEED, devaCamp(4, 0), warriors));
+        assertFalse(without.hasChampion());
+        Battle with = raids.start(new RaidSetup(SEED, devaCamp(4, 0), warriors, 0, true));
+        assertTrue(with.hasChampion());
+        assertEquals("Durjaya", with.champion().name());
+        assertEquals("Vayavyastra", with.astra().name());
+        assertEquals("Vira", raids.start(setup(emptyAsuraCamp(), 1, 0)).champion().name());
+    }
+
+    @Test
+    void theVayavyastraHitsTheDefendersInItsCircleAndThrowsThemBack() {
+        // A softer gust than the standard one, so the guardians it hits live to be thrown back.
+        RaidSettings s0 = settings;
+        RaidSettings.AstraSpec gust = new RaidSettings.AstraSpec("Vayavyastra", "test", 2.5, 50, 80, 1.0);
+        RaidSettings soft = new RaidSettings(s0.tickMillis(), s0.durationTicks(), s0.maxDropPerInput(), s0.dropZoneDepth(),
+                s0.attackerSight(), s0.defenderSight(), s0.meleeReach(), s0.speed(), s0.champion(), s0.astra(),
+                s0.buildingHitpoints(), s0.hitpointsPerLevel(), s0.lootShare(), s0.victoryPercent(), s0.riders(),
+                s0.chargeDistance(), s0.chargeBlowSeconds(), s0.lootBonus(), s0.poisonDamagePerSecond(),
+                s0.asuraChampion(), gust);
+        Battle battle = new RaidRules(rules, soft)
+                .start(new RaidSetup(SEED, devaCamp(4, 0), Map.of(UnitType.DANAVA_WARRIOR, 3), 0, true));
+        battle.apply(new DropChampion(0, 0.5, 14));
+        Battle.FighterView target = battle.fighters().stream().filter(f -> f.side() == Battle.Side.DEFENDER)
+                .findFirst().orElseThrow();
+        double cx = target.x() + 0.4;
+        double cy = target.y();
+        List<Battle.FighterView> before = battle.fighters().stream()
+                .filter(f -> f.side() == Battle.Side.DEFENDER && Math.hypot(f.x() - cx, f.y() - cy) <= gust.radius())
+                .toList();
+        battle.apply(new FireAstra(0, cx, cy));
+        assertEquals(cx, battle.astraBlast().x(), 1e-9);
+        for (Battle.FighterView b : before) {
+            Battle.FighterView after = findFighter(battle, b.id()).orElseThrow();
+            assertEquals(b.hp() - gust.unitDamage(), after.hp(), 1e-9);
+            double was = Math.hypot(b.x() - cx, b.y() - cy);
+            double now = Math.hypot(after.x() - cx, after.y() - cy);
+            assertTrue(now >= was - 1e-9 && now <= was + gust.push() + 1e-9, b.id());
+        }
+        Battle.FighterView thrown = findFighter(battle, target.id()).orElseThrow();
+        assertTrue(Math.hypot(thrown.x() - target.x(), thrown.y() - target.y()) > 0.5, "the nearest is thrown back");
+
+        // The standard gust is strong enough to fell a guardian outright.
+        assertTrue(settings.asuraAstra().unitDamage() >= rules.unitCatalog().spec(UnitType.GUARDIAN).hitpoints());
+    }
+
+    @Test
+    void durjayaGuardsTheAsuraSabhaWhenHeIsInTheRaid() {
+        assertTrue(findFighter(raids.start(setup(emptyAsuraCamp(), 1, 0)), Battle.GUARD_CHAMPION_ID).isEmpty());
+        Battle battle = raids.start(new RaidSetup(SEED, emptyAsuraCamp(), Map.of(UnitType.GUARDIAN, 1), 0, true));
+        Battle.FighterView guard = findFighter(battle, Battle.GUARD_CHAMPION_ID).orElseThrow();
+        assertEquals(Battle.Side.DEFENDER, guard.side());
+        assertTrue(guard.champion());
+        assertEquals(settings.asuraChampion().hitpoints(), guard.hp(), 1e-9);
+        // He stands by the Sabha (x 10-14, y 6-10).
+        assertTrue(guard.x() > 7 && guard.x() < 17 && guard.y() > 3 && guard.y() < 13);
+        // Vira is still the raiders' champion, and still waits to be dropped.
+        assertEquals(Battle.ChampionState.READY, battle.championState());
+    }
 }

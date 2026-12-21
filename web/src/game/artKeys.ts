@@ -130,6 +130,12 @@ export function buildingArt(
 }
 
 /** The drawing for a fighter on the raid map: the champion, or a troop by its type. */
-export function fighterArt(f: { champion: boolean; type: string | null }): ArtKey {
-  return (f.champion || f.type === null ? 'champion-idle' : `unit-${f.type}-idle`) as ArtKey;
+export function fighterArt(f: { champion: boolean; type: string | null; name?: string }): ArtKey {
+  if (f.champion || f.type === null) return f.name === 'Durjaya' ? 'durjaya-idle' : 'champion-idle';
+  return `unit-${f.type}-idle` as ArtKey;
+}
+
+/** The drawn frames of an astra's blast: the Agneyastra's flame for Vira, the Vayavyastra's whirl for Durjaya. */
+export function astraFrames(name: string): [ArtKey, ArtKey, ArtKey] {
+  return name === 'Vayavyastra' ? ['gust-0', 'gust-1', 'gust-2'] : ['blast-0', 'blast-1', 'blast-2'];
 }

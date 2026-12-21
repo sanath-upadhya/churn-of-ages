@@ -278,7 +278,7 @@ function championLine(raid: RaidView): string {
     case 'READY':
       return 'Ready to land';
     case 'ON_FIELD': {
-      const me = raid.fighters.find((f) => f.champion);
+      const me = raid.fighters.find((f) => f.champion && f.side === 'RAIDER');
       return me ? `${Math.ceil(me.hp)} of ${me.maxHp} hp` : 'On the field';
     }
     case 'FALLEN':
@@ -296,9 +296,12 @@ function astraLine(raid: RaidView): string {
 function hintFor(raid: RaidView, tool: RaidTool | null): string {
   if (raid.status !== 'ACTIVE') return 'The raid is over.';
   if (!tool) {
-    return (raid.poisoned?.length ?? 0) > 0
-      ? 'Pick troops below, then click the shaded edge to land them. Troops on the poison lose hitpoints.'
-      : 'Pick troops below, then click the shaded edge to land them.';
+    const guard = raid.fighters.find((f) => f.champion && f.side === 'DEFENDER');
+    const notes = [
+      guard ? `${guard.name} guards their Sabha.` : null,
+      (raid.poisoned?.length ?? 0) > 0 ? 'Troops on the poison lose hitpoints.' : null,
+    ].filter((n) => n !== null);
+    return ['Pick troops below, then click the shaded edge to land them.', ...notes].join(' ');
   }
   if (tool.kind === 'astra') return `Click where ${raid.astra.name} should strike. Right-click to put it down.`;
   if (tool.kind === 'champion') return `Click the shaded edge to land ${raid.champion.name}.`;

@@ -30,6 +30,8 @@ import java.util.Map;
  * @param lootBonus           extra loot share by unit type: a raid's loot grows by each type's
  *                            bonus times its share of the troops brought (night raiders +50%)
  * @param poisonDamagePerSecond what Halahala does to a troop standing on a poisoned tile, either side's
+ * @param asuraChampion       Durjaya, the asura champion, from chapter three on
+ * @param asuraAstra          his astra, the Vayavyastra
  */
 public record RaidSettings(
         long tickMillis,
@@ -50,7 +52,9 @@ public record RaidSettings(
         double chargeDistance,
         double chargeBlowSeconds,
         Map<UnitType, Double> lootBonus,
-        double poisonDamagePerSecond) {
+        double poisonDamagePerSecond,
+        ChampionSpec asuraChampion,
+        AstraSpec asuraAstra) {
 
     public RaidSettings {
         lootBonus = Map.copyOf(lootBonus);
@@ -77,8 +81,28 @@ public record RaidSettings(
                                double speed) {
     }
 
-    /** The champion's divine weapon: one blast per raid, fired where the player chooses. */
-    public record AstraSpec(String name, String description, double radius, int unitDamage, int buildingDamage) {
+    /**
+     * The champion's divine weapon: one blast per raid, fired where the player chooses.
+     *
+     * @param push how far, in tiles, the blast throws back the enemy troops it hits
+     */
+    public record AstraSpec(String name, String description, double radius, int unitDamage, int buildingDamage,
+                            double push) {
+
+        /** An astra that throws nobody back. */
+        public AstraSpec(String name, String description, double radius, int unitDamage, int buildingDamage) {
+            this(name, description, radius, unitDamage, buildingDamage, 0);
+        }
+    }
+
+    /** The champion of this faction: Vira for the devas, Durjaya for the asuras. */
+    public ChampionSpec champion(com.churnofages.rules.model.Faction faction) {
+        return faction == com.churnofages.rules.model.Faction.ASURA ? asuraChampion : champion;
+    }
+
+    /** The astra of this faction's champion: the Agneyastra or the Vayavyastra. */
+    public AstraSpec astra(com.churnofages.rules.model.Faction faction) {
+        return faction == com.churnofages.rules.model.Faction.ASURA ? asuraAstra : astra;
     }
 
     public double tickSeconds() {
@@ -137,7 +161,11 @@ public record RaidSettings(
                 3.0,
                 3.0,
                 Map.of(UnitType.NIGHT_RAIDER, 0.5),
-                3.0);
+                3.0,
+                new ChampionSpec("Durjaya", "The asura champion. Leads the asuras' raids and guards their Sabha, and carries the Vayavyastra.",
+                        650, 22, 1, 1.0),
+                new AstraSpec("Vayavyastra", "A gust of divine wind that strikes every deva and building in a circle and throws the devas back.",
+                        2.5, 120, 80, 1.0));
     }
 
     public boolean isRider(UnitType type) {
