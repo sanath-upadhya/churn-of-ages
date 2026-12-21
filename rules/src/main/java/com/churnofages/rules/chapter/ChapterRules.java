@@ -122,7 +122,7 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, chapter.number(), s.rivalRaidsLaunched()), player, party,
-                    raidRules.speedPercent(rival));
+                    raidRules.speedPercent(rival), chapter.settings().asuraChampion());
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -271,7 +271,7 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party,
-                    raidRules.speedPercent(rival));
+                    raidRules.speedPercent(rival), chapter.settings().asuraChampion());
             rival = raidRules.applyToRaider(rival, planned.result(), now);
             player = raidRules.applyToDefender(player, planned.result(), now);
             raids.add(new RivalRaid(at, planned, false));

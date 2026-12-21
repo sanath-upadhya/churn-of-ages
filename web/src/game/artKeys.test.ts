@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildingArt, fighterArt, onPoison, poisonArt, poisonTiles, wallRun, wallTiles } from './artKeys.ts';
+import { astraFrames, buildingArt, fighterArt, onPoison, poisonArt, poisonTiles, wallRun, wallTiles } from './artKeys.ts';
 
 const walls = (...tiles: [number, number][]) =>
   wallTiles(tiles.map(([x, y]) => ({ type: 'WALL' as const, x, y })));
@@ -89,4 +89,11 @@ test('the ritual ground has a deva and an asura drawing', () => {
   const g = { type: 'RITUAL_GROUND' as const, x: 1, y: 1, level: 1 };
   assert.equal(buildingArt(g, { width: 2, height: 2 }, new Set()), 'ritual-ground');
   assert.equal(buildingArt(g, { width: 2, height: 2 }, new Set(), 'ASURA'), 'asura-ritual-ground');
+});
+
+test('Durjaya and his gust have their own drawings', () => {
+  assert.equal(fighterArt({ champion: true, type: null, name: 'Durjaya' }), 'durjaya-idle');
+  assert.equal(fighterArt({ champion: true, type: null, name: 'Vira' }), 'champion-idle');
+  assert.deepEqual(astraFrames('Vayavyastra'), ['gust-0', 'gust-1', 'gust-2']);
+  assert.deepEqual(astraFrames('Agneyastra'), ['blast-0', 'blast-1', 'blast-2']);
 });

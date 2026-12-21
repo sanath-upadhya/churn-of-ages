@@ -73,15 +73,33 @@ public final class RivalRaidPlanner {
     }
 
     /**
-     * Plays the rival's raid on {@code target} from start to end.
+     * Plays the rival's raid on {@code target} from start to end, without its champion.
      *
      * @param speedPercent how much faster than usual its troops move: the horse's bonus while it holds it
      */
     public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent) {
-        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent);
+        return plan(seed, target, party, speedPercent, false);
+    }
+
+    /**
+     * Plays the rival's raid on {@code target} from start to end. With its champion, Durjaya lands
+     * once half the troops are down, and fires his astra at the thickest group of defenders.
+     *
+     * @param speedPercent how much faster than usual its troops move: the horse's bonus while it holds it
+     * @param champion     whether Durjaya leads the raid (chapter three on)
+     */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion) {
+        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion);
         Battle battle = raidRules.start(setup);
         double[] spot = dropSpot(battle);
         List<RaidInput> inputs = new ArrayList<>();
+        int drops = 0;
+        for (UnitType type : UnitType.values()) {
+            int n = party.getOrDefault(type, 0);
+            drops += (n + battle.settings().maxDropPerInput() - 1) / battle.settings().maxDropPerInput();
+        }
+        int championAfter = champion ? Math.max(0, drops / 2) : -1;
+        int dropped = 0;
         long tick = 0;
         for (UnitType type : UnitType.values()) {
             while (!battle.ended() && battle.remaining().getOrDefault(type, 0) > 0) {
@@ -89,15 +107,92 @@ public final class RivalRaidPlanner {
                 if (battle.ended()) {
                     break;
                 }
+                if (dropped == championAfter) {
+                    tick = championStep(battle, inputs, spot, tick);
+                    battle.runTo(tick);
+                    if (battle.ended()) {
+                        break;
+                    }
+                }
+                fireIfWorthIt(battle, inputs, tick, ASTRA_GROUP);
                 int count = Math.min(battle.settings().maxDropPerInput(), battle.remaining().get(type));
                 RaidInput drop = new RaidInput.DropTroops(tick, type, count, spot[0], spot[1]);
                 battle.apply(drop);
                 inputs.add(drop);
+                dropped++;
                 tick += TICKS_BETWEEN_DROPS;
             }
         }
+        if (champion && battle.championState() == Battle.ChampionState.READY && !battle.ended()) {
+            battle.runTo(tick);
+            if (!battle.ended()) {
+                tick = championStep(battle, inputs, spot, tick);
+            }
+        }
+        // Then the battle runs on; the astra goes at a big enough group, or at any group once the
+        // troops have had a while to reach the defenders.
+        long lastCall = tick + ASTRA_PATIENCE_TICKS;
+        while (!battle.ended() && tick < battle.settings().durationTicks()) {
+            battle.runTo(tick);
+            if (battle.ended()) {
+                break;
+            }
+            fireIfWorthIt(battle, inputs, tick, tick >= lastCall ? 1 : ASTRA_GROUP);
+            tick += TICKS_BETWEEN_DROPS;
+        }
         battle.runTo(battle.settings().durationTicks());
         return new Planned(setup, List.copyOf(inputs), battle.result());
+    }
+
+    /** Defenders the astra waits for in one blast, before it settles for fewer. */
+    static final int ASTRA_GROUP = 3;
+
+    /** How long after Durjaya lands the astra waits for a big group: 20 seconds at the standard tick. */
+    static final int ASTRA_PATIENCE_TICKS = 200;
+
+    /** Lands the champion on the spot, and returns the tick for the next drop. */
+    private static long championStep(Battle battle, List<RaidInput> inputs, double[] spot, long tick) {
+        RaidInput drop = new RaidInput.DropChampion(tick, spot[0], spot[1]);
+        battle.apply(drop);
+        inputs.add(drop);
+        return tick + TICKS_BETWEEN_DROPS;
+    }
+
+    /** Fires the astra where it would hit the most defenders, if that's at least {@code least}. */
+    private static void fireIfWorthIt(Battle battle, List<RaidInput> inputs, long tick, int least) {
+        if (battle.astraBlast() != null || battle.championState() != Battle.ChampionState.ON_FIELD) {
+            return;
+        }
+        double[] aim = thickestGroup(battle);
+        if (aim == null || aim[2] < least) {
+            return;
+        }
+        RaidInput fire = new RaidInput.FireAstra(tick, aim[0], aim[1]);
+        battle.apply(fire);
+        inputs.add(fire);
+    }
+
+    /**
+     * Where the astra would hit the most standing defenders: centred on one of them. Returns x, y
+     * and how many it would hit, or null with no defender standing.
+     */
+    static double[] thickestGroup(Battle battle) {
+        double r = battle.astra().radius();
+        List<Battle.FighterView> defenders = battle.fighters().stream()
+                .filter(f -> f.side() == Battle.Side.DEFENDER && f.hp() > 0).toList();
+        double[] best = null;
+        for (Battle.FighterView d : defenders) {
+            int hits = 0;
+            for (Battle.FighterView o : defenders) {
+                if (Math.hypot(o.x() - d.x(), o.y() - d.y()) <= r) {
+                    hits++;
+                }
+            }
+            if (best == null || hits > best[2]) {
+                best = new double[]{d.x(), d.y(), hits};
+            }
+        }
+        return best;
     }
 
     /** The landing spot on the drop band nearest the target's Sabha (or the map's middle). */

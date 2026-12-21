@@ -38,6 +38,7 @@ public class DefenseService {
             doc.setAt(raid.at());
             doc.setSeed(setup.seed());
             doc.setRaiderSpeedPercent(setup.raiderSpeedPercent());
+            doc.setAsuraChampion(setup.asuraChampion() ? Boolean.TRUE : null);
             doc.setAttackers(RaidMapper.names(setup.attackers()));
             doc.setDefender(RivalMapper.toCampDoc(setup.defender()));
             doc.setInputs(raid.planned().inputs().stream().map(RaidMapper::toDoc).toList());
@@ -62,7 +63,7 @@ public class DefenseService {
         long end = doc.getResult().endTick();
         long at = Math.max(0, Math.min(tick, end));
         RaidSetup setup = new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()),
-                RaidMapper.units(doc.getAttackers()), doc.getRaiderSpeedPercent());
+                RaidMapper.units(doc.getAttackers()), doc.getRaiderSpeedPercent(), doc.isAsuraChampion());
         Battle battle = rules.replay(setup, doc.getInputs().stream().map(RaidMapper::toInput)
                 .filter(input -> input.tick() <= at).toList(), at);
         return new Replay(doc, battle);
@@ -77,7 +78,7 @@ public class DefenseService {
         DefenseDocument doc = find(playerId, id);
         long end = doc.getResult().endTick();
         RaidSetup setup = new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()),
-                RaidMapper.units(doc.getAttackers()), doc.getRaiderSpeedPercent());
+                RaidMapper.units(doc.getAttackers()), doc.getRaiderSpeedPercent(), doc.isAsuraChampion());
         List<RaidInput> inputs = doc.getInputs().stream().map(RaidMapper::toInput).toList();
         Battle battle = rules.start(setup);
         List<T> frames = new ArrayList<>();

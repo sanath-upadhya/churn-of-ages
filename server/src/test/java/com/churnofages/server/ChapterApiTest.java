@@ -437,6 +437,25 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.poisonDamagePerSecond").value(3.0));
     }
 
+    @Test
+    void fromChapterThreeDurjayaGuardsTheAsuraSabhaWhenYouRaidTheirCamp() throws Exception {
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"CAMP\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')]", hasSize(0)));
+        mvc.perform(post("/api/raids/current/inputs").with(player()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"RETREAT\"}")).andExpect(status().isOk());
+
+        poisonRises();
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"CAMP\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.champion.name").value("Vira"))
+                .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')].name").value("Durjaya"))
+                .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')].side").value("DEFENDER"))
+                .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')].maxHp").value(650.0));
+    }
+
     /** The player's camp with these stores of grain and tapas from now. */
     private void stores(double grain, double tapas) {
         campService.change(PLAYER, (camp, now) -> {

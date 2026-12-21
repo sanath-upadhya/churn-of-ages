@@ -170,7 +170,7 @@ public class RaidService {
         dismiss(playerId);
 
         boolean altar = target == Target.ALTAR;
-        ChapterSnapshot chapter = altar ? chapterService.state(playerId) : null;
+        ChapterSnapshot chapter = chapterService.state(playerId);
         boolean altarOpen = altar && chapter.state().altarOpen(clock.instant());
         ChurnSnapshot snapshot = churnService.state(playerId);
         Camp raider = snapshot.camp().result().camp();
@@ -190,6 +190,8 @@ public class RaidService {
         doc.setStartedAt(now);
         doc.setSeed(seeds.seeds().getAsLong());
         doc.setRaiderSpeedPercent(rules.speedPercent(raider));
+        // From chapter three Durjaya guards the asura Sabha when you raid their camp.
+        doc.setAsuraChampion(!altar && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
         doc.setAttackers(RaidMapper.names(new RaidSetup(0, defender, troops).attackers()));
         doc.setDefender(RivalMapper.toCampDoc(defender));
         doc.setInputs(new ArrayList<>());

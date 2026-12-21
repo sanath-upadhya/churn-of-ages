@@ -13,8 +13,8 @@ import {
 } from '../game/CampScene';
 import { buildingAnimation, frameAt } from '../game/animation';
 import { artTop, loadArt, placeArt } from '../game/art';
-import { fighterArt, poisonArt, poisonTiles, wallTiles } from '../game/artKeys';
-import { BLAST_RING_RX, type ArtKey } from '../game/artManifest';
+import { astraFrames, fighterArt, poisonArt, poisonTiles, wallTiles } from '../game/artKeys';
+import { BLAST_RING_RX, GUST_RING_RX, type ArtKey } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
 import { raidDefender, raidMapLabel } from './mapLabel';
@@ -315,9 +315,12 @@ export class RaidScene extends Phaser.Scene {
     if (ticksAgo * raid.tickMillis > 2_000) return;
     const c = gridToScreen(this.grid, a.x, a.y);
     const { w } = this.ellipse(a.radius);
-    // The drawn blast: a spark, a ring of flame filling the blast circle, then embers.
-    const scale = w / 2 / BLAST_RING_RX[2];
-    const frames = (['blast-0', 'blast-1', 'blast-2'] as const).map((key) =>
+    // The drawn blast: a spark, a ring of flame filling the blast circle, then embers; or for the
+    // Vayavyastra a knot of wind, a whirl filling the circle, then settling dust.
+    const keys = astraFrames(a.name);
+    const ring = keys[0] === 'gust-0' ? GUST_RING_RX : BLAST_RING_RX;
+    const scale = w / 2 / ring[2];
+    const frames = keys.map((key) =>
       placeArt(this, key, c.x, c.y).setScale(scale).setVisible(false),
     );
     [0, 160, 420].forEach((at, i) => {

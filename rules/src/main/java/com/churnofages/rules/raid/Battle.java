@@ -64,6 +64,9 @@ public final class Battle {
     /** The champion's fighter id. */
     public static final String CHAMPION_ID = "champion";
 
+    /** The fighter id of the asura champion guarding his camp. */
+    public static final String GUARD_CHAMPION_ID = "guard-champion";
+
     private static final double EPSILON = 1e-9;
 
     private final RaidSettings settings;
@@ -79,7 +82,7 @@ public final class Battle {
     private final long timberAtStart;
     private final long tapasAtStart;
     private final Faction raiderFaction;
-    /** Only the devas have a champion so far; asura raids are troops alone. */
+    /** Deva raiders always bring Vira; asura raiders bring Durjaya from chapter three on. */
     private final boolean hasChampion;
     private final UnitCatalog unitCatalog;
     /** The raider's speed, as a multiple of the usual: above 1 while they hold the horse. */
@@ -104,7 +107,7 @@ public final class Battle {
         this.mapWidth = defender.mapWidth();
         this.mapHeight = defender.mapHeight();
         this.raiderFaction = defender.faction() == Faction.DEVA ? Faction.ASURA : Faction.DEVA;
-        this.hasChampion = raiderFaction == Faction.DEVA;
+        this.hasChampion = raiderFaction == Faction.DEVA || setup.asuraChampion();
         this.grainAtStart = (long) Math.floor(defender.stock(Resource.GRAIN).amount());
         this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
         ResourceStock tapas = defender.stock(Resource.TAPAS);
@@ -125,6 +128,9 @@ public final class Battle {
             }
         }
         placeDefenders(defender, new SplittableRandom(setup.seed()));
+        if (setup.asuraChampion() && defender.faction() == Faction.ASURA) {
+            placeGuardChampion(new SplittableRandom(setup.seed() ^ 0x5DEECE66DL));
+        }
     }
 
     // ---------------------------------------------------------------- reading
@@ -167,9 +173,24 @@ public final class Battle {
         return championState;
     }
 
-    /** Whether the raiders have a champion to drop at all. Asura raiders have none yet. */
+    /** Whether the raiders have a champion to drop at all. Asura raiders have one from chapter three on. */
     public boolean hasChampion() {
         return hasChampion;
+    }
+
+    /** The raiding side. */
+    public Faction raiderFaction() {
+        return raiderFaction;
+    }
+
+    /** The raiders' champion, whether or not they have one in this raid. */
+    public RaidSettings.ChampionSpec champion() {
+        return settings.champion(raiderFaction);
+    }
+
+    /** The raiders' champion's astra. */
+    public RaidSettings.AstraSpec astra() {
+        return settings.astra(raiderFaction);
     }
 
     /** Where and when the astra was fired, or null if it hasn't been. */
@@ -309,7 +330,7 @@ public final class Battle {
             throw new RaidViolation(Reason.CHAMPION_ALREADY_DROPPED, "The champion is already in the raid");
         }
         checkDropPoint(drop.x(), drop.y());
-        RaidSettings.ChampionSpec c = settings.champion();
+        RaidSettings.ChampionSpec c = champion();
         fighters.add(new Fighter(CHAMPION_ID, Side.RAIDER, null, true, drop.x(), drop.y(), c.hitpoints(),
                 c.damagePerSecond(), reach(c.range()), c.speed() * raiderSpeed));
         championState = ChampionState.ON_FIELD;
@@ -326,11 +347,14 @@ public final class Battle {
         if (!onMap(fire.x(), fire.y())) {
             throw new RaidViolation(Reason.OUT_OF_BOUNDS, "Aim the astra at the camp");
         }
-        RaidSettings.AstraSpec astra = settings.astra();
+        RaidSettings.AstraSpec astra = astra();
         double r = astra.radius();
         for (Fighter f : fighters) {
             if (f.alive() && f.side == Side.DEFENDER && distance(f.x, f.y, fire.x(), fire.y()) <= r + EPSILON) {
                 hit(f, astra.unitDamage());
+                if (f.alive() && astra.push() > 0) {
+                    pushBack(f, fire.x(), fire.y(), astra.push());
+                }
             }
         }
         for (Structure s : structures) {
@@ -339,6 +363,31 @@ public final class Battle {
             }
         }
         astraBlast = new AstraBlast(tick, fire.x(), fire.y(), r);
+    }
+
+    /**
+     * Throws a fighter {@code by} tiles straight away from where a blast struck. A fighter at the
+     * blast's centre goes toward the map's left edge. It stops short of the map's edge and of
+     * standing buildings.
+     */
+    private void pushBack(Fighter f, double fromX, double fromY, double by) {
+        double dx = f.x - fromX;
+        double dy = f.y - fromY;
+        double len = Math.hypot(dx, dy);
+        if (len < EPSILON) {
+            dx = -1;
+            dy = 0;
+            len = 1;
+        }
+        double steps = 10;
+        for (int i = 1; i <= steps; i++) {
+            double nx = f.x + dx / len * by / steps;
+            double ny = f.y + dy / len * by / steps;
+            if (nx < 0.05 || ny < 0.05 || nx > mapWidth - 0.05 || ny > mapHeight - 0.05 || structureAt(nx, ny) != null) {
+                break;
+            }
+            f.moveTo(nx, ny);
+        }
     }
 
     private void checkDropPoint(double x, double y) {
@@ -589,7 +638,9 @@ public final class Battle {
         if (f.hp <= EPSILON) {
             f.hp = 0;
             if (f.champion) {
-                championState = ChampionState.FALLEN;
+                if (f.side == Side.RAIDER) {
+                    championState = ChampionState.FALLEN;
+                }
             } else {
                 Map<UnitType, Integer> losses = f.side == Side.RAIDER ? raiderLosses : defenderLosses;
                 losses.merge(f.unit, 1, Integer::sum);
@@ -663,6 +714,18 @@ public final class Battle {
                 fighters.add(f);
             }
         }
+    }
+
+    /** Durjaya waits by the asura Sabha when the devas raid its camp. */
+    private void placeGuardChampion(SplittableRandom random) {
+        Structure sabha = structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst().orElse(null);
+        if (sabha == null) {
+            return;
+        }
+        RaidSettings.ChampionSpec c = settings.champion(Faction.ASURA);
+        double[] spot = defenderSpot(sabha, random);
+        fighters.add(new Fighter(GUARD_CHAMPION_ID, Side.DEFENDER, null, true, spot[0], spot[1], c.hitpoints(),
+                c.damagePerSecond(), reach(c.range()), c.speed()));
     }
 
     private double[] defenderSpot(Structure post, SplittableRandom random) {

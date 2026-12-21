@@ -2,6 +2,7 @@ package com.churnofages.server.api;
 
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.Battle;
 import com.churnofages.rules.raid.RaidResult;
@@ -76,8 +77,8 @@ public final class RaidViews {
                 troops.add(new TroopView(type, spec.name(), brought, remaining.getOrDefault(type, 0),
                         spec.hitpoints(), spec.damagePerSecond(), spec.range()));
             });
-            RaidSettings.ChampionSpec c = settings.champion();
-            RaidSettings.AstraSpec a = settings.astra();
+            RaidSettings.ChampionSpec c = battle.champion();
+            RaidSettings.AstraSpec a = battle.astra();
             Battle.AstraBlast blast = battle.astraBlast();
             RaidResult result = battle.result();
             return new RaidView(
@@ -105,7 +106,7 @@ public final class RaidViews {
                     battle.lootGrain(),
                     battle.lootTimber(),
                     battle.lootTapas(),
-                    battle.fighters().stream().map(f -> FighterView.of(f, rules)).toList(),
+                    battle.fighters().stream().map(f -> FighterView.of(f, battle, rules)).toList(),
                     battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
                     battle.poisoned().stream().map(t -> new Views.TileView(t.x(), t.y())).toList(),
                     settings.poisonDamagePerSecond(),
@@ -129,8 +130,11 @@ public final class RaidViews {
     /** {@code side} is RAIDER or DEFENDER; {@code type} is null for the champion. */
     public record FighterView(String id, String side, UnitType type, String name, boolean champion, double x,
                               double y, double hp, double maxHp) {
-        static FighterView of(Battle.FighterView f, Rules rules) {
-            String name = f.champion() ? "Champion" : rules.unitCatalog().spec(f.unit()).name();
+        static FighterView of(Battle.FighterView f, Battle battle, Rules rules) {
+            Faction faction = f.side() == Battle.Side.RAIDER ? battle.raiderFaction()
+                    : battle.raiderFaction() == Faction.DEVA ? Faction.ASURA : Faction.DEVA;
+            String name = f.champion() ? battle.settings().champion(faction).name()
+                    : rules.unitCatalog().spec(f.unit()).name();
             return new FighterView(f.id(), f.side().name(), f.unit(), name, f.champion(), round(f.x()), round(f.y()),
                     round(f.hp()), f.maxHp());
         }

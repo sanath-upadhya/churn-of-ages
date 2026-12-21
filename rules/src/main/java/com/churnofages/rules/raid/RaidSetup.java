@@ -14,12 +14,20 @@ import java.util.Map;
  * @param attackers the troops the raider brought, by type; the champion always comes too
  * @param raiderSpeedPercent how much faster than usual the raider's troops and champion move, in
  *                  percent: the seven-headed horse's bonus for the side that holds it
+ * @param asuraChampion whether Durjaya, the asura champion, is in this raid: leading the asura
+ *                  raiders, or guarding the asura camp's Sabha. From chapter three on.
  */
-public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent) {
+public record RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent,
+                        boolean asuraChampion) {
 
     /** A raid at the usual speed. */
     public RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers) {
         this(seed, defender, attackers, 0);
+    }
+
+    /** A raid without the asura champion, as every raid was before chapter three. */
+    public RaidSetup(long seed, Camp defender, Map<UnitType, Integer> attackers, int raiderSpeedPercent) {
+        this(seed, defender, attackers, raiderSpeedPercent, false);
     }
 
     public RaidSetup {

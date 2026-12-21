@@ -19,6 +19,7 @@ import java.time.Duration;
  * @param snares              how many asura snares hold the treasure on its raid map. With none
  *                            (chapter one) the treasure waits on the warded altar; with some, on
  *                            the shore dais, and the raid is won by cutting them all
+ * @param asuraChampion       whether Durjaya leads the rival's raids and guards its Sabha
  */
 public record ChapterSettings(
         Duration altarWindow,
@@ -29,12 +30,21 @@ public record ChapterSettings(
         double rivalRaidShare,
         double rivalRaidMargin,
         Duration lootRaidInterval,
-        int snares) {
+        int snares,
+        boolean asuraChampion) {
 
     public ChapterSettings {
         if (snares < 0) {
             throw new IllegalArgumentException("Snares can't be negative");
         }
+    }
+
+    /** A chapter without the asura champion. */
+    public ChapterSettings(Duration altarWindow, Duration holdToWin, Duration firstRivalRaid,
+                           Duration rivalRaidInterval, double guardShare, double rivalRaidShare,
+                           double rivalRaidMargin, Duration lootRaidInterval, int snares) {
+        this(altarWindow, holdToWin, firstRivalRaid, rivalRaidInterval, guardShare, rivalRaidShare,
+                rivalRaidMargin, lootRaidInterval, snares, false);
     }
 
     /** A chapter whose treasure waits on the warded altar, with no snares. */
@@ -77,7 +87,8 @@ public record ChapterSettings(
 
     /**
      * Chapter three: Halahala. Nothing is claimed or held, so the altar window, hold timer and
-     * treasure raids don't apply; the rival goes on raiding for loot every 25 minutes.
+     * treasure raids don't apply; the rival goes on raiding for loot every 25 minutes, led by
+     * Durjaya, who also guards its Sabha.
      */
     public static ChapterSettings chapterThree() {
         return new ChapterSettings(
@@ -89,6 +100,7 @@ public record ChapterSettings(
                 0.7,
                 1.2,
                 Duration.ofMinutes(25),
-                0);
+                0,
+                true);
     }
 }

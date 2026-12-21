@@ -483,4 +483,35 @@ class ChapterRulesTest {
         ChapterProgress over = due.with(Treasure.HALAHALA, TreasureState.eventRose(T0).wonAt(T0));
         assertTrue(chapter.lootRaids(three, over, rival(30), SEED, player(0), T0).raids().isEmpty());
     }
+
+    @Test
+    void durjayaLeadsTheRivalsRaidsFromChapterThreeAndFiresHisAstraAtTheDefenders() {
+        com.churnofages.rules.raid.RaidRules raidRules =
+                new com.churnofages.rules.raid.RaidRules(rules, com.churnofages.rules.raid.RaidSettings.standard());
+        RivalRaidPlanner planner = new RivalRaidPlanner(raidRules, rules.unitCatalog());
+        Camp player = rules.newCamp(com.churnofages.rules.model.Faction.DEVA, Instant.parse("2026-12-21T10:00:00Z"))
+                .withArmy(com.churnofages.rules.model.Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, 6)));
+        Map<UnitType, Integer> party = Map.of(UnitType.DANAVA_WARRIOR, 12);
+
+        RivalRaidPlanner.Planned plain = planner.plan(11, player, party, 0);
+        assertTrue(plain.inputs().stream().noneMatch(i -> i instanceof com.churnofages.rules.raid.RaidInput.DropChampion));
+
+        RivalRaidPlanner.Planned led = planner.plan(11, player, party, 0, true);
+        assertTrue(led.setup().asuraChampion());
+        List<com.churnofages.rules.raid.RaidInput> inputs = led.inputs();
+        int champion = -1;
+        int astra = -1;
+        for (int i = 0; i < inputs.size(); i++) {
+            if (inputs.get(i) instanceof com.churnofages.rules.raid.RaidInput.DropChampion) champion = i;
+            if (inputs.get(i) instanceof com.churnofages.rules.raid.RaidInput.FireAstra) astra = i;
+        }
+        assertTrue(champion > 0, "he lands partway through the drops");
+        assertTrue(astra > champion, "and fires his astra after landing");
+        for (int i = 1; i < inputs.size(); i++) {
+            assertTrue(inputs.get(i).tick() >= inputs.get(i - 1).tick());
+        }
+        // The plan replays to the same result.
+        com.churnofages.rules.raid.Battle replay = raidRules.replay(led.setup(), inputs, led.result().endTick());
+        assertEquals(led.result(), replay.result());
+    }
 }

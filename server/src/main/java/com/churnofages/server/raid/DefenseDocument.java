@@ -32,6 +32,8 @@ public class DefenseDocument {
     private long seed;
     /** The raider's speed bonus in percent while it held the horse; null (older raids) means none. */
     private Integer raiderSpeedPercent;
+    /** Whether Durjaya, the asura champion, was in the raid. Missing on raids from before chapter three. */
+    private Boolean asuraChampion;
     /** Troops the rival brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The player's camp as it was when the raid began, in the same stored shape as a rival's camp. */
@@ -56,6 +58,8 @@ public class DefenseDocument {
     public void setSeed(long seed) { this.seed = seed; }
     public int getRaiderSpeedPercent() { return raiderSpeedPercent == null ? 0 : raiderSpeedPercent; }
     public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
+    public boolean isAsuraChampion() { return asuraChampion != null && asuraChampion; }
+    public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }
