@@ -74,4 +74,21 @@ public record ChapterSettings(
                 Duration.ofMinutes(25),
                 3);
     }
+
+    /**
+     * Chapter three: Halahala. Nothing is claimed or held, so the altar window, hold timer and
+     * treasure raids don't apply; the rival goes on raiding for loot every 25 minutes.
+     */
+    public static ChapterSettings chapterThree() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(10),
+                0.5,
+                0.7,
+                1.2,
+                Duration.ofMinutes(25),
+                0);
+    }
 }

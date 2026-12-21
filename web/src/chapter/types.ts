@@ -3,9 +3,10 @@ import type { BattleUnitType, LossView } from '../raid/types';
 
 /**
  * NOT_RISEN: the meter hasn't reached the chapter's treasure yet. AT_ALTAR: it waits at the shore altar.
- * HELD_BY_YOU / HELD_BY_RIVAL: one side has it in its camp. WON: you held it to the end.
+ * HELD_BY_YOU / HELD_BY_RIVAL: one side has it in its camp. EVENT: an event such as the poison has
+ * risen and not yet ended. WON: you held it to the end, or the event ended.
  */
-export type ChapterStatus = 'NOT_RISEN' | 'AT_ALTAR' | 'HELD_BY_YOU' | 'HELD_BY_RIVAL' | 'WON';
+export type ChapterStatus = 'NOT_RISEN' | 'AT_ALTAR' | 'HELD_BY_YOU' | 'HELD_BY_RIVAL' | 'EVENT' | 'WON';
 
 export interface GuardView {
   type: BattleUnitType;
@@ -36,6 +37,8 @@ export interface ChapterView {
   /** The treasure that ends the chapter, as a key such as KAMADHENU. */
   treasureKey: string;
   treasure: string;
+  /** Whether the chapter ends on an event, such as the poison, rather than a treasure you hold. */
+  event: boolean;
   status: ChapterStatus;
   roseAt: string | null;
   /** Whether the first raid window at the altar went to you. */
@@ -58,12 +61,13 @@ export interface ChapterView {
   completed: CompletedView[];
 }
 
-/** A chapter you have won: its treasure is yours for good. */
+/** A chapter you have won: its treasure is yours for good, or its event is over. */
 export interface CompletedView {
   chapter: number;
   title: string;
   treasureKey: string;
   treasure: string;
+  event: boolean;
   wonAt: string | null;
   grainBonusPercent: number;
   raidSpeedPercent: number;

@@ -21,12 +21,14 @@ public final class ChapterViews {
 
     /**
      * GET /api/chapter, for the current chapter. {@code status} is NOT_RISEN, AT_ALTAR (waiting
-     * at the shore altar), HELD_BY_YOU, HELD_BY_RIVAL or WON (held to the end: the chapter is complete).
+     * at the shore altar), HELD_BY_YOU, HELD_BY_RIVAL, EVENT (an event such as the poison has risen
+     * and not yet ended) or WON (held to the end, or the event ended: the chapter is complete).
      *
      * @param chapter      the current chapter's number
      * @param title        the current chapter's name
      * @param treasureKey  the treasure that ends it, as a key (KAMADHENU and so on)
      * @param treasure     the treasure's name
+     * @param event        whether the chapter ends on an event, such as the poison, rather than a treasure
      * @param altarOpen    whether the player may raid the altar now
      * @param guards       who guards the altar, while it waits there
      * @param defenses     the rival's latest raids on the player's camp, newest first
@@ -38,6 +40,7 @@ public final class ChapterViews {
             String title,
             String treasureKey,
             String treasure,
+            boolean event,
             String status,
             Instant roseAt,
             boolean playerWindow,
@@ -66,7 +69,7 @@ public final class ChapterViews {
                         new GuardView(type, rules.unitCatalog().spec(type).name(), n)));
             }
             return new ChapterView(now, chapter.number(), chapter.title(), chapter.treasure().name(),
-                    chapter.treasure().displayName(), status(s), s.roseAt(), s.playerWindow(),
+                    chapter.treasure().displayName(), chapter.endsOnEvent(), status(s), s.roseAt(), s.playerWindow(),
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
                     s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
                     chapter.treasure().raidSpeedPercent(),
@@ -82,6 +85,9 @@ public final class ChapterViews {
             if (s.won()) {
                 return "WON";
             }
+            if (s.isEvent()) {
+                return "EVENT";
+            }
             return switch (s.holder()) {
                 case ALTAR -> "AT_ALTAR";
                 case PLAYER -> "HELD_BY_YOU";
@@ -93,11 +99,14 @@ public final class ChapterViews {
     public record GuardView(UnitType type, String name, int count) {
     }
 
-    /** A chapter the player has won: its treasure is theirs for good. */
-    public record CompletedView(int chapter, String title, String treasureKey, String treasure, Instant wonAt,
-                                int grainBonusPercent, int raidSpeedPercent) {
+    /**
+     * A chapter the player has won: its treasure is theirs for good, or, for a chapter that ends on
+     * an event, the event is over.
+     */
+    public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
+                                Instant wonAt, int grainBonusPercent, int raidSpeedPercent) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
-            return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(),
+            return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(), c.endsOnEvent(),
                     snapshot.progress().state(c.treasure()).wonAt(), c.treasure().grainBonusPercent(),
                     c.treasure().raidSpeedPercent());
         }

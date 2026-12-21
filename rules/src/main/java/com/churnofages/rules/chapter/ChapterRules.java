@@ -75,6 +75,9 @@ public final class ChapterRules {
     public Advance advance(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
                            Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
         Treasure treasure = chapter.treasure();
+        if (chapter.endsOnEvent()) {
+            return advanceEvent(treasure, state, churn, rivalCamp);
+        }
         ChapterSettings settings = chapter.settings();
         TreasureState s = state;
         if (!s.risen()) {
@@ -136,6 +139,30 @@ public final class ChapterRules {
     }
 
     /**
+     * A chapter that ends on an event: the event rises when the meter reaches it, and nobody claims
+     * or holds it. It ends through {@link #endEvent}, when its goal is met.
+     */
+    private static Advance advanceEvent(Treasure event, TreasureState state, Churn churn, Camp rivalCamp) {
+        if (state.risen()) {
+            return new Advance(state, rivalCamp, List.of(), false);
+        }
+        Optional<RisenTreasure> risen = churn.risen().stream().filter(r -> r.treasure() == event).findFirst();
+        return risen.map(r -> new Advance(TreasureState.eventRose(r.roseAt()), rivalCamp, List.of(), true))
+                .orElseGet(() -> new Advance(state, rivalCamp, List.of(), false));
+    }
+
+    /**
+     * The chapter's event ended at {@code at}: its goal was met, so the chapter is won. A chapter
+     * that ends on a treasure, or an event that hasn't risen or has already ended, is left alone.
+     */
+    public TreasureState endEvent(ChapterSpec chapter, TreasureState state, Instant at) {
+        if (!chapter.endsOnEvent() || !state.risen() || state.won()) {
+            return state;
+        }
+        return state.wonAt(at);
+    }
+
+    /**
      * The player won a raid that claims the chapter's treasure: on the shore altar while it waits there, or
      * on the rival's camp while the rival holds it. The hold timer starts again from {@code at}.
      * Anything else changes nothing.
@@ -143,7 +170,7 @@ public final class ChapterRules {
      * @param onAltar whether the raid was on the altar (else on the rival's camp)
      */
     public TreasureState claim(ChapterSpec chapter, TreasureState state, boolean onAltar, Instant at) {
-        if (!state.risen() || state.won()) {
+        if (chapter.endsOnEvent() || !state.risen() || state.won()) {
             return state;
         }
         boolean claims = onAltar ? state.holder() == Holder.ALTAR : state.holder() == Holder.RIVAL;

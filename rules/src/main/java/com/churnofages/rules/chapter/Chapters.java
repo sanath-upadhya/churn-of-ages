@@ -32,7 +32,8 @@ public final class Chapters {
     public static Chapters standard() {
         return new Chapters(List.of(
                 new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, 1, ChapterSettings.standard()),
-                new ChapterSpec(2, "The seven-headed horse", Treasure.UCHCHAIHSHRAVAS, 2, ChapterSettings.chapterTwo())));
+                new ChapterSpec(2, "The seven-headed horse", Treasure.UCHCHAIHSHRAVAS, 2, ChapterSettings.chapterTwo()),
+                new ChapterSpec(3, "The poison", Treasure.HALAHALA, 2, ChapterSettings.chapterThree())));
     }
 
     public List<ChapterSpec> all() {

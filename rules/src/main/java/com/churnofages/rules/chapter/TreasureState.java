@@ -7,7 +7,7 @@ import java.time.Instant;
  * field is null and the counts are 0.
  *
  * @param roseAt             when it rose at the shore altar
- * @param holder             who has it now
+ * @param holder             who has it now; null for an event such as the poison, which nobody holds
  * @param playerWindow       whether the player got the first raid window at the altar
  * @param windowEndsAt       when the player's altar window closes (null if the rival had the window)
  * @param heldSince          when the current holder took it
@@ -15,7 +15,8 @@ import java.time.Instant;
  * @param nextRivalRaidAt    while the player holds it: when the rival next tries to raid for it
  * @param rivalRaidsLaunched rival raids for the treasure so far, used to give each its own seed
  * @param rivalRaidsThisHold rival raids since the player last claimed it
- * @param wonAt              when the player finished the chapter by holding it to the end; they keep it for good
+ * @param wonAt              when the player finished the chapter by holding it to the end, and they keep it
+ *                           for good; for an event, when it ended
  */
 public record TreasureState(
         Instant roseAt,
@@ -38,6 +39,16 @@ public record TreasureState(
 
     public static final TreasureState NOT_RISEN =
             new TreasureState(null, null, false, null, null, null, null, 0, 0, null);
+
+    /** An event such as the poison, risen at {@code at}: nobody holds it, and it runs until its goal is met. */
+    public static TreasureState eventRose(Instant at) {
+        return new TreasureState(at, null, false, null, null, null, null, 0, 0, null);
+    }
+
+    /** Whether this is a risen event, which nobody holds, rather than a treasure. */
+    public boolean isEvent() {
+        return roseAt != null && holder == null;
+    }
 
     public boolean risen() {
         return roseAt != null;

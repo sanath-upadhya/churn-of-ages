@@ -337,6 +337,48 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.raiderSpeedPercent").value(20));
     }
 
+    @Test
+    void holdingTheHorseStartsChapterThreeAndThePoisonRisesWithNothingToClaim() throws Exception {
+        armies(9, 0);
+        horseRises();
+        startRaid("{\"units\":{\"GUARDIAN\":9},\"target\":\"ALTAR\"}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":23.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":12,\"y\":15.5}").andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player())).andExpect(jsonPath("$.raid.result.victory").value(true));
+        mvc.perform(post("/api/raids/current/dismiss").with(player()));
+        campService.change(PLAYER, (camp, now) -> camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, 60))));
+
+        clock.advance(Duration.ofMinutes(46));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(3))
+                .andExpect(jsonPath("$.treasureKey").value("HALAHALA"))
+                .andExpect(jsonPath("$.event").value(true))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.completed[0].event").value(false))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'UCHCHAIHSHRAVAS')]", hasSize(1)));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.limit").value(4500.0));
+
+        // The poison rises at 45%: nobody holds it and there is no altar to raid.
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        List<RisenDoc> risen = new java.util.ArrayList<>(c.risen());
+        risen.add(new RisenDoc(Treasure.HALAHALA, clock.instant(), 900, 600, Faction.DEVA));
+        doc.setChurn(new ChurnDoc(4500, c.limit(), c.asOf(), c.sides(), risen));
+        campaigns.save(doc);
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(3))
+                .andExpect(jsonPath("$.status").value("EVENT"))
+                .andExpect(jsonPath("$.altarOpen").value(false))
+                .andExpect(jsonPath("$.roseAt").exists());
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"ALTAR\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ALTAR_CLOSED"));
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

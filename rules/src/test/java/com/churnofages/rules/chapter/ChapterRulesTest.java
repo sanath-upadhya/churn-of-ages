@@ -425,4 +425,62 @@ class ChapterRulesTest {
         assertTrue(none.raids().isEmpty());
         assertEquals(T0.plus(Duration.ofMinutes(25)), none.progress().nextLootRaidAt());
     }
+
+    // ---------------------------------------------------------------- chapter three: an event
+
+    private final ChapterSpec three = Chapters.standard().chapter(3);
+
+    private Churn churnWithPoison() {
+        Churn c = churnRules.newChurn(T0);
+        return new Churn(c.progress(), c.limit(), c.asOf(), c.sides(),
+                List.of(new RisenTreasure(Treasure.HALAHALA, ROSE, 900, 600, Faction.DEVA)));
+    }
+
+    @Test
+    void thePoisonRisesWithNobodyHoldingItAndNoAltarWindow() {
+        Advance before = chapter.advance(three, TreasureState.NOT_RISEN, churnBefore(), rival(30), SEED, player(0), ROSE, false);
+        assertEquals(TreasureState.NOT_RISEN, before.state());
+        assertFalse(before.changed());
+
+        Advance risen = chapter.advance(three, TreasureState.NOT_RISEN, churnWithPoison(), rival(30), SEED, player(0),
+                ROSE.plus(Duration.ofHours(2)), false);
+        assertTrue(risen.changed());
+        assertEquals(ROSE, risen.state().roseAt());
+        assertTrue(risen.state().isEvent());
+        assertFalse(risen.state().playerHolds());
+        assertFalse(risen.state().rivalHolds());
+        assertFalse(risen.state().altarOpen(ROSE));
+        assertTrue(risen.raids().isEmpty(), "nothing to raid for");
+
+        Advance again = chapter.advance(three, risen.state(), churnWithPoison(), rival(30), SEED, player(0),
+                ROSE.plus(Duration.ofHours(5)), false);
+        assertFalse(again.changed());
+        assertFalse(again.state().won(), "only meeting its goal ends the poison");
+    }
+
+    @Test
+    void endingTheEventWinsTheChapterAndRaidsCantClaimIt() {
+        TreasureState risen = TreasureState.eventRose(ROSE);
+        assertSame(risen, chapter.claim(three, risen, true, ROSE));
+        assertSame(risen, chapter.claim(three, risen, false, ROSE));
+
+        Instant end = ROSE.plus(Duration.ofHours(4));
+        TreasureState ended = chapter.endEvent(three, risen, end);
+        assertTrue(ended.won());
+        assertEquals(end, ended.wonAt());
+        assertSame(ended, chapter.endEvent(three, ended, end.plusSeconds(60)), "it ends once");
+        assertSame(TreasureState.NOT_RISEN, chapter.endEvent(three, TreasureState.NOT_RISEN, end));
+        TreasureState horse = risenForPlayer();
+        assertSame(horse, chapter.endEvent(one, horse, end), "a treasure chapter isn't ended this way");
+    }
+
+    @Test
+    void theRivalGoesOnRaidingForLootWhileThePoisonIsOutAndStopsWhenItEnds() {
+        ChapterProgress due = new ChapterProgress(3, Map.of()).withLootRaids(T0, 0)
+                .with(Treasure.HALAHALA, TreasureState.eventRose(T0));
+        assertEquals(1, chapter.lootRaids(three, due, rival(30), SEED, player(0), T0).raids().size());
+
+        ChapterProgress over = due.with(Treasure.HALAHALA, TreasureState.eventRose(T0).wonAt(T0));
+        assertTrue(chapter.lootRaids(three, over, rival(30), SEED, player(0), T0).raids().isEmpty());
+    }
 }
