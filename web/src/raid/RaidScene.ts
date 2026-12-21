@@ -13,7 +13,7 @@ import {
 } from '../game/CampScene';
 import { buildingAnimation, frameAt } from '../game/animation';
 import { artTop, loadArt, placeArt } from '../game/art';
-import { astraFrames, fighterArt, poisonArt, poisonTiles, wallTiles } from '../game/artKeys';
+import { astraFrames, fighterBase, fighterFrame, poisonArt, poisonTiles, wallTiles, type FighterMode } from '../game/artKeys';
 import { BLAST_RING_RX, GUST_RING_RX, type ArtKey } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
@@ -34,6 +34,12 @@ export interface RaidSceneView {
 
 /** How long a fighter takes to glide to its next position. Matches the server's frame beat (200 ms). */
 const GLIDE_MS = 200;
+/** How close an enemy is, in tiles, for a fighter to be drawn mid-fight. */
+const FIGHT_REACH = 1.6;
+/** How close a building is, in tiles, for a raider to be drawn striking it (archers shoot from further). */
+const BUILDING_REACH = 1.3;
+/** How long a champion holds the astra pose after firing: a second at the standard tick. */
+const ASTRA_POSE_TICKS = 10;
 const RUBBLE = 0xb89a6a;
 const GREEN = 0x2f7d32;
 /** The snare ropes' glowing asura cord, as on the stakes' drawings. */
@@ -116,10 +122,16 @@ export class RaidScene extends Phaser.Scene {
     this.redraw();
   }
 
-  /** Moves each animated building on to its current frame. Runs every display frame. */
+  /** Moves each animated building and each fighter on to its current frame. Runs every display frame. */
   update(time: number): void {
     if (this.reducedMotion) return;
     for (const a of this.animated) this.showFrame(a, frameAt(a.anim, time));
+    for (const sprite of this.fighters.values()) {
+      const image = sprite.getData('image') as Phaser.GameObjects.Image | undefined;
+      if (!image || !image.active) continue;
+      const key = fighterFrame(sprite.getData('base') as string, sprite.getData('mode') as FighterMode, time);
+      if (image.texture.key !== key) image.setTexture(key);
+    }
   }
 
   private showFrame(a: Animated, key: ArtKey): void {
@@ -279,6 +291,9 @@ export class RaidScene extends Phaser.Scene {
         this.tweens.killTweensOf(sprite);
         this.tweens.add({ targets: sprite, x: target.x, y: target.y, duration: GLIDE_MS, ease: 'Linear' });
       }
+      sprite.setData('mode', this.modeOf(f, sprite));
+      sprite.setData('gx', f.x);
+      sprite.setData('gy', f.y);
       this.paintFighter(sprite, f);
     }
     for (const [id, sprite] of this.fighters) {
@@ -292,10 +307,43 @@ export class RaidScene extends Phaser.Scene {
     this.fighterLayer!.sort('y');
   }
 
+  /**
+   * What a fighter is doing since the last look: walking if it moved, raising its astra just after
+   * a champion fired it, fighting if an enemy (or, for a raider, a building) is within reach, and
+   * otherwise standing.
+   */
+  private modeOf(f: FighterView, sprite: Phaser.GameObjects.Container): FighterMode {
+    const { raid } = this.view!;
+    const a = raid.astra;
+    if (f.champion && f.side === 'RAIDER' && a.used && a.firedAtTick !== null
+      && raid.tick - a.firedAtTick <= ASTRA_POSE_TICKS) {
+      return 'astra';
+    }
+    const gx = sprite.getData('gx') as number | undefined;
+    const gy = sprite.getData('gy') as number | undefined;
+    if (gx !== undefined && gy !== undefined && Math.hypot(f.x - gx, f.y - gy) > 0.02) return 'walk';
+    const near = raid.fighters.some((o) => o.side !== f.side && Math.hypot(o.x - f.x, o.y - f.y) <= FIGHT_REACH);
+    if (near) return 'fight';
+    if (f.side === 'RAIDER') {
+      const atBuilding = raid.structures.some((s) => {
+        if (s.destroyed) return false;
+        const cx = Math.min(Math.max(f.x, s.x), s.x + s.width);
+        const cy = Math.min(Math.max(f.y, s.y), s.y + s.height);
+        return Math.hypot(f.x - cx, f.y - cy) <= BUILDING_REACH;
+      });
+      if (atBuilding) return 'fight';
+    }
+    return 'idle';
+  }
+
   private paintFighter(sprite: Phaser.GameObjects.Container, f: FighterView): void {
     sprite.removeAll(true);
-    const key = fighterArt(f);
+    const base = fighterBase(f);
+    sprite.setData('base', base);
+    const mode = this.reducedMotion ? 'idle' : (sprite.getData('mode') as FighterMode);
+    const key = fighterFrame(base, mode, this.time.now);
     const image = placeArt(this, key, 0, 0).setFlipX(sprite.getData('facingLeft') === true);
+    sprite.setData('image', image);
     sprite.add(image);
     if (f.hp < f.maxHp) {
       const g = this.add.graphics();

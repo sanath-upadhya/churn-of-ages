@@ -2,12 +2,14 @@ import { formatDuration, secondsUntil } from '../time';
 import type { LossView } from '../raid/types';
 import type { ChapterView, DefenseView } from './types';
 import { shoreFor } from './shore';
-import { chapterWord } from './words';
+import { championLine, chapterWord } from './words';
 import './chapter.css';
 
 interface Props {
   chapter: ChapterView;
   nowMs: number;
+  /** Whether your camp has a finished ritual ground, where offerings are made. */
+  hasRitualGround?: boolean;
   /** Shows the raid setup, aimed at the altar or at the rival's camp. */
   onAim(target: 'ALTAR' | 'CAMP'): void;
   onWatchReplay(defense: DefenseView): void;
@@ -18,12 +20,12 @@ interface Props {
  * Where the chapter's treasure stands, just under the churn meter: risen at the altar, held by
  * one side, or won. Below it, the latest asura raid on your camp you haven't looked at yet.
  */
-export function KamadhenuBanner({ chapter, nowMs, onAim, onWatchReplay, onDismissDefense }: Props) {
+export function KamadhenuBanner({ chapter, nowMs, hasRitualGround = true, onAim, onWatchReplay, onDismissDefense }: Props) {
   if (chapter.status === 'NOT_RISEN') return null;
   const unseen = chapter.defenses.find((d) => !d.seen) ?? null;
   return (
     <section className="kamadhenu" aria-live="polite">
-      <Status chapter={chapter} nowMs={nowMs} onAim={onAim} />
+      <Status chapter={chapter} nowMs={nowMs} onAim={onAim} hasRitualGround={hasRitualGround} />
       {unseen && (
         <DefenseCard defense={unseen} treasure={chapter.treasure} nowMs={nowMs}
           onWatch={() => onWatchReplay(unseen)} onDismiss={() => onDismissDefense(unseen)} />
@@ -32,7 +34,12 @@ export function KamadhenuBanner({ chapter, nowMs, onAim, onWatchReplay, onDismis
   );
 }
 
-function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number; onAim: Props['onAim'] }) {
+function Status({ chapter, nowMs, onAim, hasRitualGround }: {
+  chapter: ChapterView;
+  nowMs: number;
+  onAim: Props['onAim'];
+  hasRitualGround: boolean;
+}) {
   const name = chapter.treasure;
   const left = (iso: string | null) => (iso ? formatDuration(secondsUntil(iso, nowMs)) : '');
   switch (chapter.status) {
@@ -102,7 +109,9 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
               {p?.nextSpreadAt && secondsUntil(p.nextSpreadAt, nowMs) > 0
                 ? `It spreads again in ${left(p.nextSpreadAt)}.`
                 : 'It spreads again at any moment.'}{' '}
-              Make offerings at your ritual ground to contain it.
+              {hasRitualGround
+                ? 'Select your ritual ground to make offerings and contain it.'
+                : 'Build a ritual ground, from Sabha level 2, to make offerings and contain it.'}
             </p>
             {p && (
               <div className="containment">
@@ -181,6 +190,7 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
           You lost {yours || 'nobody'}
           {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
           {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
+          {championLine(defense)}
           <span className="hint"> {ago} ago</span>
         </p>
       </div>

@@ -274,6 +274,7 @@ export function App() {
             <KamadhenuBanner
               chapter={chapter}
               nowMs={nowMs}
+              hasRitualGround={state.camp.buildings.some((b) => b.type === 'RITUAL_GROUND' && b.level > 0)}
               onAim={(target) => {
                 setRaidTarget(target);
                 setSelectedId(null);

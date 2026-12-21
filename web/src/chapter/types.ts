@@ -27,6 +27,11 @@ export interface DefenseView {
   yourLosses: LossView[];
   theirLosses: LossView[];
   seen: boolean;
+  /** The asura champion if he led the raid (chapter three on), else null. */
+  champion?: string | null;
+  /** His astra, if he fired it, else null. */
+  astra?: string | null;
+  championFell?: boolean;
 }
 
 export interface ChapterView {

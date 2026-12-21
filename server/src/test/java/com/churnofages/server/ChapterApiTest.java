@@ -456,6 +456,20 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')].maxHp").value(650.0));
     }
 
+    @Test
+    void inChapterThreeTheRaidCardSaysDurjayaLedTheRivalsRaid() throws Exception {
+        poisonRises();
+        // The first read in chapter three sets when the rival's first loot raid falls due.
+        mvc.perform(get("/api/chapter").with(player())).andExpect(jsonPath("$.chapter").value(3));
+        armies(0, 30);
+        clock.advance(Duration.ofMinutes(26));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(3))
+                .andExpect(jsonPath("$.defenses[0].held").value(false))
+                .andExpect(jsonPath("$.defenses[0].champion").value("Durjaya"))
+                .andExpect(jsonPath("$.defenses[0].championFell").value(false));
+    }
+
     /** The player's camp with these stores of grain and tapas from now. */
     private void stores(double grain, double tapas) {
         campService.change(PLAYER, (camp, now) -> {
