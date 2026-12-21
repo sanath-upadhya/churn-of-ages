@@ -506,7 +506,7 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.camp.treasures", hasItem("HALAHALA")));
         mvc.perform(get("/api/rival").with(player())).andExpect(status().isOk());
         var rival = campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp();
-        assertEquals(0, rival.poisoned().size());
+        assertTrue(rival.poisoned() == null || rival.poisoned().isEmpty(), "the poison is gone from their camp");
         assertTrue(rival.treasures() == null || !rival.treasures().contains(Treasure.HALAHALA));
     }
 
