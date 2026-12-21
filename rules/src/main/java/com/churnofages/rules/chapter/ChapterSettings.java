@@ -20,6 +20,8 @@ import java.time.Duration;
  *                            (chapter one) the treasure waits on the warded altar; with some, on
  *                            the shore dais, and the raid is won by cutting them all
  * @param asuraChampion       whether Durjaya leads the rival's raids and guards its Sabha
+ * @param stockade            whether a stockade with one gate rings the altar on the treasure's
+ *                            raid map (chapter four), so the raid has to break in first
  */
 public record ChapterSettings(
         Duration altarWindow,
@@ -31,12 +33,21 @@ public record ChapterSettings(
         double rivalRaidMargin,
         Duration lootRaidInterval,
         int snares,
-        boolean asuraChampion) {
+        boolean asuraChampion,
+        boolean stockade) {
 
     public ChapterSettings {
         if (snares < 0) {
             throw new IllegalArgumentException("Snares can't be negative");
         }
+    }
+
+    /** A chapter with no stockade round the altar. */
+    public ChapterSettings(Duration altarWindow, Duration holdToWin, Duration firstRivalRaid,
+                           Duration rivalRaidInterval, double guardShare, double rivalRaidShare,
+                           double rivalRaidMargin, Duration lootRaidInterval, int snares, boolean asuraChampion) {
+        this(altarWindow, holdToWin, firstRivalRaid, rivalRaidInterval, guardShare, rivalRaidShare,
+                rivalRaidMargin, lootRaidInterval, snares, asuraChampion, false);
     }
 
     /** A chapter without the asura champion. */
@@ -105,8 +116,9 @@ public record ChapterSettings(
     }
 
     /**
-     * Chapter four: Airavata. The elephant waits on the warded shore altar, the hold is as long as
-     * the horse's, and the rival goes on raiding for loot every 25 minutes, led by Durjaya.
+     * Chapter four: Airavata. The elephant waits on the warded shore altar inside the asuras'
+     * stockade, the hold is as long as the horse's, and the rival goes on raiding for loot every 25
+     * minutes, led by Durjaya.
      */
     public static ChapterSettings chapterFour() {
         return new ChapterSettings(
@@ -119,6 +131,7 @@ public record ChapterSettings(
                 1.2,
                 Duration.ofMinutes(25),
                 0,
+                true,
                 true);
     }
 }

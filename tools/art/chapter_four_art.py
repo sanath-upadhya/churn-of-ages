@@ -546,6 +546,47 @@ def airavata_panel(w=720, h=440, cid='p4a'):
     return f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" xmlns="http://www.w3.org/2000/svg">{"".join(out)}</svg>'
 
 
+def stockade_panel(w=720, h=440, cid='p4s'):
+    """Airavata waits: the white elephant on the warded shore altar, fenced in by the asuras'
+    stockade of black stakes with one gate, the milk ocean behind."""
+    out, (x0, y0, iw, ih) = Y._frame(w, h, '#9fc3d6')
+    out.append(f'<clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{iw}" height="{ih}"/></clipPath>')
+    g = Y._sea(x0, iw, y0 + 40, 3)
+    # The shore: an iso patch of sand 8 tiles square, the stockade one tile in from its edge.
+    scene = [A.ground(8, 8, pad=0.6)]
+    ring = []
+    for tx in range(1, 7):
+        for ty in range(1, 7):
+            if tx not in (1, 6) and ty not in (1, 6):
+                continue
+            if (tx, ty) == (4, 6):
+                run = 'gate'
+            elif tx in (1, 6) and ty in (1, 6):
+                run = 'c'
+            elif ty in (1, 6):
+                run = 'x'
+            else:
+                run = 'y'
+            ring.append((tx, ty, run))
+    back = [c for c in ring if c[0] == 1 or c[1] == 1]
+    front = [c for c in ring if c not in back]
+    scene.append(segs(stockade_segment, back))
+    ax, ay = A.P(3, 3, 0)
+    scene.append(f'<g transform="translate({f(ax)} {f(ay)})">{A.altar("warded")}</g>')
+    ex, ey = A.P(4, 4, 0)
+    scene.append(f'<g transform="translate({f(ex)} {f(ey - 18)}) scale(0.9)">{airavata("trumpet")}</g>')
+    scene.append(segs(stockade_segment, front))
+    # Two asura guards inside, by the altar.
+    for gx, gy in ((2.3, 4.6), (5.0, 2.4)):
+        px, py = A.P(gx, gy, 0)
+        scene.append(f'<g transform="translate({f(px)} {f(py)}) scale(0.8)">{C.danava("idle")}</g>')
+    cx = x0 + iw / 2
+    g.append(f'<g transform="translate({f(cx)} {f(y0 + 120)}) scale(1.25)">{"".join(scene)}</g>')
+    out.append(f'<g clip-path="url(#{cid})">{"".join(g)}</g>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
+            + ''.join(out) + '</svg>')
+
+
 def char_svg(body, top, width=110, scale=2.0, ground_=True, left=55):
     pre = poly([(-40, 0), (0, -20), (40, 0), (0, 20)], SAND, stroke='#d8bc84', sw=1) if ground_ else ''
     return svg(pre + body, (-left, -top, width, top + 22), scale=scale)

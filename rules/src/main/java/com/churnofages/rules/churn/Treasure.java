@@ -5,15 +5,14 @@ package com.churnofages.rules.churn;
  * starting values, in meter points (100 points = 1%).
  */
 public enum Treasure {
-    // Kamadhenu's +25% grain and the horse's +20% raid speed are placeholders. Airavata's
-    // stronger walls come with his raid in chapter four; the later treasures' bonuses come
-    // with their chapters.
+    // Kamadhenu's +25% grain, the horse's +20% raid speed and Airavata's +40% wall hit points are
+    // placeholders. The later treasures' bonuses come with their chapters.
     KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
     UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
     // The poison is an event: nobody claims it. The side that did more to contain it keeps
     // Neelakantha's blessing, held like a treasure: its rope workers pull 15% harder for good.
     HALAHALA("Halahala", 4_500, true, 0, 0, 15),
-    AIRAVATA("Airavata", 5_500, false, 0, 0, 0),
+    AIRAVATA("Airavata", 5_500, false, 0, 0, 0, 40),
     KAUSTUBHA("Kaustubha gem", 7_000, false, 0, 0, 0),
     PARIJATA("Parijata tree", 7_500, false, 0, 0, 0),
     KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0, 0),
@@ -25,15 +24,27 @@ public enum Treasure {
     private final int grainBonusPercent;
     private final int raidSpeedPercent;
     private final int pullBonusPercent;
+    private final int wallBonusPercent;
 
     Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
              int pullBonusPercent) {
+        this(displayName, points, event, grainBonusPercent, raidSpeedPercent, pullBonusPercent, 0);
+    }
+
+    Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
+             int pullBonusPercent, int wallBonusPercent) {
         this.displayName = displayName;
         this.points = points;
         this.event = event;
         this.grainBonusPercent = grainBonusPercent;
         this.raidSpeedPercent = raidSpeedPercent;
         this.pullBonusPercent = pullBonusPercent;
+        this.wallBonusPercent = wallBonusPercent;
+    }
+
+    /** How many more hit points the holder's walls have in raids, in percent. Only Airavata has one. */
+    public int wallBonusPercent() {
+        return wallBonusPercent;
     }
 
     /**

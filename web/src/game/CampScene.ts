@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { BuildingSpecView, BuildingType, BuildingView, CampView } from '../types';
 import { fits, fitsMoved, runFits, runTiles, type Tile } from '../rules';
+import { treasureSpot } from '../walls';
 import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
 import { buildingArt, onPoison, poisonArt, poisonTiles, wallTiles, type Faction } from './artKeys';
@@ -119,8 +120,9 @@ export function placeBuilding(
   depth: number,
   walls: Set<string>,
   faction: Faction = 'DEVA',
+  blessed = false,
 ): PlacedBuilding {
-  const key = buildingArt(b, { width, height: depth }, walls, faction);
+  const key = buildingArt(b, { width, height: depth }, walls, faction, blessed);
   const anchor = gridToScreen(grid, b.x, b.y);
   const ground = footprint(grid, b.x, b.y, width, depth);
   // A soft shadow cast down and to the right.
@@ -371,7 +373,32 @@ export class CampScene extends Phaser.Scene {
     this.poisoned = poisoned;
     const second = secondBuilderSites(view.camp.buildings);
     for (const box of this.drawn) this.drawBuilding(box, walls, second);
+    if (view.camp.treasures.includes('AIRAVATA')) this.drawAiravata();
     this.drawGhost();
+  }
+
+  /** Airavata stands by the Sabha of the camp that holds him, now and then raising his trunk. */
+  private drawAiravata(): void {
+    const view = this.view!;
+    const sabha = this.drawn.find((b) => b.building.type === 'SABHA');
+    const others = this.drawn.filter((b) => b !== sabha);
+    const all = [...(sabha ? [sabha] : []), ...others].map((b) => ({
+      x: b.building.x, y: b.building.y, width: b.spec.width, height: b.spec.height,
+    }));
+    const spot = treasureSpot(all, view.camp.mapWidth, view.camp.mapHeight);
+    if (!spot) return;
+    const at = gridToScreen(this.grid, spot.x + 1, spot.y + 1);
+    const image = placeArt(this, 'airavata-idle', at.x, at.y);
+    this.layer!.add(image);
+    const anim: Animation = {
+      frames: ['airavata-idle', 'airavata-trumpet'],
+      durations: [7_000, 1_200],
+      offsetMs: 0,
+      still: 'airavata-idle',
+    };
+    const a = { image, anim };
+    this.animated.push(a);
+    this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
   }
 
   private drawBuilding(box: Box, walls: Set<string>, secondBuilder: Set<string>): void {
@@ -387,7 +414,8 @@ export class CampScene extends Phaser.Scene {
       g.lineStyle(4, RED).strokePoints([ground.top, ground.right, ground.bottom, ground.left], true);
       layer.add(g);
     }
-    const placed = placeBuilding(this, layer, this.grid, b, spec.width, spec.height, walls);
+    const blessed = this.view!.camp.treasures.includes('AIRAVATA');
+    const placed = placeBuilding(this, layer, this.grid, b, spec.width, spec.height, walls, 'DEVA', blessed);
     box.placed = placed;
     if ((b.type === 'FIELDS' || b.type === 'TIMBER_YARD') && b.level > 0
       && onPoison(b, spec.width, spec.height, this.poisoned)) {
