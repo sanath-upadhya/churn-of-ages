@@ -36,6 +36,8 @@ public class DefenseDocument {
     private Boolean asuraChampion;
     /** Whether the raider held the Parijata tree when the raid began (chapter five); null if not. */
     private Boolean raiderTree;
+    /** Durjaya's gusts in this raid, from chapter five; null for the one free gust. */
+    private RaidDocument.AstraDoc astra;
     /** Troops the rival brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The player's camp as it was when the raid began, in the same stored shape as a rival's camp. */
@@ -64,6 +66,8 @@ public class DefenseDocument {
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
     public boolean isRaiderTree() { return raiderTree != null && raiderTree; }
     public void setRaiderTree(Boolean raiderTree) { this.raiderTree = raiderTree; }
+    public RaidDocument.AstraDoc getAstra() { return astra; }
+    public void setAstra(RaidDocument.AstraDoc astra) { this.astra = astra; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }

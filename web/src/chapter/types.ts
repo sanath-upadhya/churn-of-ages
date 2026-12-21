@@ -36,6 +36,10 @@ export interface DefenseView {
   wallsBroken?: number;
   /** Of your fallen troops, those the Parijata tree brought back (chapter five, while you hold it). */
   yourReturned?: LossView[];
+  /** How many times the asura champion fired his astra; from chapter five tapas buys a second. */
+  astrasFired?: number;
+  /** Tapas the rival paid for that second gust. */
+  astraTapas?: number;
 }
 
 export interface ChapterView {

@@ -17,3 +17,10 @@ test('it says who the Parijata tree brought back', () => {
   assert.equal(cameBackLine([{ name: 'Guardian', count: 2 }, { name: 'Sky archer', count: 1 }]),
     ' 2 Guardians, 1 Sky archer were brought back by the Parijata tree.');
 });
+
+test('it says when Durjaya fired his gust twice', () => {
+  assert.equal(championLine({ champion: 'Durjaya', astra: 'Vayavyastra', astrasFired: 2 }),
+    ' Durjaya led it and fired the Vayavyastra twice at your defenders.');
+  assert.equal(championLine({ champion: 'Durjaya', astra: 'Vayavyastra', astrasFired: 1 }),
+    ' Durjaya led it and fired the Vayavyastra at your defenders.');
+});

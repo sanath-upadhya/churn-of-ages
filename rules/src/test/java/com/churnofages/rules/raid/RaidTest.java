@@ -538,8 +538,8 @@ class RaidTest {
         Battle.FighterView thrown = findFighter(battle, target.id()).orElseThrow();
         assertTrue(Math.hypot(thrown.x() - target.x(), thrown.y() - target.y()) > 0.5, "the nearest is thrown back");
 
-        // The standard gust is strong enough to fell a guardian outright.
-        assertTrue(settings.asuraAstra().unitDamage() >= rules.unitCatalog().spec(UnitType.GUARDIAN).hitpoints());
+        // Since chapter five's tuning a guardian at full health lives through one standard gust.
+        assertTrue(settings.asuraAstra().unitDamage() < rules.unitCatalog().spec(UnitType.GUARDIAN).hitpoints());
     }
 
     @Test
