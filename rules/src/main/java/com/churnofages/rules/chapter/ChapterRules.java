@@ -13,6 +13,7 @@ import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
 import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.AstraPower;
 import com.churnofages.rules.raid.RaidResult;
 import com.churnofages.rules.raid.RaidRules;
 
@@ -89,8 +90,8 @@ public final class ChapterRules {
         if (chapter.endsOnEvent()) {
             return advanceEvent(treasure, state, churn, rivalCamp);
         }
-        return advanceTreasure(treasure, chapter.settings(), chapter.number(), true, rivalMayKeep, state, churn,
-                rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay);
+        return advanceTreasure(treasure, chapter.settings(), chapter.number(), chapter.number(), true, rivalMayKeep,
+                state, churn, rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay);
     }
 
     /**
@@ -110,8 +111,8 @@ public final class ChapterRules {
                 .map(RisenTreasure::roseAt).findFirst().orElse(null);
         boolean locks = locksAt != null && !locksAt.isAfter(now);
         Instant until = locks ? locksAt : now;
-        Advance a = advanceTreasure(side, chapter.settings(), SIDE_SEEDS + chapter.number(), false, false, state, churn,
-                rivalCamp, rivalSeed, playerCamp, until, altarRaidUnderWay && !locks);
+        Advance a = advanceTreasure(side, chapter.settings(), chapter.number(), SIDE_SEEDS + chapter.number(), false, false,
+                state, churn, rivalCamp, rivalSeed, playerCamp, until, altarRaidUnderWay && !locks);
         if (!locks || !a.state().risen()) {
             return a;
         }
@@ -132,7 +133,8 @@ public final class ChapterRules {
      * timer running out. With {@code rivalMayKeep}, the rival holding it to the end of a hold keeps
      * it too.
      */
-    private Advance advanceTreasure(Treasure treasure, ChapterSettings settings, int seedChapter, boolean timed,
+    private Advance advanceTreasure(Treasure treasure, ChapterSettings settings, int chapterNumber, int seedChapter,
+                                    boolean timed,
                                     boolean rivalMayKeep, TreasureState state, Churn churn, Camp rivalCamp,
                                     long rivalSeed, Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
         TreasureState s = state;
@@ -185,7 +187,8 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, seedChapter, s.rivalRaidsLaunched()), player, party,
-                    raidRules.speedPercent(rival), settings.asuraChampion(), rival.holds(Treasure.PARIJATA));
+                    raidRules.speedPercent(rival), settings.asuraChampion(), rival.holds(Treasure.PARIJATA),
+                    rivalAstra(chapterNumber, settings, rival));
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -290,6 +293,14 @@ public final class ChapterRules {
      * from its altar inside an asura thorn hedge, a lighter stockade with one gate.
      */
     public Camp altarCamp(ChapterSpec chapter, Treasure treasure, Camp rivalCamp, Instant now) {
+        return altarCamp(chapter, treasure, null, rivalCamp, now);
+    }
+
+    /**
+     * As {@link #altarCamp(ChapterSpec, Treasure, Camp, Instant)}, with the campaign's progress, so
+     * the guards are as many as {@link #guardShare} says.
+     */
+    public Camp altarCamp(ChapterSpec chapter, Treasure treasure, ChapterProgress progress, Camp rivalCamp, Instant now) {
         boolean gem = treasure != null && treasure == chapter.sideTreasure();
         boolean tree = treasure == Treasure.PARIJATA;
         int snares = gem || tree ? 0 : chapter.settings().snares();
@@ -322,7 +333,7 @@ public final class ChapterRules {
             resources.put(r, new ResourceStock(0, 0, now));
         }
         return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.copyOf(buildings),
-                resources, new Army(guards(chapter, rivalCamp), List.of(), 1));
+                resources, new Army(guards(chapter, treasure, progress, rivalCamp), List.of(), 1));
     }
 
     /** Tiles of clear ground between the altar and its stockade. */
@@ -367,6 +378,48 @@ public final class ChapterRules {
     /** The share of the rival's troops that guard the altar. */
     public Map<UnitType, Integer> guards(ChapterSpec chapter, Camp rivalCamp) {
         return planner.share(rivalCamp, chapter.settings().guardShare());
+    }
+
+    /**
+     * The share of its army the rival guards a treasure's altar with once it has its heart set on
+     * it: in chapter five, the Parijata tree when the player kept the gem. A placeholder to tune.
+     */
+    public static final double FOCUS_GUARD_SHARE = 0.7;
+
+    /**
+     * The share of the rival's army that guards {@code treasure}'s altar. The rival goes for the
+     * treasure the player doesn't hold: once the player has kept the chapter's side treasure, it
+     * guards the chapter's own treasure with {@link #FOCUS_GUARD_SHARE}. Otherwise the chapter's share.
+     */
+    public double guardShare(ChapterSpec chapter, Treasure treasure, ChapterProgress progress) {
+        Treasure side = chapter.sideTreasure();
+        if (side != null && progress != null && treasure == chapter.treasure()) {
+            TreasureState kept = progress.state(side);
+            if (kept.won() && kept.playerHolds()) {
+                return Math.max(chapter.settings().guardShare(), FOCUS_GUARD_SHARE);
+            }
+        }
+        return chapter.settings().guardShare();
+    }
+
+    /** The rival's troops that guard {@code treasure}'s altar, as {@link #guardShare} says. */
+    public Map<UnitType, Integer> guards(ChapterSpec chapter, Treasure treasure, ChapterProgress progress, Camp rivalCamp) {
+        return planner.share(rivalCamp, guardShare(chapter, treasure, progress));
+    }
+
+    /** Most gusts Durjaya fires in one raid, the free one included. */
+    public static final int RIVAL_MAX_BLASTS = 2;
+
+    /**
+     * What Durjaya may fire in the rival's raids: from chapter five, a second gust when the rival
+     * has the tapas for it, faster and cheaper while it holds the Kaustubha gem. One gust before.
+     */
+    AstraPower rivalAstra(int chapterNumber, ChapterSettings settings, Camp rival) {
+        if (chapterNumber < AstraPower.FROM_CHAPTER || !settings.asuraChampion()) {
+            return AstraPower.ONE;
+        }
+        AstraPower p = raidRules.astraPower(rival);
+        return new AstraPower(Math.min(RIVAL_MAX_BLASTS, p.blasts()), p.rechargeTicks(), p.tapasPerExtra(), p.gem());
     }
 
     /**
@@ -416,7 +469,8 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party,
-                    raidRules.speedPercent(rival), chapter.settings().asuraChampion(), rival.holds(Treasure.PARIJATA));
+                    raidRules.speedPercent(rival), chapter.settings().asuraChampion(), rival.holds(Treasure.PARIJATA),
+                    rivalAstra(chapter.number(), chapter.settings(), rival));
             rival = raidRules.applyToRaider(rival, planned.result(), now);
             player = raidRules.applyToDefender(player, planned.result(), now);
             raids.add(new RivalRaid(at, planned, false));

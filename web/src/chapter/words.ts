@@ -6,9 +6,15 @@ export function chapterWord(n: number): string {
 }
 
 /** Who led the raid and what he did, from chapter three on, when the asura champion came. */
-export function championLine(d: { champion?: string | null; astra?: string | null; championFell?: boolean }): string {
+export function championLine(d: {
+  champion?: string | null;
+  astra?: string | null;
+  championFell?: boolean;
+  astrasFired?: number;
+}): string {
   if (!d.champion) return '';
-  const did = d.astra ? ` and fired the ${d.astra} at your defenders` : '';
+  const twice = (d.astrasFired ?? 0) >= 2 ? ' twice' : '';
+  const did = d.astra ? ` and fired the ${d.astra}${twice} at your defenders` : '';
   return ` ${d.champion} led it${did}${d.championFell ? ', and fell' : ''}.`;
 }
 

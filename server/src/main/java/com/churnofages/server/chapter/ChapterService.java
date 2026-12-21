@@ -179,7 +179,8 @@ public class ChapterService {
             });
         }
         return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
-                rules.guards(chapter, worked.rivalCamp()), altarRaid, worked.progress(), chapters,
+                rules.guards(chapter, chapter.active(worked.progress()), worked.progress(), worked.rivalCamp()), altarRaid,
+                worked.progress(), chapters,
                 poisonRules.settings());
     }
 
@@ -269,7 +270,7 @@ public class ChapterService {
 
     /** The camp for a raid on the shore altar in the current chapter, guarded by the rival. */
     public Camp altarCamp(ChapterSnapshot snapshot, Camp rivalCamp, Instant now) {
-        return rules.altarCamp(snapshot.chapter(), snapshot.active(), rivalCamp, now);
+        return rules.altarCamp(snapshot.chapter(), snapshot.active(), snapshot.progress(), rivalCamp, now);
     }
 
     private static boolean holdsAsCampaignSays(Camp camp, ChapterProgress progress) {

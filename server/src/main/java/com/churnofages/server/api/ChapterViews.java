@@ -237,19 +237,22 @@ public final class ChapterViews {
     public record DefenseView(String id, Instant at, boolean held, boolean tookTreasure, int destructionPercent,
                               long lootGrain, long lootTimber, long lootTapas, List<RaidViews.LossView> yourLosses,
                               List<RaidViews.LossView> theirLosses, boolean seen, String champion, String astra,
-                              boolean championFell, int wallsBroken, List<RaidViews.LossView> yourReturned) {
+                              boolean championFell, int wallsBroken, List<RaidViews.LossView> yourReturned,
+                              int astrasFired, long astraTapas) {
         static DefenseView of(DefenseDocument d, Rules rules) {
             ResultDoc r = d.getResult();
             boolean led = d.isAsuraChampion() && d.getInputs() != null
                     && d.getInputs().stream().anyMatch(i -> "DROP_CHAMPION".equals(i.kind()));
-            boolean fired = led && d.getInputs().stream().anyMatch(i -> "FIRE_ASTRA".equals(i.kind()));
+            int astras = led ? (int) d.getInputs().stream().filter(i -> "FIRE_ASTRA".equals(i.kind())).count() : 0;
+            boolean fired = astras > 0;
             com.churnofages.rules.raid.RaidSettings settings = com.churnofages.rules.raid.RaidSettings.standard();
             com.churnofages.rules.model.Faction asura = com.churnofages.rules.model.Faction.ASURA;
             return new DefenseView(d.getId(), d.getAt(), !r.victory(), d.isTookTreasure(), r.destructionPercent(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.defenderLosses(), rules), losses(r.attackerLosses(), rules),
                     d.isSeen(), led ? settings.champion(asura).name() : null,
                     fired ? settings.astra(asura).name() : null, led && r.championFell(),
-                    r.wallsBroken() == null ? 0 : r.wallsBroken().size(), losses(r.defenderReturned(), rules));
+                    r.wallsBroken() == null ? 0 : r.wallsBroken().size(), losses(r.defenderReturned(), rules),
+                    astras, r.astraTapasPaid());
         }
     }
 

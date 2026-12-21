@@ -196,7 +196,7 @@ public record RaidSettings(
                 new ChampionSpec("Durjaya", "The asura champion. Leads the asuras' raids and guards their Sabha, and carries the Vayavyastra.",
                         650, 22, 1, 1.0),
                 new AstraSpec("Vayavyastra", "A gust of divine wind that strikes every deva and building in a circle and throws the devas back.",
-                        2.5, 120, 80, 1.0),
+                        2.5, 90, 80, 1.0),
                 Map.of(UnitType.GAJA_RAM, 4.0, UnitType.ASHMA_YANTRA, 3.0),
                 6.0);
     }

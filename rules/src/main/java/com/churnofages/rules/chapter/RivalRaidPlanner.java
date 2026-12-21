@@ -99,7 +99,16 @@ public final class RivalRaidPlanner {
      */
     public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion,
                         boolean tree) {
-        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion, AstraPower.ONE, tree);
+        return plan(seed, target, party, speedPercent, champion, tree, AstraPower.ONE);
+    }
+
+    /**
+     * As {@link #plan(long, Camp, Map, int, boolean, boolean)}, with what Durjaya may fire: from
+     * chapter five a second gust, which he fires once it has recharged and is worth it.
+     */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion,
+                        boolean tree, AstraPower astra) {
+        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion, astra, tree);
         Battle battle = raidRules.start(setup);
         double[] spot = dropSpot(battle);
         List<RaidInput> inputs = new ArrayList<>();
@@ -170,7 +179,8 @@ public final class RivalRaidPlanner {
 
     /** Fires the astra where it would hit the most defenders, if that's at least {@code least}. */
     private static void fireIfWorthIt(Battle battle, List<RaidInput> inputs, long tick, int least) {
-        if (battle.astraBlast() != null || battle.championState() != Battle.ChampionState.ON_FIELD) {
+        Long ready = battle.astraReadyAtTick();
+        if (ready == null || tick < ready || battle.championState() != Battle.ChampionState.ON_FIELD) {
             return;
         }
         double[] aim = thickestGroup(battle);
