@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { BuildingSpecView, BuildingType, BuildingView, CampView } from '../types';
-import { fits } from '../rules';
+import { fits, fitsMoved, runFits, runTiles, type Tile } from '../rules';
 import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
 import { buildingArt, onPoison, poisonArt, poisonTiles, wallTiles, type Faction } from './artKeys';
@@ -48,6 +48,8 @@ export const EARTH_DARK = 0x7f5328;
 
 export interface SceneCallbacks {
   onTileClick(x: number, y: number): void;
+  /** A run of walls dragged from one tile to another while placing walls. */
+  onWallRun(from: Tile, to: Tile): void;
   onBuildingClick(id: string | null): void;
   onCancelPlacing(): void;
 }
@@ -66,6 +68,8 @@ export interface SceneView {
   placing: BuildingSpecView | null;
   /** Picking a poisoned tile to cleanse: clicks pick a tile, not a building. */
   picking?: boolean;
+  /** A building picked up to move: clicks pick where it goes. */
+  moving?: BuildingView | null;
   /** Null until the churn state has loaded. */
   ropeShift: RopeShiftView | null;
 }
@@ -248,6 +252,8 @@ export class CampScene extends Phaser.Scene {
   private labels?: Phaser.GameObjects.Container;
   private ghost?: Phaser.GameObjects.Graphics;
   private hover: { x: number; y: number } | null = null;
+  /** Where a run of walls being dragged started. */
+  private runFrom: Tile | null = null;
   /** Buildings in drawing order, back to front, as last drawn. */
   private drawn: Box[] = [];
   /** The drawings that animate (crops, flags, Vasuki's tail, builders), as last drawn. */
@@ -294,14 +300,31 @@ export class CampScene extends Phaser.Scene {
         return;
       }
       if (!this.view) return;
-      if (this.view.placing || this.view.picking) {
+      if (this.view.placing?.type === 'WALL') {
+        // Walls go down in runs: press on the first tile and let go on the last.
+        this.runFrom = this.groundTile(pointer.worldX, pointer.worldY);
+        this.drawGhost();
+      } else if (this.view.placing || this.view.picking || this.view.moving) {
         const tile = this.groundTile(pointer.worldX, pointer.worldY);
         if (tile) this.callbacks.onTileClick(tile.x, tile.y);
       } else {
         this.callbacks.onBuildingClick(this.buildingAtPoint(pointer.worldX, pointer.worldY)?.id ?? null);
       }
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.callbacks.onCancelPlacing());
+    this.input.on('pointerup', () => {
+      const from = this.runFrom;
+      if (!from) return;
+      this.runFrom = null;
+      const tiles = runTiles(from, this.hover ?? from);
+      const to = tiles[tiles.length - 1];
+      if (tiles.length === 1) this.callbacks.onTileClick(from.x, from.y);
+      else this.callbacks.onWallRun(from, to);
+      this.drawGhost();
+    });
+    this.input.keyboard?.on('keydown-ESC', () => {
+      this.runFrom = null;
+      this.callbacks.onCancelPlacing();
+    });
     this.game.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     this.redraw();
@@ -507,14 +530,33 @@ export class CampScene extends Phaser.Scene {
       this.ghost.lineStyle(3, color).strokePoints(points, true);
       return;
     }
+    if (view.moving) {
+      const spec = view.specs.get(view.moving.type)!;
+      const ok = fitsMoved(view.camp, view.specs, view.moving.id, this.hover.x, this.hover.y);
+      this.ghostTile(this.hover, spec.width, spec.height, ok ? 0x2f7d32 : RED);
+      return;
+    }
     if (!view.placing) return;
     const spec = view.placing;
+    if (spec.type === 'WALL' && this.runFrom) {
+      const tiles = runTiles(this.runFrom, this.hover);
+      const color = runFits(view.camp, view.specs, tiles) ? 0x2f7d32 : RED;
+      for (const t of tiles) this.ghostTile(t, 1, 1, color);
+      return;
+    }
     const ok = fits(view.camp, view.specs, spec, this.hover.x, this.hover.y);
     const color = ok ? 0x2f7d32 : RED;
     const f = footprint(this.grid, this.hover.x, this.hover.y, spec.width, spec.height);
     const points = [f.top, f.right, f.bottom, f.left];
     this.ghost.fillStyle(color, 0.3).fillPoints(points, true);
     this.ghost.lineStyle(3, color).strokePoints(points, true);
+  }
+
+  private ghostTile(at: Tile, w: number, h: number, color: number): void {
+    const f = footprint(this.grid, at.x, at.y, w, h);
+    const points = [f.top, f.right, f.bottom, f.left];
+    this.ghost!.fillStyle(color, 0.3).fillPoints(points, true);
+    this.ghost!.lineStyle(3, color).strokePoints(points, true);
   }
 
   /** The ground tile under a screen point, used for placing. */

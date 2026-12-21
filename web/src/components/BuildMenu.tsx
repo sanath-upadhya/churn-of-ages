@@ -15,7 +15,12 @@ export function BuildMenu({ camp, catalog, nowMs, placing, onPlace }: Props) {
   return (
     <section className="panel">
       <h2>Build</h2>
-      {placing ? (
+      {placing === 'WALL' ? (
+        <p className="hint">
+          Click a tile for one wall, or drag along a row or column to lay a run: the whole run is one build. Right-click
+          or press Esc to cancel.
+        </p>
+      ) : placing ? (
         <p className="hint">Click a spot on the map to place it. Right-click or press Esc to cancel.</p>
       ) : (
         <p className="hint">Choose a building, then click where it should go. Click a building on the map to upgrade it.</p>

@@ -26,7 +26,10 @@ public final class RuleViolation extends RuntimeException {
         NO_POISON,
         NOT_POISONED,
         NO_WORKSHOP,
-        WORKSHOP_FULL
+        WORKSHOP_FULL,
+        NOT_STRAIGHT,
+        NOTHING_TO_RAISE,
+        BUILDING_BUSY
     }
 
     private final Reason reason;

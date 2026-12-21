@@ -38,6 +38,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ type: 'PLACE_BUILDING', payload: { buildingType, x, y } }),
     }),
+  placeWallRun: (x: number, y: number, toX: number, toY: number) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'PLACE_WALL_RUN', payload: { x, y, toX, toY } }),
+    }),
+  raiseWalls: (level: number) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'RAISE_WALLS', payload: { level } }),
+    }),
+  moveBuilding: (buildingId: string, x: number, y: number) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'MOVE_BUILDING', payload: { buildingId, x, y } }),
+    }),
   upgradeBuilding: (buildingId: string) =>
     request<StateView>('/api/commands', {
       method: 'POST',
