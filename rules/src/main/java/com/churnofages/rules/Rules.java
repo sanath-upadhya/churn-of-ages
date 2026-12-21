@@ -9,12 +9,18 @@ import com.churnofages.rules.catalog.LevelSpec;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.command.CancelTraining;
 import com.churnofages.rules.command.Command;
+import com.churnofages.rules.command.MoveBuilding;
 import com.churnofages.rules.command.PlaceBuilding;
+import com.churnofages.rules.command.PlaceWallRun;
+import com.churnofages.rules.command.RaiseWalls;
 import com.churnofages.rules.command.TrainUnits;
 import com.churnofages.rules.command.UpgradeBuilding;
+import com.churnofages.rules.event.BuildingMoved;
 import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.GameEvent;
 import com.churnofages.rules.event.UpgradeStarted;
+import com.churnofages.rules.event.WallsPlaced;
+import com.churnofages.rules.event.WallsRaised;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
@@ -146,6 +152,9 @@ public final class Rules {
             case UpgradeBuilding upgrade -> upgrade(settled.camp(), upgrade, now, events);
             case TrainUnits train -> training.train(settled.camp(), train, now, events);
             case CancelTraining cancel -> training.cancel(settled.camp(), cancel, now, events);
+            case PlaceWallRun run -> placeWallRun(settled.camp(), run, now, events);
+            case RaiseWalls raise -> raiseWalls(settled.camp(), raise, now, events);
+            case MoveBuilding move -> move(settled.camp(), move, now, events);
         };
         return new CommandResult(result, events);
     }
@@ -194,6 +203,104 @@ public final class Rules {
         Instant finishesAt = now.plus(next.buildTime());
         events.add(new UpgradeStarted(now, building.id(), building.type(), toLevel, finishesAt));
         return Settler.replace(paid, building.startUpgrade(finishesAt));
+    }
+
+    /**
+     * Lays a straight run of walls as one builder job. Each wall costs what one placed on its own
+     * does, and the run takes as long as building them one after another.
+     */
+    private Camp placeWallRun(Camp camp, PlaceWallRun command, Instant now, List<GameEvent> events) {
+        if (command.fromX() != command.toX() && command.fromY() != command.toY()) {
+            throw new RuleViolation(Reason.NOT_STRAIGHT, "A run of walls goes along one row or one column");
+        }
+        BuildingSpec spec = catalog.spec(BuildingType.WALL);
+        int length = Math.max(Math.abs(command.toX() - command.fromX()), Math.abs(command.toY() - command.fromY())) + 1;
+        int sabhaLevel = camp.sabha().level();
+        int left = spec.maxCount(sabhaLevel) - (int) camp.count(BuildingType.WALL);
+        if (length > left) {
+            throw new RuleViolation(Reason.LIMIT_REACHED, left <= 0
+                    ? "You can't build more walls at Sabha level " + sabhaLevel
+                    : "You have " + left + (left == 1 ? " wall" : " walls") + " left to place at Sabha level " + sabhaLevel
+                    + ", not " + length);
+        }
+        int dx = Integer.signum(command.toX() - command.fromX());
+        int dy = Integer.signum(command.toY() - command.fromY());
+        for (int i = 0; i < length; i++) {
+            checkFits(camp, spec, command.fromX() + dx * i, command.fromY() + dy * i);
+        }
+        checkBuilderFree(camp);
+        LevelSpec first = spec.level(1);
+        Camp paid = spend(camp, first.cost().times(length));
+
+        Instant finishesAt = now.plus(first.buildTime().multipliedBy(length));
+        String job = "run-b" + camp.nextBuildingNumber();
+        long number = camp.nextBuildingNumber();
+        List<Building> buildings = new ArrayList<>(paid.buildings());
+        for (int i = 0; i < length; i++) {
+            String id = "b" + (number + i);
+            buildings.add(new Building(id, BuildingType.WALL, command.fromX() + dx * i, command.fromY() + dy * i, 0,
+                    finishesAt, length > 1 ? job : null));
+        }
+        events.add(new WallsPlaced(now, job, length, finishesAt));
+        return settler.withCurrentRates(paid.withBuildings(buildings).withNextBuildingNumber(number + length));
+    }
+
+    /**
+     * Raises every finished wall at one level to the next, together, as one builder job. Each wall
+     * costs what raising it alone does; the whole job takes a quarter of their separate times, and
+     * never less than one wall's.
+     */
+    private Camp raiseWalls(Camp camp, RaiseWalls command, Instant now, List<GameEvent> events) {
+        BuildingSpec spec = catalog.spec(BuildingType.WALL);
+        int toLevel = command.fromLevel() + 1;
+        List<Building> walls = camp.buildings().stream()
+                .filter(b -> b.type() == BuildingType.WALL && !b.isUpgrading() && b.level() == command.fromLevel())
+                .toList();
+        if (command.fromLevel() < 1 || walls.isEmpty()) {
+            throw new RuleViolation(Reason.NOTHING_TO_RAISE, "You have no finished walls at level " + command.fromLevel());
+        }
+        if (toLevel > spec.maxLevel()) {
+            throw new RuleViolation(Reason.MAX_LEVEL, "Walls are already at their highest level");
+        }
+        if (toLevel > camp.sabha().level()) {
+            throw new RuleViolation(Reason.CAPPED_BY_SABHA,
+                    "Raise the Sabha to level " + toLevel + " before raising walls to level " + toLevel);
+        }
+        checkBuilderFree(camp);
+        LevelSpec next = spec.level(toLevel);
+        Camp paid = spend(camp, next.cost().times(walls.size()));
+        Instant finishesAt = now.plus(raiseAllTime(next.buildTime(), walls.size()));
+        String job = "raise-" + walls.getFirst().id();
+        Camp raised = paid;
+        for (Building wall : walls) {
+            raised = Settler.replace(raised, wall.startUpgrade(finishesAt, walls.size() > 1 ? job : null));
+        }
+        events.add(new WallsRaised(now, job, walls.size(), toLevel, finishesAt));
+        return raised;
+    }
+
+    /** How long raising {@code count} walls together takes: a quarter of their separate times, at least one wall's. */
+    public static java.time.Duration raiseAllTime(java.time.Duration one, int count) {
+        java.time.Duration all = one.multipliedBy(count).dividedBy(4);
+        return all.compareTo(one) < 0 ? one : all;
+    }
+
+    /** Picks up a finished building and sets it down somewhere free. Free and instant. */
+    private Camp move(Camp camp, MoveBuilding command, Instant now, List<GameEvent> events) {
+        Building building = camp.building(command.buildingId())
+                .orElseThrow(() -> new RuleViolation(Reason.UNKNOWN_BUILDING,
+                        "There is no building " + command.buildingId() + " in this camp"));
+        BuildingSpec spec = catalog.spec(building.type());
+        if (building.isUpgrading()) {
+            throw new RuleViolation(Reason.BUILDING_BUSY, spec.name() + " can't be moved while it is being built");
+        }
+        if (building.x() == command.x() && building.y() == command.y()) {
+            return camp;
+        }
+        Camp without = camp.withBuildings(camp.buildings().stream().filter(b -> !b.id().equals(building.id())).toList());
+        checkFits(without, spec, command.x(), command.y());
+        events.add(new BuildingMoved(now, building.id(), building.type(), command.x(), command.y()));
+        return Settler.replace(camp, building.movedTo(command.x(), command.y()));
     }
 
     private void checkFits(Camp camp, BuildingSpec spec, int x, int y) {

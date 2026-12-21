@@ -90,7 +90,8 @@ public record Camp(
     }
 
     public long buildersBusy() {
-        return buildings.stream().filter(Building::isUpgrading).count();
+        // A run of walls, or every wall raised together, keeps one builder busy, not one per wall.
+        return buildings.stream().filter(Building::isUpgrading).map(Building::builderJob).distinct().count();
     }
 
     public ResourceStock stock(Resource resource) {

@@ -1,5 +1,8 @@
 import type { BuildingSpecView, BuildingType, CampView, ResourceName } from './types';
 import { projectedAmount } from './time';
+import type { Tile } from './walls';
+
+export { raiseAllSeconds, runTiles, type Tile } from './walls';
 
 // Client-side previews of the server's rules, used only to grey out buttons and tint the
 // placement outline. The server checks everything again and has the final say.
@@ -28,10 +31,44 @@ export function canAfford(
 }
 
 export function builderFree(camp: CampView, nowMs: number): boolean {
-  const busy = camp.buildings.filter(
-    (b) => b.upgradeFinishesAt !== null && Date.parse(b.upgradeFinishesAt) > nowMs,
-  ).length;
-  return busy < camp.builders;
+  // A run of walls, or every wall raised together, keeps one builder busy.
+  const jobs = new Set(
+    camp.buildings
+      .filter((b) => b.upgradeFinishesAt !== null && Date.parse(b.upgradeFinishesAt) > nowMs)
+      .map((b) => b.job ?? b.id),
+  );
+  return jobs.size < camp.builders;
+}
+
+/** Whether every tile of a run is free ground, and the run stays within the walls left to place. */
+export function runFits(
+  camp: CampView,
+  specs: Map<BuildingType, BuildingSpecView>,
+  tiles: Tile[],
+): boolean {
+  const wall = specs.get('WALL');
+  if (!wall) return false;
+  if (tiles.length > maxCount(wall, camp) - countOf(camp, 'WALL')) return false;
+  return tiles.every((t) => fits(camp, specs, wall, t.x, t.y));
+}
+
+/** The walls that "Raise every wall" would raise from this level: finished and not being built. */
+export function wallsAtLevel(camp: CampView, level: number): number {
+  return camp.buildings.filter((b) => b.type === 'WALL' && b.upgradeFinishesAt === null && b.level === level).length;
+}
+
+/** Whether a building fits at (x, y) once it is lifted from where it stands. */
+export function fitsMoved(
+  camp: CampView,
+  specs: Map<BuildingType, BuildingSpecView>,
+  id: string,
+  x: number,
+  y: number,
+): boolean {
+  const building = camp.buildings.find((b) => b.id === id);
+  if (!building) return false;
+  const without = { ...camp, buildings: camp.buildings.filter((b) => b.id !== id) };
+  return fits(without, specs, specs.get(building.type)!, x, y);
 }
 
 export function fits(

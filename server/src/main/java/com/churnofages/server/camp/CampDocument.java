@@ -44,7 +44,8 @@ public class CampDocument {
     @Version
     private Long version;
 
-    public record BuildingDoc(String id, BuildingType type, int x, int y, int level, Instant upgradeFinishesAt) {
+    /** job: the shared builder job this build is part of (a run of walls), or null; absent in older saves. */
+    public record BuildingDoc(String id, BuildingType type, int x, int y, int level, Instant upgradeFinishesAt, String job) {
     }
 
     public record ResourceDoc(double amount, double ratePerHour, Instant asOf) {

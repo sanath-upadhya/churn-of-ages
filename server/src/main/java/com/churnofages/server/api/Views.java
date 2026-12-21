@@ -8,6 +8,7 @@ import com.churnofages.rules.catalog.LevelSpec;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.UnitSpec;
 import com.churnofages.rules.churn.Treasure;
+import com.churnofages.rules.event.BuildingMoved;
 import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.GameEvent;
 import com.churnofages.rules.event.TrainingCancelled;
@@ -15,6 +16,8 @@ import com.churnofages.rules.event.TrainingStarted;
 import com.churnofages.rules.event.UnitsTrained;
 import com.churnofages.rules.event.UpgradeFinished;
 import com.churnofages.rules.event.UpgradeStarted;
+import com.churnofages.rules.event.WallsPlaced;
+import com.churnofages.rules.event.WallsRaised;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
@@ -103,9 +106,11 @@ public final class Views {
         }
     }
 
-    public record BuildingView(String id, BuildingType type, int x, int y, int level, Instant upgradeFinishesAt) {
+    /** job: the shared builder job this build is part of, such as a run of walls; null when it is its own. */
+    public record BuildingView(String id, BuildingType type, int x, int y, int level, Instant upgradeFinishesAt,
+                               String job) {
         static BuildingView of(Building b) {
-            return new BuildingView(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt());
+            return new BuildingView(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt(), b.job());
         }
     }
 
@@ -123,6 +128,11 @@ public final class Views {
                 case TrainingStarted e -> training("TRAINING_STARTED", e.at(), e.batchId(), e.unitType(), e.count(), e.finishesAt());
                 case UnitsTrained e -> training("UNITS_TRAINED", e.at(), e.batchId(), e.unitType(), e.count(), null);
                 case TrainingCancelled e -> training("TRAINING_CANCELLED", e.at(), e.batchId(), e.unitType(), e.count(), null);
+                case WallsPlaced e -> new EventView("WALLS_PLACED", e.at(), e.job(), BuildingType.WALL, 0, e.finishesAt(),
+                        null, null, e.count());
+                case WallsRaised e -> new EventView("WALLS_RAISED", e.at(), e.job(), BuildingType.WALL, e.toLevel(),
+                        e.finishesAt(), null, null, e.count());
+                case BuildingMoved e -> building("BUILDING_MOVED", e.at(), e.buildingId(), e.type(), 0, null);
             };
         }
 
