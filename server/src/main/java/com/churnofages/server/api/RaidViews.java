@@ -52,6 +52,8 @@ public final class RaidViews {
             long lootTapas,
             List<FighterView> fighters,
             List<StructureView> structures,
+            List<Views.TileView> poisoned,
+            double poisonDamagePerSecond,
             ResultView result) {
 
         static RaidView of(RaidState state, Rules rules) {
@@ -105,6 +107,8 @@ public final class RaidViews {
                     battle.lootTapas(),
                     battle.fighters().stream().map(f -> FighterView.of(f, rules)).toList(),
                     battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
+                    battle.poisoned().stream().map(t -> new Views.TileView(t.x(), t.y())).toList(),
+                    settings.poisonDamagePerSecond(),
                     result == null ? null : ResultView.of(result, rules));
         }
     }

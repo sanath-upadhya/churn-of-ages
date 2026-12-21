@@ -13,7 +13,7 @@ import {
 } from '../game/CampScene';
 import { buildingAnimation, frameAt } from '../game/animation';
 import { artTop, loadArt, placeArt } from '../game/art';
-import { fighterArt, wallTiles } from '../game/artKeys';
+import { fighterArt, poisonArt, poisonTiles, wallTiles } from '../game/artKeys';
 import { BLAST_RING_RX, type ArtKey } from '../game/artManifest';
 import { depthOrder, footprint, gridToScreen, screenToGrid, type CampLayout, type IsoGrid, type Point } from '../game/iso';
 import { inDropZone } from './dropZone';
@@ -61,6 +61,8 @@ export class RaidScene extends Phaser.Scene {
   private hover: Point | null = null;
   private blastShownFor: string | null = null;
   private lastStructures = '';
+  private lastPoison: string | null = null;
+  private ground?: Phaser.GameObjects.Container;
   private label?: Phaser.GameObjects.Text;
   /** The standing buildings that animate (crops, the Sabha's flag or banner), as last drawn. */
   private animated: Animated[] = [];
@@ -81,6 +83,7 @@ export class RaidScene extends Phaser.Scene {
 
   create(): void {
     this.label = paintBackdrop(this, this.layout, this.map, this.view ? raidMapLabel(this.view.raid) : 'Asura camp').label;
+    this.ground = this.add.container(0, 0);
     this.zone = this.add.graphics();
     this.buildings = this.add.container(0, 0);
     this.fighterLayer = this.add.container(0, 0);
@@ -128,11 +131,26 @@ export class RaidScene extends Phaser.Scene {
     if (!this.view || !this.buildings) return;
     const label = raidMapLabel(this.view.raid);
     if (this.label && this.label.text !== label) this.label.setText(label);
+    this.drawPoison();
     this.drawZone();
     this.drawStructures();
     this.drawFighters();
     this.drawBlast();
     this.drawOverlay();
+  }
+
+  /** Halahala's poison on the ground, under the drop zone, the buildings and the troops. */
+  private drawPoison(): void {
+    const tiles = this.view!.raid.poisoned ?? [];
+    const key = tiles.map((t) => `${t.x},${t.y}`).join('|');
+    if (key === this.lastPoison || !this.ground) return;
+    this.lastPoison = key;
+    this.ground.removeAll(true);
+    const poisoned = poisonTiles(tiles);
+    for (const t of tiles) {
+      const at = gridToScreen(this.grid, t.x, t.y);
+      this.ground.add(placeArt(this, poisonArt(t.x, t.y, poisoned), at.x, at.y));
+    }
   }
 
   /** The band along the edges where troops may land, stronger while a troop or the champion is picked. */

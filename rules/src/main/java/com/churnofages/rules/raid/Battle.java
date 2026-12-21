@@ -9,6 +9,7 @@ import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
+import com.churnofages.rules.model.Tile;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.RaidInput.DropChampion;
 import com.churnofages.rules.raid.RaidInput.DropTroops;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 
@@ -84,6 +86,8 @@ public final class Battle {
     private final double raiderSpeed;
     /** The horse's map: snare stakes round the dais, won only when every snare is cut. */
     private final boolean snareMap;
+    /** Tiles of the defender's camp under Halahala: troops on them lose hitpoints every step. */
+    private final Set<Tile> poisoned;
 
     private long tick;
     private long nextRaiderNumber = 1;
@@ -108,6 +112,7 @@ public final class Battle {
         this.unitCatalog = units;
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
         this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE);
+        this.poisoned = defender.poisoned() == null ? Set.of() : Set.copyOf(defender.poisoned());
 
         for (Building b : defender.buildings()) {
             BuildingSpec spec = buildingSpecs.apply(b.type());
@@ -379,7 +384,32 @@ public final class Battle {
                 actDefender(f, dt);
             }
         }
+        poison(dt);
         checkEnd();
+    }
+
+    /** Every troop, on either side, standing on a poisoned tile loses hitpoints. */
+    private void poison(double dt) {
+        if (poisoned.isEmpty()) {
+            return;
+        }
+        double damage = settings.poisonDamagePerSecond() * dt;
+        for (int i = 0; i < fighters.size(); i++) {
+            Fighter f = fighters.get(i);
+            if (f.alive() && onPoison(f.x, f.y)) {
+                hit(f, damage);
+            }
+        }
+    }
+
+    /** Whether the tile under this point is poisoned. */
+    public boolean onPoison(double x, double y) {
+        return poisoned.contains(new Tile((int) Math.floor(x), (int) Math.floor(y)));
+    }
+
+    /** The defender's tiles under Halahala, sorted by row then column. */
+    public List<Tile> poisoned() {
+        return poisoned.stream().sorted(java.util.Comparator.comparingInt(Tile::y).thenComparingInt(Tile::x)).toList();
     }
 
     private void actRaider(Fighter f, double dt) {

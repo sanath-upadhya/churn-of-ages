@@ -29,6 +29,7 @@ import java.util.Map;
  * @param chargeBlowSeconds   a charge lands this many seconds of the rider's damage at once
  * @param lootBonus           extra loot share by unit type: a raid's loot grows by each type's
  *                            bonus times its share of the troops brought (night raiders +50%)
+ * @param poisonDamagePerSecond what Halahala does to a troop standing on a poisoned tile, either side's
  */
 public record RaidSettings(
         long tickMillis,
@@ -48,7 +49,8 @@ public record RaidSettings(
         Set<UnitType> riders,
         double chargeDistance,
         double chargeBlowSeconds,
-        Map<UnitType, Double> lootBonus) {
+        Map<UnitType, Double> lootBonus,
+        double poisonDamagePerSecond) {
 
     public RaidSettings {
         lootBonus = Map.copyOf(lootBonus);
@@ -134,7 +136,8 @@ public record RaidSettings(
                 EnumSet.of(UnitType.GANDHARVA_RIDER, UnitType.NIGHT_RAIDER),
                 3.0,
                 3.0,
-                Map.of(UnitType.NIGHT_RAIDER, 0.5));
+                Map.of(UnitType.NIGHT_RAIDER, 0.5),
+                3.0);
     }
 
     public boolean isRider(UnitType type) {

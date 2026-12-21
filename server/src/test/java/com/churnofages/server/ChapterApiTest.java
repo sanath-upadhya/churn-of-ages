@@ -425,6 +425,18 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.code").value("POISONED"));
     }
 
+    @Test
+    void aRaidOnThePoisonedRivalCampShowsThePoisonAndWhatItDoesToTroops() throws Exception {
+        poisonRises();
+        mvc.perform(get("/api/chapter").with(player())).andExpect(jsonPath("$.poison.rivalTiles").value(6));
+        armies(2, 0);
+        startRaid("{\"units\":{\"GUARDIAN\":2},\"target\":\"CAMP\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.poisoned.length()").value(6))
+                .andExpect(jsonPath("$.poisoned[0].x").value(0))
+                .andExpect(jsonPath("$.poisonDamagePerSecond").value(3.0));
+    }
+
     /** The player's camp with these stores of grain and tapas from now. */
     private void stores(double grain, double tapas) {
         campService.change(PLAYER, (camp, now) -> {
