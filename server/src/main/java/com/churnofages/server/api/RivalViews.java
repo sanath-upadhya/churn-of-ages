@@ -116,6 +116,9 @@ public final class RivalViews {
                 case TRAIN -> "Began training " + m.count() + " "
                         + plural(rules.unitCatalog().spec(m.unit()).name().toLowerCase(), m.count());
                 case ROPE_SHIFT -> "Sent " + m.workers() + " " + plural("worker", m.workers()) + " to the rope";
+                case REARRANGE -> "Moved " + m.count() + " " + plural("building", m.count()) + " to make room for a ring of walls";
+                case WALLS -> "Started a run of " + m.count() + " " + plural("wall", m.count()) + " in its ring";
+                case RAISE_WALLS -> "Started raising " + m.count() + " " + plural("wall", m.count()) + " to level " + m.level();
             };
             return new RivalMoveView(m.at(), m.kind(), text);
         }

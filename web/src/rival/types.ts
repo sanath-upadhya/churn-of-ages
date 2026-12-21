@@ -1,7 +1,7 @@
 /** What GET /api/rival sends back. Mirrors the server's RivalViews. */
 
 export type Difficulty = 'EASY' | 'NORMAL' | 'HARD';
-export type RivalMoveKind = 'BUILD' | 'UPGRADE' | 'TRAIN' | 'ROPE_SHIFT';
+export type RivalMoveKind = 'BUILD' | 'UPGRADE' | 'TRAIN' | 'ROPE_SHIFT' | 'REARRANGE' | 'WALLS' | 'RAISE_WALLS';
 
 export interface RivalBuildingView {
   id: string;
