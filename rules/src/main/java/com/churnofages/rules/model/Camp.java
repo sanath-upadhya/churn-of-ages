@@ -30,9 +30,26 @@ public record Camp(
 
     public Camp {
         buildings = List.copyOf(buildings);
-        resources = Map.copyOf(new EnumMap<>(resources));
+        resources = Map.copyOf(withEveryResource(resources));
         army = army == null ? Army.EMPTY : army;
         treasures = treasures == null || treasures.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(treasures));
+    }
+
+    /**
+     * Every resource, with any the camp didn't have yet at 0. Camps saved before tapas existed
+     * come back with none, as of the same moment as their other stores.
+     */
+    private static Map<Resource, ResourceStock> withEveryResource(Map<Resource, ResourceStock> resources) {
+        Map<Resource, ResourceStock> all = resources.isEmpty() ? new EnumMap<>(Resource.class) : new EnumMap<>(resources);
+        if (all.isEmpty() || all.size() == Resource.values().length) {
+            return all;
+        }
+        java.time.Instant asOf = all.values().stream().map(ResourceStock::asOf)
+                .min(java.util.Comparator.naturalOrder()).orElseThrow();
+        for (Resource r : Resource.values()) {
+            all.putIfAbsent(r, new ResourceStock(0, 0, asOf));
+        }
+        return all;
     }
 
     /** A camp that holds no treasures. */

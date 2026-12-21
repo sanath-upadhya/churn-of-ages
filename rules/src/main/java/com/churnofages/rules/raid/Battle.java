@@ -8,6 +8,7 @@ import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.ResourceStock;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.RaidInput.DropChampion;
 import com.churnofages.rules.raid.RaidInput.DropTroops;
@@ -74,6 +75,7 @@ public final class Battle {
     private final Map<UnitType, Integer> defenderLosses = new EnumMap<>(UnitType.class);
     private final long grainAtStart;
     private final long timberAtStart;
+    private final long tapasAtStart;
     private final Faction raiderFaction;
     /** Only the devas have a champion so far; asura raids are troops alone. */
     private final boolean hasChampion;
@@ -101,6 +103,8 @@ public final class Battle {
         this.hasChampion = raiderFaction == Faction.DEVA;
         this.grainAtStart = (long) Math.floor(defender.stock(Resource.GRAIN).amount());
         this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
+        ResourceStock tapas = defender.stock(Resource.TAPAS);
+        this.tapasAtStart = tapas == null ? 0 : (long) Math.floor(tapas.amount());
         this.unitCatalog = units;
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
         this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE);
@@ -212,6 +216,11 @@ public final class Battle {
 
     public long lootTimber() {
         return loot(timberAtStart);
+    }
+
+    /** Tapas taken so far from the defender's ritual grounds, the same share as grain and timber. */
+    public long lootTapas() {
+        return loot(tapasAtStart);
     }
 
     private long loot(long stored) {
@@ -594,7 +603,7 @@ public final class Battle {
         // On the horse's map only cutting every snare frees the horse.
         boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
-                lootGrain(), lootTimber(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
+                lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
     }
 
     // ---------------------------------------------------------------- setup

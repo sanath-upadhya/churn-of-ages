@@ -342,7 +342,7 @@ public final class RivalDirector {
     }
 
     private static Cost times(Cost cost, int n) {
-        return new Cost(cost.grain() * n, cost.timber() * n);
+        return cost.times(n);
     }
 
     private static int queued(Camp camp, UnitType type) {

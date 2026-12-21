@@ -16,6 +16,10 @@ export function ResourceBar({ camp, nowMs }: Props) {
         cap={camp.storageCap} rate={camp.resources.GRAIN.ratePerHour} />
       <Resource label="Timber" className="timber" amount={projectedAmount(camp, 'TIMBER', nowMs)}
         cap={camp.storageCap} rate={camp.resources.TIMBER.ratePerHour} />
+      {(camp.tapasCap > 0 || camp.resources.TAPAS.amount > 0) && (
+        <Resource label="Tapas" className="tapas" amount={projectedAmount(camp, 'TAPAS', nowMs)}
+          cap={camp.tapasCap} rate={camp.resources.TAPAS.ratePerHour} />
+      )}
       <div className="chip army" title="Trained units and units in training, against the space your barracks give">
         <span className="chip-label">Army</span>
         <span className="chip-value">{camp.army.armyUsed} / {camp.army.armySpace}</span>
@@ -29,7 +33,7 @@ export function ResourceBar({ camp, nowMs }: Props) {
 }
 
 function Resource(props: { label: string; className: string; amount: number; cap: number; rate: number }) {
-  const full = props.amount >= props.cap;
+  const full = props.cap > 0 && props.amount >= props.cap;
   return (
     <div className={`chip ${props.className}${full ? ' full' : ''}`}>
       <span className="chip-label">{props.label}</span>
@@ -37,7 +41,9 @@ function Resource(props: { label: string; className: string; amount: number; cap
         {Math.floor(props.amount).toLocaleString()}
         <span className="chip-cap"> / {props.cap.toLocaleString()}</span>
       </span>
-      <span className="chip-rate">{full ? 'Storage full' : `+${props.rate.toLocaleString()} an hour`}</span>
+      <span className="chip-rate">
+        {full ? 'Storage full' : props.cap === 0 ? 'Needs a ritual ground' : `+${props.rate.toLocaleString()} an hour`}
+      </span>
     </div>
   );
 }

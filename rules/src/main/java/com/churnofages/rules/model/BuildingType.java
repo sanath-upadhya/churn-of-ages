@@ -4,7 +4,8 @@ package com.churnofages.rules.model;
  * The camp's buildings, and the shore altar where treasures rise. Nobody builds the altar: it
  * only stands on the map of an altar raid. The stable comes with chapter two, and so do the shore
  * dais, where the seven-headed horse stands, and the asura snare stakes that hold it: like the
- * altar, they stand only on a treasure raid's map.
+ * altar, they stand only on a treasure raid's map. The ritual ground, which makes and stores
+ * tapas, comes with chapter three.
  */
 public enum BuildingType {
     SABHA,
@@ -16,5 +17,6 @@ public enum BuildingType {
     ALTAR,
     STABLE,
     DAIS,
-    SNARE
+    SNARE,
+    RITUAL_GROUND
 }

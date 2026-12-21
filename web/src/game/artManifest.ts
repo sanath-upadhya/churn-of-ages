@@ -35,6 +35,8 @@ export const ART = {
   'altar-broken': { file: 'altar-broken.svg', width: 132, height: 108, anchorX: 66.0, anchorY: 42.0 },
   'stable': { file: 'stable.svg', width: 188, height: 154, anchorX: 94.0, anchorY: 60.0 },
   'asura-stable': { file: 'asura-stable.svg', width: 188, height: 154, anchorX: 94.0, anchorY: 60.0 },
+  'ritual-ground': { file: 'ritual-ground.svg', width: 132, height: 136, anchorX: 66.0, anchorY: 70.0 },
+  'asura-ritual-ground': { file: 'asura-ritual-ground.svg', width: 132, height: 136, anchorX: 66.0, anchorY: 70.0 },
   'dais-horse': { file: 'dais-horse.svg', width: 188, height: 190, anchorX: 94.0, anchorY: 96.0 },
   'snare-taut': { file: 'snare-taut.svg', width: 76, height: 82, anchorX: 38.0, anchorY: 44.0 },
   'snare-cut': { file: 'snare-cut.svg', width: 76, height: 82, anchorX: 38.0, anchorY: 44.0 },

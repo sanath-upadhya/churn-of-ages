@@ -286,6 +286,17 @@ class RivalTest {
     }
 
     @Test
+    void inChapterThreeTheRivalBuildsARitualGroundFirstAndDoesntSprint() {
+        RivalPacing three = normal.forChapter(3);
+        int afterChapterOne = normal.buildOrder().size();
+        assertEquals(afterChapterOne + RivalPacing.CHAPTER_TWO_STEPS.size() + RivalPacing.CHAPTER_THREE_STEPS.size(),
+                three.buildOrder().size());
+        assertEquals(BuildingType.RITUAL_GROUND, three.buildOrder().get(afterChapterOne).type());
+        assertEquals(new BuildStep(BuildingType.RITUAL_GROUND, 1, 2), three.buildOrder().getLast());
+        assertEquals(normal.pullMatch(), three.sprintMatch(), DELTA);
+    }
+
+    @Test
     void inChapterTwoTheRivalTrainsNightRaidersAtItsStable() {
         RivalDirector.Turn turn = director.takeTurn(chapterTwoCamp(), churnRules.newChurn(T0).withLimit(3_000),
                 normal.forChapter(2), T0, new SplittableRandom(SEED));

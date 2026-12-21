@@ -125,6 +125,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
             <dd>
               <span className="cost-grain">{raid.lootGrain} grain</span>{' '}
               <span className="cost-timber">{raid.lootTimber} timber</span>
+              {raid.lootTapas > 0 && (<>{' '}<span className="cost-tapas">{raid.lootTapas} tapas</span></>)}
             </dd>
           </div>
         </dl>
@@ -245,6 +246,7 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
           <dd>
             <span className="cost-grain">{result.lootGrain} grain</span>,{' '}
             <span className="cost-timber">{result.lootTimber} timber</span>
+            {result.lootTapas > 0 && (<>, <span className="cost-tapas">{result.lootTapas} tapas</span></>)}
           </dd>
           <dt>You lost</dt>
           <dd>{losses(result.raiderLosses, result.championFell ? raid.champion.name : null)}</dd>

@@ -146,7 +146,7 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
         <p>
           {theirs ? `${theirs} fell at your camp. ` : ''}
           You lost {yours || 'nobody'}
-          {defense.lootGrain + defense.lootTimber > 0 && `, ${defense.lootGrain} grain and ${defense.lootTimber} timber`}.
+          {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
           {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
           <span className="hint"> {ago} ago</span>
         </p>
@@ -161,6 +161,12 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
       </div>
     </div>
   );
+}
+
+function lootLine(d: DefenseView): string {
+  const parts = [`${d.lootGrain} grain`, `${d.lootTimber} timber`];
+  if (d.lootTapas > 0) parts.push(`${d.lootTapas} tapas`);
+  return parts.length === 2 ? parts.join(' and ') : `${parts[0]}, ${parts[1]} and ${parts[2]}`;
 }
 
 function guardLine(guards: ChapterView['guards']): string {

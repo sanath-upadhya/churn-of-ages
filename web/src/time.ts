@@ -21,7 +21,13 @@ export function secondsUntil(iso: string, nowMs: number): number {
  */
 export function projectedAmount(camp: CampView, resource: ResourceName, nowMs: number): number {
   const stock = camp.resources[resource];
-  if (stock.amount >= camp.storageCap) return stock.amount;
+  const cap = storageCapOf(camp, resource);
+  if (stock.amount >= cap) return stock.amount;
   const hours = Math.max(0, nowMs - Date.parse(stock.asOf)) / 3_600_000;
-  return Math.min(camp.storageCap, stock.amount + stock.ratePerHour * hours);
+  return Math.min(cap, stock.amount + stock.ratePerHour * hours);
+}
+
+/** The most of a resource the camp can store: the Sabha caps grain and timber, the ritual grounds tapas. */
+export function storageCapOf(camp: CampView, resource: ResourceName): number {
+  return resource === 'TAPAS' ? camp.tapasCap : camp.storageCap;
 }

@@ -232,4 +232,66 @@ class RulesTest {
         }
         return camp.withResources(resources);
     }
+
+    // ---------------------------------------------------------------- tapas and the ritual ground
+
+    /** A camp with a level 2 Sabha and plenty of grain and timber. */
+    private Camp sabhaTwo() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        Building sabha = camp.sabha();
+        Camp raised = camp.withBuildings(java.util.List.of(new Building(sabha.id(), sabha.type(), sabha.x(), sabha.y(), 2, null)));
+        Map<Resource, ResourceStock> rich = new EnumMap<>(Resource.class);
+        rich.put(Resource.GRAIN, new ResourceStock(3_000, 0, T0));
+        rich.put(Resource.TIMBER, new ResourceStock(3_000, 0, T0));
+        rich.put(Resource.TAPAS, new ResourceStock(0, 0, T0));
+        return raised.withResources(rich);
+    }
+
+    @Test
+    void aNewCampStartsWithNoTapasAndCantStoreAny() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        assertEquals(0, camp.stock(Resource.TAPAS).amount());
+        assertEquals(0, rules.storageCap(camp, Resource.TAPAS));
+        assertEquals(1_500, rules.storageCap(camp, Resource.GRAIN));
+    }
+
+    @Test
+    void aCampSavedBeforeTapasComesBackWithNone() {
+        Map<Resource, ResourceStock> old = new EnumMap<>(Resource.class);
+        old.put(Resource.GRAIN, new ResourceStock(200, 10, T0));
+        old.put(Resource.TIMBER, new ResourceStock(300, 0, T0.plusSeconds(5)));
+        Camp camp = rules.newCamp(Faction.DEVA, T0).withResources(old);
+        assertEquals(new ResourceStock(0, 0, T0), camp.stock(Resource.TAPAS));
+        assertEquals(200, camp.stock(Resource.GRAIN).amount());
+    }
+
+    @Test
+    void theRitualGroundNeedsALevelTwoSabha() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        camp = camp.withResources(sabhaTwo().resources());
+        Camp levelOne = camp;
+        RuleViolation refused = assertThrows(RuleViolation.class,
+                () -> rules.apply(levelOne, new PlaceBuilding(BuildingType.RITUAL_GROUND, 2, 2), T0));
+        assertEquals(Reason.LIMIT_REACHED, refused.reason());
+
+        Camp placed = rules.apply(sabhaTwo(), new PlaceBuilding(BuildingType.RITUAL_GROUND, 2, 2), T0).camp();
+        assertEquals(2_500, placed.stock(Resource.GRAIN).amount());
+        assertEquals(2_300, placed.stock(Resource.TIMBER).amount());
+        assertThrows(RuleViolation.class,
+                () -> rules.apply(placed, new PlaceBuilding(BuildingType.RITUAL_GROUND, 6, 2), T0), "one per camp");
+    }
+
+    @Test
+    void theRitualGroundMakesTapasUpToWhatItStores() {
+        Camp placed = rules.apply(sabhaTwo(), new PlaceBuilding(BuildingType.RITUAL_GROUND, 2, 2), T0).camp();
+        Instant built = T0.plus(Duration.ofMinutes(8));
+        Camp after = rules.settle(placed, built).camp();
+        assertEquals(30, after.stock(Resource.TAPAS).ratePerHour());
+        assertEquals(300, rules.storageCap(after, Resource.TAPAS));
+
+        Camp hourLater = rules.settle(after, built.plus(Duration.ofHours(1))).camp();
+        assertEquals(30, hourLater.stock(Resource.TAPAS).amount(), 0.001);
+        Camp dayLater = rules.settle(after, built.plus(Duration.ofDays(1))).camp();
+        assertEquals(300, dayLater.stock(Resource.TAPAS).amount(), 0.001, "stops at what the ground stores");
+    }
 }

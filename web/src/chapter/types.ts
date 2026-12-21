@@ -23,6 +23,7 @@ export interface DefenseView {
   destructionPercent: number;
   lootGrain: number;
   lootTimber: number;
+  lootTapas: number;
   yourLosses: LossView[];
   theirLosses: LossView[];
   seen: boolean;

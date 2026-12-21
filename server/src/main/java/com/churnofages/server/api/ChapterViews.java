@@ -117,12 +117,12 @@ public final class ChapterViews {
      * the rival lost. Losses are the player's own ({@code yourLosses}) and the rival's.
      */
     public record DefenseView(String id, Instant at, boolean held, boolean tookTreasure, int destructionPercent,
-                              long lootGrain, long lootTimber, List<RaidViews.LossView> yourLosses,
+                              long lootGrain, long lootTimber, long lootTapas, List<RaidViews.LossView> yourLosses,
                               List<RaidViews.LossView> theirLosses, boolean seen) {
         static DefenseView of(DefenseDocument d, Rules rules) {
             ResultDoc r = d.getResult();
             return new DefenseView(d.getId(), d.getAt(), !r.victory(), d.isTookTreasure(), r.destructionPercent(),
-                    r.lootGrain(), r.lootTimber(), losses(r.defenderLosses(), rules), losses(r.attackerLosses(), rules),
+                    r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.defenderLosses(), rules), losses(r.attackerLosses(), rules),
                     d.isSeen());
         }
     }

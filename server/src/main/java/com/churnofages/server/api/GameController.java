@@ -62,7 +62,7 @@ public class GameController {
         var camp = snapshot.result().camp();
         return new StateView(
                 snapshot.serverTime(),
-                CampView.of(camp, campService.storageCap(camp), campService.trainingStatus(camp)),
+                CampView.of(camp, campService.storageCap(camp), campService.tapasCap(camp), campService.trainingStatus(camp)),
                 snapshot.result().events().stream().map(EventView::of).toList());
     }
 }

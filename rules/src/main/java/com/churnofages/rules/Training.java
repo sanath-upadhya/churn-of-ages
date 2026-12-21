@@ -165,7 +165,7 @@ final class Training {
                     ? "Your army is full. Upgrade or add a barracks for more space."
                     : "Only " + (free / spec.housing()) + " more " + plural(spec) + " fit in your army");
         }
-        Cost total = new Cost(spec.cost().grain() * command.count(), spec.cost().timber() * command.count());
+        Cost total = spec.cost().times(command.count());
         Camp paid = Rules.spend(camp, total);
 
         Army army = paid.army();

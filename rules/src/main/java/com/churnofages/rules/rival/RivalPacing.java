@@ -84,15 +84,24 @@ public record RivalPacing(
      * This pacing as the rival plays a chapter. From chapter two its build order goes on to the
      * stable, a third of its army becomes night raiders, and in the last 5% of the meter before
      * the chapter's treasure it pulls harder than the player (0.9x easy, 1.3x normal, 1.5x hard)
-     * to win the first raid window. Chapter one is unchanged.
+     * to win the first raid window. From chapter three it builds a ritual ground for tapas, and
+     * doesn't sprint, since the poison can't be claimed. Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
             return this;
         }
         List<BuildStep> order = new ArrayList<>(buildOrder);
+        if (chapter >= 3) {
+            // The ritual ground comes first in chapter three: the poison is paid for in tapas.
+            order.add(CHAPTER_THREE_STEPS.getFirst());
+        }
         order.addAll(CHAPTER_TWO_STEPS);
-        double sprint = pullMatch + 0.3;
+        if (chapter >= 3) {
+            order.addAll(CHAPTER_THREE_STEPS.subList(1, CHAPTER_THREE_STEPS.size()));
+        }
+        // Nothing can be claimed from the poison in chapter three, so there is no window to sprint for.
+        double sprint = chapter >= 3 ? pullMatch : pullMatch + 0.3;
         return new RivalPacing(turnInterval, turnJitter, order, armyFillShare, minDefenseShare, slingerShare, maxBatch,
                 grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint);
     }
@@ -129,4 +138,12 @@ public record RivalPacing(
             raise(BuildingType.STABLE, 1, 2),
             build(BuildingType.FIELDS, 4),
             raise(BuildingType.STABLE, 1, 3));
+
+    /**
+     * Placeholder chapter-three steps: the ritual ground, put ahead of whatever chapter two left
+     * unbuilt, then its second level after the chapter-two steps.
+     */
+    public static final List<BuildStep> CHAPTER_THREE_STEPS = List.of(
+            build(BuildingType.RITUAL_GROUND, 1),
+            raise(BuildingType.RITUAL_GROUND, 1, 2));
 }

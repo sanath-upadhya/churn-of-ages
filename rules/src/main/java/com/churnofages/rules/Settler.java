@@ -69,6 +69,23 @@ final class Settler {
         return sabha.level() == 0 ? 0 : catalog.spec(BuildingType.SABHA).level(sabha.level()).storageCap();
     }
 
+    /**
+     * The most of this resource the camp can store. The Sabha caps grain and timber; tapas is
+     * stored at the ritual grounds, so a camp with none can hold none.
+     */
+    long storageCap(Camp camp, Resource resource) {
+        if (resource != Resource.TAPAS) {
+            return storageCap(camp);
+        }
+        long cap = 0;
+        for (Building building : camp.buildings()) {
+            if (building.level() > 0 && building.type() == BuildingType.RITUAL_GROUND) {
+                cap += catalog.spec(building.type()).level(building.level()).tapasStorage();
+            }
+        }
+        return cap;
+    }
+
     private double ratePerHour(Camp camp, Resource resource) {
         long rate = 0;
         for (Building building : camp.buildings()) {
@@ -86,9 +103,9 @@ final class Settler {
     }
 
     private Camp accrue(Camp camp, Instant until) {
-        long cap = storageCap(camp);
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource resource : Resource.values()) {
+            long cap = storageCap(camp, resource);
             ResourceStock stock = camp.stock(resource);
             if (!until.isAfter(stock.asOf())) {
                 resources.put(resource, stock);

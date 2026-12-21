@@ -1,8 +1,11 @@
 // The JSON shapes the server sends. They mirror server/src/main/java/.../api/Views.java.
 
 /** ALTAR is the shore altar on a treasure's raid map; nobody builds one in a camp. */
-export type BuildingType = 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE';
-export type ResourceName = 'GRAIN' | 'TIMBER';
+export type BuildingType =
+  | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
+  | 'RITUAL_GROUND';
+/** Tapas comes with chapter three: the ritual ground makes and stores it. */
+export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER';
 
 export interface BuildingView {
@@ -26,7 +29,10 @@ export interface CampView {
   mapHeight: number;
   builders: number;
   buildersBusy: number;
+  /** The most grain and timber the camp can store, set by the Sabha. */
   storageCap: number;
+  /** The most tapas the camp can store: what its ritual grounds hold, 0 without one. */
+  tapasCap: number;
   buildings: BuildingView[];
   resources: Record<ResourceName, ResourceView>;
   army: ArmyView;
@@ -97,6 +103,9 @@ export interface LevelView {
   grainPerHour: number;
   timberPerHour: number;
   storageCap: number;
+  /** Only the ritual ground makes and stores tapas. */
+  tapasPerHour: number;
+  tapasStorage: number;
 }
 
 export interface BuildingSpecView {

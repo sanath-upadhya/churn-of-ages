@@ -72,7 +72,7 @@ public class ChurnController {
         var camp = snapshot.camp().result().camp();
         StateView state = new StateView(
                 snapshot.serverTime(),
-                CampView.of(camp, campService.storageCap(camp), campService.trainingStatus(camp)),
+                CampView.of(camp, campService.storageCap(camp), campService.tapasCap(camp), campService.trainingStatus(camp)),
                 snapshot.camp().result().events().stream().map(EventView::of).toList());
         return new ChurnStateView(snapshot.serverTime(),
                 ChurnViews.ChurnView.of(snapshot.result(), camp, rules, snapshot.serverTime()), state);

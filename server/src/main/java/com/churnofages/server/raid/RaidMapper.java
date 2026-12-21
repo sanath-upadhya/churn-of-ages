@@ -50,12 +50,13 @@ final class RaidMapper {
 
     static ResultDoc toDoc(RaidResult r) {
         return new ResultDoc(r.reason().name(), r.endTick(), r.destructionPercent(), r.sabhaDestroyed(), r.victory(),
-                r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell());
+                r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell(),
+                r.lootTapas());
     }
 
     static RaidResult toResult(ResultDoc d) {
         return new RaidResult(Battle.EndReason.valueOf(d.reason()), d.endTick(), d.destructionPercent(),
-                d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), units(d.attackerLosses()),
+                d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), d.lootTapas(), units(d.attackerLosses()),
                 units(d.defenderLosses()), d.championFell());
     }
 
