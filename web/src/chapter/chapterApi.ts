@@ -14,4 +14,8 @@ export const chapterApi = {
     request<ReplayFrames>(`/api/defenses/${encodeURIComponent(defenseId)}/replay/frames`),
   seen: (defenseId: string) =>
     request<ChapterView>(`/api/defenses/${encodeURIComponent(defenseId)}/seen`, { method: 'POST' }),
+  offer: (count: number) =>
+    request<ChapterView>('/api/chapter/offer', { method: 'POST', body: JSON.stringify({ count }) }),
+  cleanse: (x: number, y: number) =>
+    request<ChapterView>('/api/chapter/cleanse', { method: 'POST', body: JSON.stringify({ x, y }) }),
 };

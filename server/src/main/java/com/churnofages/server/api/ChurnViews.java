@@ -101,7 +101,7 @@ public final class ChurnViews {
                     .mapToInt(Building::level)
                     .max().orElse(0);
             return new RopePostView(camp.count(BuildingType.ROPE_POST) > 0, level, rules.workerSlots(camp),
-                    catalog.grainPerWorker(), catalog.pullPerWorkerPerHour(camp.faction()),
+                    catalog.grainPerWorker(), rules.pullPerWorker(camp),
                     catalog.shiftLength().toSeconds());
         }
     }

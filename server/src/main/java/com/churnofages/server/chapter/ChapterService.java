@@ -1,5 +1,6 @@
 package com.churnofages.server.chapter;
 
+import com.churnofages.rules.RuleViolation;
 import com.churnofages.rules.chapter.Poison;
 import com.churnofages.rules.chapter.PoisonRules;
 import com.churnofages.rules.model.Tile;
@@ -101,8 +102,21 @@ public class ChapterService {
                     rivalAfter = rules.withPoison(rivalAfter, step.rivalTiles(), step.at());
                 }
                 spreads = poison == null ? withRising(before, spread.steps()) : spread.steps();
-                next = next.withPoison(spread.poison());
-                poison = spread.poison();
+                // The rival makes the offerings it owes, and cleanses under its fields.
+                ChapterRules.RivalContainment rc = rules.rivalContains(poisonRules, spread.poison(), rivalAfter,
+                        poisonRules.settings().match(campaign.rival().difficulty()), now);
+                rivalAfter = rc.rivalCamp();
+                rivalAfter = rules.withPoison(rivalAfter, Set.copyOf(rc.poison().rivalTiles()), now);
+                poison = rc.poison();
+                next = next.withPoison(poison);
+                if (poison.contained()) {
+                    // Contained: the chapter is won, and the side that offered more keeps the blessing.
+                    TreasureState.Holder keeper = poison.playerOffered() >= poison.rivalOffered()
+                            ? TreasureState.Holder.PLAYER : TreasureState.Holder.RIVAL;
+                    next = next.with(current.treasure(), rules.endEvent(current, event, poison.containedAt(), keeper));
+                    rivalAfter = rules.withPoison(rivalAfter, Set.of(), poison.containedAt());
+                    rivalAfter = rules.withTreasure(rivalAfter, current.treasure(), keeper == TreasureState.Holder.RIVAL, now);
+                }
             }
             // Then the rival's raids for loot, against the player's camp as the treasure raids left it.
             Camp playerAfter = player;
@@ -176,6 +190,62 @@ public class ChapterService {
             campService.change(playerId, (camp, now) -> rules.withTreasure(camp, treasure, true, now));
         }
         return claimed;
+    }
+
+    /**
+     * The player makes {@code count} offerings to contain the poison, paid from their camp's grain
+     * and tapas. If that brings the two sides to the goal, the poison is contained and the chapter won.
+     *
+     * @throws RuleViolation if there's no poison to contain, the count is out of range, or the camp
+     *                       can't afford it
+     */
+    public ChapterSnapshot offer(String playerId, int count) {
+        ChapterSnapshot before = state(playerId);
+        Poison poison = before.progress().poison();
+        if (!before.chapter().endsOnEvent() || poison == null || poison.contained()) {
+            throw new RuleViolation(RuleViolation.Reason.NO_POISON, "There's no poison to contain right now");
+        }
+        int most = poisonRules.settings().maxOffering();
+        if (count < 1 || count > most) {
+            throw new RuleViolation(RuleViolation.Reason.BAD_COUNT, "Make 1 to " + most + " offerings at a time");
+        }
+        campService.change(playerId, (camp, now) -> rules.pay(camp, poisonRules.settings().offering().times(count), now));
+        churnService.changeCampaign(playerId, (campaign, now) -> {
+            ChapterProgress progress = campaign.chapter();
+            Poison p = progress.poison();
+            if (p == null || p.contained()) {
+                return new Outcome<>(campaign.rival(), progress, false, false);
+            }
+            return new Outcome<>(campaign.rival(), progress.withPoison(poisonRules.offer(p, true, count, now)), true, true);
+        });
+        return state(playerId);
+    }
+
+    /**
+     * The player cleanses one poisoned tile of their camp, paid from its grain and tapas. It stays
+     * clear until the poison spreads back to it.
+     *
+     * @throws RuleViolation if there's no poison, the tile isn't poisoned, or the camp can't afford it
+     */
+    public ChapterSnapshot cleanse(String playerId, Tile tile) {
+        ChapterSnapshot before = state(playerId);
+        Poison poison = before.progress().poison();
+        if (!before.chapter().endsOnEvent() || poison == null || poison.contained()) {
+            throw new RuleViolation(RuleViolation.Reason.NO_POISON, "There's no poison to cleanse right now");
+        }
+        if (!poison.playerTiles().contains(tile)) {
+            throw new RuleViolation(RuleViolation.Reason.NOT_POISONED, "The poison doesn't cover that tile");
+        }
+        campService.change(playerId, (camp, now) -> rules.pay(camp, poisonRules.settings().cleansing(), now));
+        churnService.changeCampaign(playerId, (campaign, now) -> {
+            ChapterProgress progress = campaign.chapter();
+            Poison p = progress.poison();
+            if (p == null || p.contained()) {
+                return new Outcome<>(campaign.rival(), progress, false, false);
+            }
+            return new Outcome<>(campaign.rival(), progress.withPoison(poisonRules.cleanse(p, true, tile)), true, true);
+        });
+        return state(playerId);
     }
 
     /** The camp for a raid on the shore altar in the current chapter, guarded by the rival. */

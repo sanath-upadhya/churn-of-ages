@@ -144,4 +144,101 @@ class PoisonRulesTest {
         assertEquals(RuleViolation.Reason.POISONED, refused.reason());
         rules.apply(camp, new PlaceBuilding(BuildingType.FIELDS, 4, 2), ROSE);
     }
+
+    // ---------------------------------------------------------------- containment
+
+    private final ChapterRules chapter = new ChapterRules(rules,
+            new com.churnofages.rules.raid.RaidRules(rules, com.churnofages.rules.raid.RaidSettings.standard()));
+
+    private Camp withStores(Camp camp, double grain, double tapas) {
+        java.util.Map<Resource, com.churnofages.rules.model.ResourceStock> r = new java.util.EnumMap<>(camp.resources());
+        r.put(Resource.GRAIN, new com.churnofages.rules.model.ResourceStock(grain, 0, ROSE));
+        r.put(Resource.TAPAS, new com.churnofages.rules.model.ResourceStock(tapas, 0, ROSE));
+        return camp.withResources(r);
+    }
+
+    @Test
+    void offeringsAddUpFromBothSidesAndReachingTheGoalContainsIt() {
+        Poison p = poison.rise(ROSE, player, rival);
+        Poison some = poison.offer(p, true, 5, ROSE.plusSeconds(60));
+        assertEquals(5, some.playerOffered());
+        assertFalse(some.contained());
+        Poison nearly = poison.offer(some, false, 94, ROSE.plusSeconds(120));
+        assertEquals(99, nearly.offered());
+        assertFalse(nearly.contained());
+
+        Instant done = ROSE.plusSeconds(180);
+        Poison contained = poison.offer(nearly, true, 1, done);
+        assertTrue(contained.contained());
+        assertEquals(done, contained.containedAt());
+        assertTrue(contained.playerTiles().isEmpty() && contained.rivalTiles().isEmpty(), "it clears from both camps");
+        assertNull(contained.nextSpreadAt());
+        assertThrows(IllegalStateException.class, () -> poison.offer(contained, true, 1, done));
+        assertEquals(100, PoisonSettings.standard().percent(contained.offered()));
+    }
+
+    @Test
+    void cleansingClearsOneTileOfOneCampOnly() {
+        Poison p = poison.rise(ROSE, player, rival);
+        Poison cleansed = poison.cleanse(p, true, new Tile(0, 7));
+        assertEquals(5, cleansed.playerTiles().size());
+        assertFalse(cleansed.playerTiles().contains(new Tile(0, 7)));
+        assertEquals(6, cleansed.rivalTiles().size());
+        assertEquals(cleansed, poison.cleanse(cleansed, true, new Tile(0, 7)), "a clean tile stays as it is");
+    }
+
+    @Test
+    void theRivalMatchesYourOfferingsByDifficultyAndKeepsAPaceOfItsOwn() {
+        Poison p = poison.offer(poison.rise(ROSE, player, rival), true, 10, ROSE.plusSeconds(60));
+        assertEquals(10, poison.rivalOwes(p, 1.0, ROSE.plusSeconds(60)).total());
+        assertEquals(7, poison.rivalOwes(p, 0.7, ROSE.plusSeconds(60)).total());
+        assertEquals(12, poison.rivalOwes(p, 1.2, ROSE.plusSeconds(60)).total());
+        assertEquals(0, poison.rivalOwes(p, 1.0, ROSE.plusSeconds(60)).paced());
+
+        Poison idle = poison.rise(ROSE, player, rival);
+        PoisonRules.Owed hour = poison.rivalOwes(idle, 1.0, ROSE.plus(Duration.ofMinutes(61)));
+        assertEquals(3, hour.total(), "one every 20 minutes even when you offer nothing");
+        assertEquals(3, hour.paced());
+    }
+
+    @Test
+    void theRivalPaysForWhatItCanAndAlwaysMakesItsPacedOfferings() {
+        Poison idle = poison.rise(ROSE, player, rival);
+        Instant hour = ROSE.plus(Duration.ofMinutes(61));
+        ChapterRules.RivalContainment broke = chapter.rivalContains(poison, idle, withStores(rival, 0, 0), 1.0, hour);
+        assertEquals(3, broke.offerings(), "paced offerings go ahead unpaid");
+        assertEquals(3, broke.poison().rivalOffered());
+
+        Poison matched = poison.offer(idle, true, 10, ROSE.plusSeconds(60));
+        Camp someTapas = withStores(rival, 1_000, 25);
+        ChapterRules.RivalContainment paid = chapter.rivalContains(poison, matched, someTapas, 1.0, ROSE.plusSeconds(90));
+        assertEquals(2, paid.offerings(), "it can pay for two of the ten it would match");
+        assertEquals(5, paid.rivalCamp().stock(Resource.TAPAS).amount(), 1e-9);
+        assertEquals(900, paid.rivalCamp().stock(Resource.GRAIN).amount(), 1e-9);
+    }
+
+    @Test
+    void theRivalCleansesUnderItsFieldsWhenItCanAfford() {
+        List<Building> b = new ArrayList<>(rival.buildings());
+        b.add(new Building("f", BuildingType.FIELDS, 0, 6, 1, null));
+        Camp farmed = withStores(rival.withBuildings(b), 500, 50);
+        Poison p = poison.rise(ROSE, player, farmed);
+        ChapterRules.RivalContainment rc = chapter.rivalContains(poison, p, farmed, 1.0, ROSE.plusSeconds(30));
+        assertEquals(5, rc.poison().rivalTiles().size());
+        assertFalse(rc.poison().rivalTiles().contains(new Tile(0, 6)));
+        assertEquals(35, rc.rivalCamp().stock(Resource.TAPAS).amount(), 1e-9);
+    }
+
+    @Test
+    void endingThePoisonLeavesTheBlessingWithTheSideThatOfferedMore() {
+        ChapterSpec three = Chapters.standard().chapter(3);
+        TreasureState risen = TreasureState.eventRose(ROSE);
+        TreasureState yours = chapter.endEvent(three, risen, ROSE.plusSeconds(600), TreasureState.Holder.PLAYER);
+        assertTrue(yours.won());
+        assertTrue(yours.playerHolds());
+        TreasureState theirs = chapter.endEvent(three, risen, ROSE.plusSeconds(600), TreasureState.Holder.RIVAL);
+        assertTrue(theirs.won());
+        assertTrue(theirs.rivalHolds());
+        assertEquals(15, com.churnofages.rules.churn.Treasure.HALAHALA.pullBonusPercent());
+    }
 }

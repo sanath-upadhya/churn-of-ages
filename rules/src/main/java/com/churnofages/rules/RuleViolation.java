@@ -22,7 +22,9 @@ public final class RuleViolation extends RuntimeException {
         QUEUE_FULL,
         UNKNOWN_BATCH,
         WRONG_FACTION,
-        POISONED
+        POISONED,
+        NO_POISON,
+        NOT_POISONED
     }
 
     private final Reason reason;

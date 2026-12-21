@@ -64,6 +64,8 @@ export interface SceneView {
   nowMs: number;
   selectedId: string | null;
   placing: BuildingSpecView | null;
+  /** Picking a poisoned tile to cleanse: clicks pick a tile, not a building. */
+  picking?: boolean;
   /** Null until the churn state has loaded. */
   ropeShift: RopeShiftView | null;
 }
@@ -292,7 +294,7 @@ export class CampScene extends Phaser.Scene {
         return;
       }
       if (!this.view) return;
-      if (this.view.placing) {
+      if (this.view.placing || this.view.picking) {
         const tile = this.groundTile(pointer.worldX, pointer.worldY);
         if (tile) this.callbacks.onTileClick(tile.x, tile.y);
       } else {
@@ -495,7 +497,17 @@ export class CampScene extends Phaser.Scene {
     if (!this.ghost) return;
     this.ghost.clear();
     const view = this.view;
-    if (!view?.placing || !this.hover) return;
+    if (!view || !this.hover) return;
+    if (view.picking) {
+      const { x, y } = this.hover;
+      const color = view.camp.poisoned.some((t) => t.x === x && t.y === y) ? 0x2f7d32 : RED;
+      const f = footprint(this.grid, x, y, 1, 1);
+      const points = [f.top, f.right, f.bottom, f.left];
+      this.ghost.fillStyle(color, 0.3).fillPoints(points, true);
+      this.ghost.lineStyle(3, color).strokePoints(points, true);
+      return;
+    }
+    if (!view.placing) return;
     const spec = view.placing;
     const ok = fits(view.camp, view.specs, spec, this.hover.x, this.hover.y);
     const color = ok ? 0x2f7d32 : RED;

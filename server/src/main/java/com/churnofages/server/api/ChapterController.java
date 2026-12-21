@@ -1,5 +1,8 @@
 package com.churnofages.server.api;
 
+import com.churnofages.rules.model.Tile;
+import org.springframework.web.bind.annotation.RequestBody;
+
 import com.churnofages.rules.Rules;
 import com.churnofages.server.api.ChapterViews.ChapterView;
 import com.churnofages.server.api.RaidViews.RaidView;
@@ -23,6 +26,8 @@ import java.util.List;
  * GET  /api/defenses/{id}/replay?tick=120    a rival raid replayed to a tick
  * GET  /api/defenses/{id}/replay/frames      the whole replay, a frame per second of battle, to watch it back
  * POST /api/defenses/{id}/seen               the player has seen how it went
+ * POST /api/chapter/offer    {"count": 1}    offerings to contain the poison, in chapter three
+ * POST /api/chapter/cleanse  {"x": 0, "y": 7} cleanses one poisoned tile of the player's camp
  * </pre>
  * Claiming happens by winning a raid (see {@link RaidController}): on the altar with
  * {@code "target": "ALTAR"}, or on the rival's camp while it holds the treasure.
@@ -70,6 +75,29 @@ public class ChapterController {
 
     /** {@code everyTicks} apart, from tick 0 to the battle's end. */
     public record ReplayFramesView(int everyTicks, List<RaidView> frames) {
+    }
+
+    @PostMapping("/api/chapter/offer")
+    public ChapterView offer(Authentication signedIn, @RequestBody OfferRequest request) {
+        String player = signedIn.getName();
+        int count = request == null || request.count() == null ? 1 : request.count();
+        return ChapterView.of(chapterService.offer(player, count), defenseService.recent(player), rules);
+    }
+
+    @PostMapping("/api/chapter/cleanse")
+    public ChapterView cleanse(Authentication signedIn, @RequestBody CleanseRequest request) {
+        if (request == null || request.x() == null || request.y() == null) {
+            throw new BadRequest("Say which tile to cleanse");
+        }
+        String player = signedIn.getName();
+        return ChapterView.of(chapterService.cleanse(player, new Tile(request.x(), request.y())),
+                defenseService.recent(player), rules);
+    }
+
+    public record OfferRequest(Integer count) {
+    }
+
+    public record CleanseRequest(Integer x, Integer y) {
     }
 
     @PostMapping("/api/defenses/{id}/seen")

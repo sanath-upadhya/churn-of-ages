@@ -49,3 +49,21 @@
 /* Halahala, the poison, in chapter three. */
 .kamadhenu-status.poison { background: #2e2347; color: #f3e7cf; border-left-color: #6a4c93; }
 .kamadhenu-status.poison h2 { color: #b6d46a; }
+
+/* Chapter three: how far the poison is contained, and each side's share. */
+.containment { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.containment-label { font-weight: 700; color: #b6d46a; font-size: 13px; }
+.containment-bar {
+  position: relative; width: 220px; height: 20px; border: 2px solid #b6d46a;
+  border-radius: 10px; background: #1d1530; overflow: hidden;
+}
+.containment-fill { position: absolute; inset: 0 auto 0 0; background: #b6d46a; transition: width 0.4s ease; }
+.containment-text { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 700; color: #f3e7cf; line-height: 16px; text-shadow: 0 0 3px #1d1530, 0 0 3px #1d1530; }
+.containment-share { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .containment-fill { transition: none; } }
+
+.poison-panel h3 { font-size: 17px; margin: 0 0 4px; }
+.poison-card { background: var(--paper, #fbf3e0); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.poison-actions { display: flex; gap: 8px; margin-top: 8px; }
+/* A complete card with a story panel is as wide as an opening card. */
+.chapter-complete.chapter-opening { max-width: none; }

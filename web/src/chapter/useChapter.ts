@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CommandRefused } from '../api';
 import { useLiveStream, useOnLiveConnect, usePollingFallback } from '../live/connection';
 import { chapterApi } from './chapterApi';
 import type { ChapterView } from './types';
@@ -11,6 +12,8 @@ interface Options {
   onCampChanged(): void;
   /** Stop polling while a raid screen is up (pushed updates still arrive). */
   paused: boolean;
+  /** Says why an offering or a cleansing was refused. */
+  onError(message: string): void;
 }
 
 /** A fingerprint of what in the chapter also changes the camp. */
@@ -22,7 +25,7 @@ function campSide(c: ChapterView): string {
  * Where the current chapter's treasure stands. Read once and on each live-socket connect, then
  * pushed by the server when something falls due; polled every few seconds while the socket is away.
  */
-export function useChapter({ onCampChanged, paused }: Options) {
+export function useChapter({ onCampChanged, paused, onError }: Options) {
   const [chapter, setChapter] = useState<ChapterView | null>(null);
   const lastSide = useRef<string | null>(null);
   const inFlight = useRef(false);
@@ -74,5 +77,27 @@ export function useChapter({ onCampChanged, paused }: Options) {
     [accept],
   );
 
-  return { chapter, refresh, markSeen };
+  const [busy, setBusy] = useState(false);
+  /** Runs a change that is paid from the camp, then reads the camp again for its new stores. */
+  const spend = useCallback(
+    async (change: () => Promise<ChapterView>) => {
+      if (busy) return false;
+      setBusy(true);
+      try {
+        accept(await change());
+        onCampChanged();
+        return true;
+      } catch (e) {
+        onError(e instanceof CommandRefused ? e.message : 'The server could not be reached.');
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [accept, busy, onCampChanged, onError],
+  );
+  const offer = useCallback((count: number) => spend(() => chapterApi.offer(count)), [spend]);
+  const cleanse = useCallback((x: number, y: number) => spend(() => chapterApi.cleanse(x, y)), [spend]);
+
+  return { chapter, refresh, markSeen, offer, cleanse, busy };
 }

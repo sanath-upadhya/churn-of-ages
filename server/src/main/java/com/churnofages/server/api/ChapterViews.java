@@ -112,14 +112,23 @@ public final class ChapterViews {
      * @param slowAtPercent  containment from which it spreads half as often
      */
     public record PoisonView(Instant roseAt, int yourTiles, int rivalTiles, Instant nextSpreadAt, int yourOffered,
-                             int rivalOffered, int goal, int percent, int slowAtPercent, Instant containedAt) {
+                             int rivalOffered, int goal, int percent, int slowAtPercent, Instant containedAt,
+                             CostView offering, int maxOffering, CostView cleansing, int blessingPercent) {
         static PoisonView of(com.churnofages.rules.chapter.Poison p, com.churnofages.rules.chapter.PoisonSettings s) {
             if (p == null) {
                 return null;
             }
             return new PoisonView(p.roseAt(), p.playerTiles().size(), p.rivalTiles().size(), p.nextSpreadAt(),
                     p.playerOffered(), p.rivalOffered(), s.goal(), s.percent(p.offered()), s.slowAtPercent(),
-                    p.containedAt());
+                    p.containedAt(), CostView.of(s.offering()), s.maxOffering(), CostView.of(s.cleansing()),
+                    com.churnofages.rules.churn.Treasure.HALAHALA.pullBonusPercent());
+        }
+    }
+
+    /** What something costs in grain, timber and tapas. */
+    public record CostView(long grain, long timber, long tapas) {
+        static CostView of(com.churnofages.rules.model.Cost c) {
+            return new CostView(c.grain(), c.timber(), c.tapas());
         }
     }
 
@@ -128,11 +137,13 @@ public final class ChapterViews {
      * an event, the event is over.
      */
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
-                                Instant wonAt, int grainBonusPercent, int raidSpeedPercent) {
+                                Instant wonAt, int grainBonusPercent, int raidSpeedPercent, int pullBonusPercent,
+                                boolean yours) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
+            TreasureState s = snapshot.progress().state(c.treasure());
             return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(), c.endsOnEvent(),
-                    snapshot.progress().state(c.treasure()).wonAt(), c.treasure().grainBonusPercent(),
-                    c.treasure().raidSpeedPercent());
+                    s.wonAt(), c.treasure().grainBonusPercent(), c.treasure().raidSpeedPercent(),
+                    c.treasure().pullBonusPercent(), s.playerHolds());
         }
     }
 
