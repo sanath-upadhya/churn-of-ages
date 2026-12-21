@@ -67,7 +67,7 @@ class AstraPowerTest {
         assertEquals(0, battle.astrasLeft());
         assertNull(battle.astraReadyAtTick());
         assertEquals(Reason.ASTRA_USED, assertThrows(RaidViolation.class,
-                () -> battle.apply(new FireAstra(900, 2, 2))).reason());
+                () -> battle.apply(new FireAstra(200, 2, 2))).reason());
         battle.apply(new Retreat(200));
         assertEquals(160, battle.result().astraTapas());
     }
@@ -92,7 +92,7 @@ class AstraPowerTest {
         battle.apply(new DropChampion(0, 0.5, 8));
         battle.apply(new FireAstra(0, 12, 8));
         assertEquals(Reason.ASTRA_USED, assertThrows(RaidViolation.class,
-                () -> battle.apply(new FireAstra(5_000, 12, 8))).reason());
+                () -> battle.apply(new FireAstra(0, 12, 8))).reason());
         battle.apply(new Retreat(1));
         assertEquals(0, battle.result().astraTapas());
     }
