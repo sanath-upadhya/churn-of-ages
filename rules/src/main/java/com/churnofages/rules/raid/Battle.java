@@ -46,7 +46,7 @@ import java.util.function.Function;
  *   <li>Riders (Gandharva riders, night raiders) ride past defenders, fighting only one that
  *       is already within reach, and head for fields and timber yards first. Their first blow
  *       after a run of a few tiles is a charge that lands several seconds of damage at once.</li>
- *   <li>Siege units (the Gaja ram) never fight troops. They go for the nearest standing wall
+ *   <li>Siege units (the Gaja ram, the Ashma yantra) never fight troops, and don't defend. They go for the nearest standing wall
  *       within a few tiles, else the nearest building, and hit walls and buildings several times
  *       as hard as their usual damage. Defenders fight them like any raider.</li>
  *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
@@ -119,10 +119,18 @@ public final class Battle {
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
         this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE);
         this.poisoned = defender.poisoned() == null ? Set.of() : Set.copyOf(defender.poisoned());
+        int wallBonusPercent = 0;
+        for (com.churnofages.rules.churn.Treasure t : defender.treasures()) {
+            wallBonusPercent += t.wallBonusPercent();
+        }
 
         for (Building b : defender.buildings()) {
             BuildingSpec spec = buildingSpecs.apply(b.type());
             double hp = settings.hitpoints(b.type(), b.level());
+            if (b.type() == BuildingType.WALL) {
+                // Airavata's blessing: the holder's walls stand stronger.
+                hp *= 1 + wallBonusPercent / 100.0;
+            }
             structures.add(new Structure(b.id(), b.type(), b.x(), b.y(), spec.width(), spec.height(), b.level(), hp));
         }
         for (UnitType type : UnitType.values()) {
@@ -231,7 +239,12 @@ public final class Battle {
      * which they only break when they're in the way, and not the shore dais, which can't be harmed.
      */
     private static boolean counts(Structure s) {
-        return s.type != BuildingType.WALL && s.type != BuildingType.DAIS;
+        return !walls(s.type) && s.type != BuildingType.DAIS;
+    }
+
+    /** Walls and the stockade round Airavata's altar: they block the way, and siege units go for them. */
+    static boolean walls(BuildingType type) {
+        return type == BuildingType.WALL || type == BuildingType.STOCKADE || type == BuildingType.STOCKADE_GATE;
     }
 
     public boolean sabhaDestroyed() {
@@ -498,7 +511,8 @@ public final class Battle {
     private void actSiege(Fighter f, double dt) {
         Structure target = f.target;
         if (target == null || !target.standing()) {
-            Structure wall = nearestWall(f.x, f.y, settings.siegeSight());
+            // A stone-thrower looks a little past its own throw, so walls in reach come first.
+            Structure wall = nearestWall(f.x, f.y, Math.max(settings.siegeSight(), f.reach + 2));
             target = wall != null ? wall : nearestStructure(f.x, f.y);
             f.target = target;
         }
@@ -518,7 +532,7 @@ public final class Battle {
         Structure best = null;
         double bestDistance = within + EPSILON;
         for (Structure s : structures) {
-            if (!s.standing() || s.type != BuildingType.WALL) {
+            if (!s.standing() || !walls(s.type)) {
                 continue;
             }
             double d = s.distanceTo(x, y);
@@ -566,7 +580,7 @@ public final class Battle {
             f.run(nx, ny);
             return;
         }
-        if (f.side == Side.RAIDER && blocker.type == BuildingType.WALL) {
+        if (f.side == Side.RAIDER && blocker != OFF_MAP && walls(blocker.type)) {
             hit(blocker, f.dps * dt * settings.structureMultiplier(f.unit));
             return;
         }
@@ -730,7 +744,8 @@ public final class Battle {
         // On the horse's map only cutting every snare frees the horse.
         boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
-                lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
+                lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
+                structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList());
     }
 
     // ---------------------------------------------------------------- setup
@@ -750,6 +765,10 @@ public final class Battle {
         int number = 1;
         for (UnitType type : UnitType.values()) {
             if (type.faction() != defender.faction()) {
+                continue;
+            }
+            if (settings.isSiege(type)) {
+                // Siege units stay in their workshop: they can't fight troops.
                 continue;
             }
             UnitSpec spec = unitCatalog.spec(type);
@@ -782,12 +801,29 @@ public final class Battle {
             double ring = Math.max(post.w, post.h) / 2.0 + 0.6 + random.nextDouble() * 1.4;
             double x = cx + Math.cos(angle) * ring;
             double y = cy + Math.sin(angle) * ring;
-            if (onMap(x, y) && structureAt(x, y) == null) {
+            if (onMap(x, y) && structureAt(x, y) == null && insideStockade(x, y)) {
                 return new double[]{x, y};
             }
         }
         // Crowded: stand just off the post's front corner.
         return new double[]{Math.min(mapWidth - 0.5, post.x + post.w + 0.3), Math.min(mapHeight - 0.5, post.y + post.h + 0.3)};
+    }
+
+    /** True where there is no stockade, or strictly inside it: the altar's guards wait inside. */
+    private boolean insideStockade(double x, double y) {
+        int x0 = Integer.MAX_VALUE;
+        int y0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE;
+        int y1 = Integer.MIN_VALUE;
+        for (Structure s : structures) {
+            if (s.type == BuildingType.STOCKADE || s.type == BuildingType.STOCKADE_GATE) {
+                x0 = Math.min(x0, s.x);
+                y0 = Math.min(y0, s.y);
+                x1 = Math.max(x1, s.x);
+                y1 = Math.max(y1, s.y);
+            }
+        }
+        return x0 == Integer.MAX_VALUE || (x > x0 + 1 && x < x1 && y > y0 + 1 && y < y1);
     }
 
     private double reach(int range) {
@@ -894,6 +930,11 @@ public final class Battle {
         }
 
         boolean contains(double px, double py) {
+            if (walls(type)) {
+                // Wall tiles join edge to edge: each one owns its near edges, so no one slips
+                // through the seam between two tiles of a run.
+                return px >= x && px < x + w && py >= y && py < y + h;
+            }
             return px > x && px < x + w && py > y && py < y + h;
         }
 

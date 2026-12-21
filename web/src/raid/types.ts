@@ -2,7 +2,7 @@
 import type { BuildingType, UnitType } from '../types';
 
 /** Any unit in a battle, the rival's asura troops included. */
-export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER' | 'NIGHT_RAIDER';
+export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER' | 'NIGHT_RAIDER' | 'ASHMA_YANTRA';
 
 export type RaidTarget = 'CAMP' | 'ALTAR';
 
@@ -84,6 +84,8 @@ export interface ResultView {
   raiderLosses: LossView[];
   defenderLosses: LossView[];
   championFell: boolean;
+  /** The defender's walls broken in the raid; they stay broken. */
+  wallsBroken?: number;
 }
 
 export interface RaidView {

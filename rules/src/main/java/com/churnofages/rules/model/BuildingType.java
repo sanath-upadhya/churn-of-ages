@@ -20,5 +20,9 @@ public enum BuildingType {
     DAIS,
     SNARE,
     RITUAL_GROUND,
-    SIEGE_WORKSHOP
+    SIEGE_WORKSHOP,
+    /** A stake of the stockade round the shore altar on Airavata's raid map. Never built in a camp. */
+    STOCKADE,
+    /** The stockade's gate. */
+    STOCKADE_GATE
 }

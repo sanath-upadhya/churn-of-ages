@@ -53,6 +53,7 @@ public final class ChapterViews {
             Instant wonAt,
             int grainBonusPercent,
             int raidSpeedPercent,
+            int wallBonusPercent,
             long holdMinutes,
             List<GuardView> guards,
             List<DefenseView> defenses,
@@ -73,7 +74,7 @@ public final class ChapterViews {
                     chapter.treasure().displayName(), chapter.endsOnEvent(), status(s), s.roseAt(), s.playerWindow(),
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
                     s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
-                    chapter.treasure().raidSpeedPercent(),
+                    chapter.treasure().raidSpeedPercent(), chapter.treasure().wallBonusPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
@@ -151,12 +152,12 @@ public final class ChapterViews {
      */
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
                                 Instant wonAt, int grainBonusPercent, int raidSpeedPercent, int pullBonusPercent,
-                                boolean yours) {
+                                int wallBonusPercent, boolean yours) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
             TreasureState s = snapshot.progress().state(c.treasure());
             return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(), c.endsOnEvent(),
                     s.wonAt(), c.treasure().grainBonusPercent(), c.treasure().raidSpeedPercent(),
-                    c.treasure().pullBonusPercent(), s.playerHolds());
+                    c.treasure().pullBonusPercent(), c.treasure().wallBonusPercent(), s.playerHolds());
         }
     }
 
@@ -164,12 +165,13 @@ public final class ChapterViews {
      * One rival raid on the player's camp. {@code held} is true when the player's camp held:
      * the rival lost. Losses are the player's own ({@code yourLosses}) and the rival's.
      * {@code champion} names the asura champion if he led it (chapter three on), and {@code astra}
-     * names his astra if he fired it; both are null otherwise.
+     * names his astra if he fired it; both are null otherwise. {@code wallsBroken} counts the
+     * player's walls it broke, which stay broken until laid again.
      */
     public record DefenseView(String id, Instant at, boolean held, boolean tookTreasure, int destructionPercent,
                               long lootGrain, long lootTimber, long lootTapas, List<RaidViews.LossView> yourLosses,
                               List<RaidViews.LossView> theirLosses, boolean seen, String champion, String astra,
-                              boolean championFell) {
+                              boolean championFell, int wallsBroken) {
         static DefenseView of(DefenseDocument d, Rules rules) {
             ResultDoc r = d.getResult();
             boolean led = d.isAsuraChampion() && d.getInputs() != null
@@ -180,7 +182,8 @@ public final class ChapterViews {
             return new DefenseView(d.getId(), d.getAt(), !r.victory(), d.isTookTreasure(), r.destructionPercent(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.defenderLosses(), rules), losses(r.attackerLosses(), rules),
                     d.isSeen(), led ? settings.champion(asura).name() : null,
-                    fired ? settings.astra(asura).name() : null, led && r.championFell());
+                    fired ? settings.astra(asura).name() : null, led && r.championFell(),
+                    r.wallsBroken() == null ? 0 : r.wallsBroken().size());
         }
     }
 

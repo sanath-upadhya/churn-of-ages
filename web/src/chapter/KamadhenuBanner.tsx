@@ -86,7 +86,8 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
             <p>
               <strong>{left(chapter.holdEndsAt)}</strong> left to hold
               {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}
-              {chapter.raidSpeedPercent > 0 && ` · your raiders move ${chapter.raidSpeedPercent}% faster while you hold it`}.
+              {chapter.raidSpeedPercent > 0 && ` · your raiders move ${chapter.raidSpeedPercent}% faster while you hold it`}
+              {(chapter.wallBonusPercent ?? 0) > 0 && ` · your walls have ${chapter.wallBonusPercent}% more hit points while you hold him`}.
               {chapter.nextRivalRaidAt && secondsUntil(chapter.nextRivalRaidAt, nowMs) > 0
                 ? ` The asuras may raid in ${left(chapter.nextRivalRaidAt)}.`
                 : ' The asuras may raid at any moment.'}
@@ -157,6 +158,7 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
               Chapter {chapterWord(chapter.chapter)} is complete.
               {chapter.grainBonusPercent > 0 && ` Grain +${chapter.grainBonusPercent}% for good.`}
               {chapter.raidSpeedPercent > 0 && ` Your raiders move ${chapter.raidSpeedPercent}% faster for good.`}
+              {(chapter.wallBonusPercent ?? 0) > 0 && ` Your walls have ${chapter.wallBonusPercent}% more hit points for good.`}
             </p>
           </div>
         </div>
@@ -189,6 +191,7 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
           {theirs ? `${theirs} fell at your camp. ` : ''}
           You lost {yours || 'nobody'}
           {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
+          {(defense.wallsBroken ?? 0) > 0 && ` ${wallsLine(defense.wallsBroken ?? 0)}`}
           {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
           {championLine(defense)}
           <span className="hint"> {ago} ago</span>
@@ -204,6 +207,11 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
       </div>
     </div>
   );
+}
+
+/** The sentence about walls the raid broke, which stay broken until laid again. */
+export function wallsLine(n: number): string {
+  return `They broke ${n} ${n === 1 ? 'wall' : 'walls'}; lay ${n === 1 ? 'it' : 'them'} again to close the ${n === 1 ? 'gap' : 'gaps'}.`;
 }
 
 function lootLine(d: DefenseView): string {

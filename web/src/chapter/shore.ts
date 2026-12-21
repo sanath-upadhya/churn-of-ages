@@ -26,9 +26,21 @@ const DAIS: Shore = {
   raid: 'Raid the dais',
 };
 
-/** Kamadhenu waits on the warded altar; the seven-headed horse stands on the dais, held by snares. */
+const STOCKADE: Shore = {
+  place: "the shore altar, inside the asuras' stockade",
+  short: 'Shore stockade',
+  goal: "Break through the stockade, where rams help most, then break the altar's ward to claim him.",
+  raid: 'Raid the stockade',
+};
+
+/**
+ * Kamadhenu waits on the warded altar; the seven-headed horse stands on the dais, held by snares;
+ * Airavata waits on the altar inside a stockade.
+ */
 export function shoreFor(treasureKey: string | null | undefined): Shore {
-  return treasureKey === 'UCHCHAIHSHRAVAS' ? DAIS : ALTAR;
+  if (treasureKey === 'UCHCHAIHSHRAVAS') return DAIS;
+  if (treasureKey === 'AIRAVATA') return STOCKADE;
+  return ALTAR;
 }
 
 /** Whether a raid map is the horse's: snare stakes round the dais. */

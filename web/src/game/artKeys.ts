@@ -10,7 +10,12 @@ const tileKey = (x: number, y: number): string => `${x},${y}`;
 
 /** The set of tiles holding a wall, for looking up a wall's neighbours. */
 export function wallTiles(buildings: { type: BuildingType; x: number; y: number }[]): Set<string> {
-  return new Set(buildings.filter((b) => b.type === 'WALL').map((b) => tileKey(b.x, b.y)));
+  return new Set(buildings.filter((b) => joins(b.type)).map((b) => tileKey(b.x, b.y)));
+}
+
+/** Walls, and the stakes and gate of the stockade round Airavata's altar, join their neighbours. */
+function joins(type: BuildingType): boolean {
+  return type === 'WALL' || type === 'STOCKADE' || type === 'STOCKADE_GATE';
 }
 
 /**
@@ -82,6 +87,10 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'ritual-ground';
     case 'SIEGE_WORKSHOP':
       return 'siege-workshop';
+    case 'STOCKADE':
+      return `stockade-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'STOCKADE_GATE':
+      return 'stockade-gate';
   }
 }
 
@@ -113,6 +122,11 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'asura-ritual-ground';
     case 'SIEGE_WORKSHOP':
       return 'asura-siege-workshop';
+    // The stockade stands only round Airavata's altar, and is the asuras' own.
+    case 'STOCKADE':
+      return `stockade-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'STOCKADE_GATE':
+      return 'stockade-gate';
   }
 }
 
@@ -125,11 +139,14 @@ export function buildingArt(
   size: { width: number; height: number },
   walls: Set<string>,
   faction: Faction = 'DEVA',
+  blessed = false,
 ): ArtKey {
   if (b.level === 0) {
     const s = `${size.width}x${size.height}`;
     return (SCAFFOLD_SIZES.has(s) ? `scaffold-${s}` : 'scaffold-2x2') as ArtKey;
   }
+  // A deva camp that holds Airavata has his blessing on its walls: white coping and ivory tusks.
+  if (blessed && faction === 'DEVA' && b.type === 'WALL') return `blessed-wall-${wallRun(b.x, b.y, walls)}` as ArtKey;
   return faction === 'ASURA' ? asuraArt(b, walls) : devaArt(b, walls);
 }
 

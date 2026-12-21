@@ -151,11 +151,11 @@ public final class RaidViews {
     /** How the raid ended. {@code reason} is TIME_UP, RETREAT, ALL_DESTROYED or RAIDERS_GONE. */
     public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
                              long lootGrain, long lootTimber, long lootTapas, List<LossView> raiderLosses,
-                             List<LossView> defenderLosses, boolean championFell) {
+                             List<LossView> defenderLosses, boolean championFell, int wallsBroken) {
         static ResultView of(RaidResult r, Rules rules) {
             return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
-                    r.championFell());
+                    r.championFell(), r.wallsBroken().size());
         }
     }
 

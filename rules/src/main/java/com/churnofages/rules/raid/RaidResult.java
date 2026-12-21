@@ -2,6 +2,7 @@ package com.churnofages.rules.raid;
 
 import com.churnofages.rules.model.UnitType;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -16,6 +17,7 @@ import java.util.Map;
  * @param attackerLosses     the raider's troops that fell, by type
  * @param defenderLosses     the defender's troops that fell, by type
  * @param championFell       the champion fell; they still come back for the next raid
+ * @param wallsBroken        ids of the defender's walls that were broken; they stay broken in its camp
  */
 public record RaidResult(
         Battle.EndReason reason,
@@ -28,7 +30,16 @@ public record RaidResult(
         long lootTapas,
         Map<UnitType, Integer> attackerLosses,
         Map<UnitType, Integer> defenderLosses,
-        boolean championFell) {
+        boolean championFell,
+        List<String> wallsBroken) {
+
+    /** A result with no walls broken, as every raid before chapter four. */
+    public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
+                      boolean victory, long lootGrain, long lootTimber, long lootTapas,
+                      Map<UnitType, Integer> attackerLosses, Map<UnitType, Integer> defenderLosses, boolean championFell) {
+        this(reason, endTick, destructionPercent, sabhaDestroyed, victory, lootGrain, lootTimber, lootTapas,
+                attackerLosses, defenderLosses, championFell, List.of());
+    }
 
     /** A result with no tapas taken, as every raid before chapter three. */
     public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
@@ -41,5 +52,6 @@ public record RaidResult(
     public RaidResult {
         attackerLosses = Map.copyOf(attackerLosses);
         defenderLosses = Map.copyOf(defenderLosses);
+        wallsBroken = wallsBroken == null ? List.of() : List.copyOf(wallsBroken);
     }
 }

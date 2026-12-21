@@ -2,6 +2,7 @@ package com.churnofages.rules.raid;
 
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
@@ -123,7 +124,8 @@ public final class RaidRules {
     /**
      * The defender's camp after a raid: fallen troops gone, loot taken from the stores (never
      * below zero). Buildings aren't damaged for good: they are back up after the raid, as in
-     * most games of this kind.
+     * most games of this kind. Walls are the exception: a wall broken in the raid is gone until
+     * its owner lays it again, so stone-throwers and rams leave real gaps.
      */
     public Camp applyToDefender(Camp defender, RaidResult result, Instant now) {
         Army army = defender.army().withUnits(subtract(defender.army().units(), result.defenderLosses()));
@@ -131,7 +133,15 @@ public final class RaidRules {
         take(resources, Resource.GRAIN, result.lootGrain(), now);
         take(resources, Resource.TIMBER, result.lootTimber(), now);
         take(resources, Resource.TAPAS, result.lootTapas(), now);
-        return defender.withArmy(army).withResources(resources);
+        // Broken walls stay broken: they leave the camp until its owner lays them again.
+        java.util.Set<String> broken = java.util.Set.copyOf(result.wallsBroken());
+        Camp camp = defender.withArmy(army).withResources(resources);
+        if (!broken.isEmpty()) {
+            camp = camp.withBuildings(camp.buildings().stream()
+                    .filter(b -> !(b.type() == BuildingType.WALL && broken.contains(b.id())))
+                    .toList());
+        }
+        return camp;
     }
 
     private static Map<UnitType, Integer> subtract(Map<UnitType, Integer> units, Map<UnitType, Integer> losses) {

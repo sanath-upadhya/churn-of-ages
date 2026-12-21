@@ -103,6 +103,12 @@ export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
                   <span className="cost-timber">{defense.lootTimber} timber</span>
                   {defense.lootTapas > 0 && (<>, <span className="cost-tapas">{defense.lootTapas} tapas</span></>)}
                 </dd>
+                {(defense.wallsBroken ?? 0) > 0 && (
+                  <>
+                    <dt>Walls broken</dt>
+                    <dd>{defense.wallsBroken}</dd>
+                  </>
+                )}
                 <dt>You lost</dt>
                 <dd>{losses(defense.yourLosses)}</dd>
                 <dt>Asuras lost</dt>

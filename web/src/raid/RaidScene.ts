@@ -38,6 +38,13 @@ const GLIDE_MS = 200;
 const FIGHT_REACH = 1.6;
 /** How close a building is, in tiles, for a raider to be drawn striking it (archers shoot from further). */
 const BUILDING_REACH = 1.3;
+/** How far the asuras' stone-thrower throws, in tiles (the rules' range for the Ashma yantra). */
+const THROW_REACH = 6;
+/** Milliseconds between the stones one thrower is seen to throw. */
+const THROW_EVERY_MS = 900;
+/** How long a stone is in the air, and how high its arc rises in screen pixels. */
+const STONE_FLIGHT_MS = 480;
+const STONE_ARC = 46;
 /** How long a champion holds the astra pose after firing: a second at the standard tick. */
 const ASTRA_POSE_TICKS = 10;
 const RUBBLE = 0xb89a6a;
@@ -234,10 +241,13 @@ export class RaidScene extends Phaser.Scene {
       layer.add(placeArt(this, 'snare-cut', anchor.x, anchor.y));
       return;
     }
-    if (s.destroyed && s.type === 'WALL') {
-      // A broken wall: a low heap of its own blocks, which troops walk over.
+    if (s.destroyed && (s.type === 'WALL' || s.type === 'STOCKADE' || s.type === 'STOCKADE_GATE')) {
+      // A broken wall: a low heap of its own blocks, which troops walk over; a broken stake,
+      // splinters on its sill.
       const anchor = gridToScreen(this.grid, s.x, s.y);
-      layer.add(placeArt(this, raidDefender(this.view!.raid) === 'ASURA' ? 'asura-wall-rubble' : 'wall-rubble', anchor.x, anchor.y));
+      const rubble = s.type !== 'WALL' ? 'stockade-rubble'
+        : raidDefender(this.view!.raid) === 'ASURA' ? 'asura-wall-rubble' : 'wall-rubble';
+      layer.add(placeArt(this, rubble, anchor.x, anchor.y));
       return;
     }
     if (s.destroyed) {
@@ -301,6 +311,7 @@ export class RaidScene extends Phaser.Scene {
       sprite.setData('gx', f.x);
       sprite.setData('gy', f.y);
       this.paintFighter(sprite, f);
+      if (f.type === 'ASHMA_YANTRA' && sprite.getData('mode') === 'fight') this.throwStone(sprite, f);
     }
     for (const [id, sprite] of this.fighters) {
       if (seen.has(id)) continue;
@@ -331,12 +342,8 @@ export class RaidScene extends Phaser.Scene {
     const near = raid.fighters.some((o) => o.side !== f.side && Math.hypot(o.x - f.x, o.y - f.y) <= FIGHT_REACH);
     if (near) return 'fight';
     if (f.side === 'RAIDER') {
-      const atBuilding = raid.structures.some((s) => {
-        if (s.destroyed) return false;
-        const cx = Math.min(Math.max(f.x, s.x), s.x + s.width);
-        const cy = Math.min(Math.max(f.y, s.y), s.y + s.height);
-        return Math.hypot(f.x - cx, f.y - cy) <= BUILDING_REACH;
-      });
+      const reach = f.type === 'ASHMA_YANTRA' ? THROW_REACH : BUILDING_REACH;
+      const atBuilding = raid.structures.some((s) => !s.destroyed && edgeDistance(f, s) <= reach);
       if (atBuilding) return 'fight';
     }
     return 'idle';
@@ -356,6 +363,41 @@ export class RaidScene extends Phaser.Scene {
       this.bar(g, -10, artTop(key, 0) - 2, 20, f.hp / f.maxHp, f.side === 'RAIDER' ? GREEN : RED);
       sprite.add(g);
     }
+  }
+
+  /**
+   * A stone from a stone-thrower that is throwing: it arcs to the nearest wall in reach (or the
+   * nearest building) and bursts there. Only drawn, every so often per thrower; the rules alone
+   * decide the damage.
+   */
+  private throwStone(sprite: Phaser.GameObjects.Container, f: FighterView): void {
+    if (this.reducedMotion) return;
+    const last = (sprite.getData('lastThrow') as number | undefined) ?? -Infinity;
+    if (this.time.now - last < THROW_EVERY_MS) return;
+    const standing = this.view!.raid.structures.filter((s) => !s.destroyed && edgeDistance(f, s) <= THROW_REACH);
+    const walls = standing.filter((s) => s.type === 'WALL');
+    const pool = walls.length > 0 ? walls : standing;
+    if (pool.length === 0) return;
+    const target = pool.reduce((a, b) => (edgeDistance(f, b) < edgeDistance(f, a) ? b : a));
+    sprite.setData('lastThrow', this.time.now);
+    const from = { x: sprite.x, y: sprite.y - 30 };
+    const to = gridToScreen(this.grid, target.x + target.width / 2, target.y + target.height / 2);
+    const stone = placeArt(this, 'flying-stone-0', from.x, from.y).setScale(0.45).setDepth(10_000);
+    stone.setFlipX(to.x < from.x);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: STONE_FLIGHT_MS,
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        stone.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * STONE_ARC);
+      },
+      onComplete: () => {
+        stone.destroy();
+        const burst = placeArt(this, 'flying-stone-1', to.x, to.y).setScale(0.5).setDepth(10_000);
+        this.tweens.add({ targets: burst, alpha: 0, duration: 320, onComplete: () => burst.destroy() });
+      },
+    });
   }
 
   /** The astra's blast, played once when it lands. Not replayed for an old blast after a reload. */
@@ -422,4 +464,11 @@ export class RaidScene extends Phaser.Scene {
     g.fillStyle(CREAM).fillRect(x, y, w, 4);
     g.fillStyle(color).fillRect(x, y, w * Math.max(0, Math.min(1, share)), 4);
   }
+}
+
+/** Tiles from a fighter to the nearest edge of a building. */
+function edgeDistance(f: { x: number; y: number }, s: StructureView): number {
+  const cx = Math.min(Math.max(f.x, s.x), s.x + s.width);
+  const cy = Math.min(Math.max(f.y, s.y), s.y + s.height);
+  return Math.hypot(f.x - cx, f.y - cy);
 }

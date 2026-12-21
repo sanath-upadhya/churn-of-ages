@@ -6,6 +6,8 @@ test('Kamadhenu waits on the altar and the horse on the dais', () => {
   assert.equal(shoreFor('KAMADHENU').short, 'Shore altar');
   assert.equal(shoreFor('UCHCHAIHSHRAVAS').short, 'Shore dais');
   assert.equal(shoreFor(null).short, 'Shore altar');
+  assert.equal(shoreFor('AIRAVATA').short, 'Shore stockade');
+  assert.match(shoreFor('AIRAVATA').goal, /stockade/);
 });
 
 const horseMap = [

@@ -51,13 +51,13 @@ final class RaidMapper {
     static ResultDoc toDoc(RaidResult r) {
         return new ResultDoc(r.reason().name(), r.endTick(), r.destructionPercent(), r.sabhaDestroyed(), r.victory(),
                 r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell(),
-                r.lootTapas());
+                r.lootTapas(), r.wallsBroken());
     }
 
     static RaidResult toResult(ResultDoc d) {
         return new RaidResult(Battle.EndReason.valueOf(d.reason()), d.endTick(), d.destructionPercent(),
                 d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), d.lootTapas(), units(d.attackerLosses()),
-                units(d.defenderLosses()), d.championFell());
+                units(d.defenderLosses()), d.championFell(), d.wallsBroken() == null ? List.of() : d.wallsBroken());
     }
 
     static Map<String, Integer> names(Map<UnitType, Integer> units) {

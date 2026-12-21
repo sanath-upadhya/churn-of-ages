@@ -146,6 +146,7 @@ public record RaidSettings(
         speed.put(UnitType.GANDHARVA_RIDER, 2.0);
         speed.put(UnitType.NIGHT_RAIDER, 2.1);
         speed.put(UnitType.GAJA_RAM, 0.6);
+        speed.put(UnitType.ASHMA_YANTRA, 0.5);
         Map<BuildingType, Integer> hitpoints = new EnumMap<>(BuildingType.class);
         hitpoints.put(BuildingType.SABHA, 1_500);
         hitpoints.put(BuildingType.FIELDS, 400);
@@ -159,6 +160,8 @@ public record RaidSettings(
         // The dais can't be broken; it needs a number all the same. Each snare stake: a placeholder.
         hitpoints.put(BuildingType.DAIS, 1);
         hitpoints.put(BuildingType.SNARE, 500);
+        hitpoints.put(BuildingType.STOCKADE, 700);
+        hitpoints.put(BuildingType.STOCKADE_GATE, 900);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         return new RaidSettings(
@@ -187,7 +190,7 @@ public record RaidSettings(
                         650, 22, 1, 1.0),
                 new AstraSpec("Vayavyastra", "A gust of divine wind that strikes every deva and building in a circle and throws the devas back.",
                         2.5, 120, 80, 1.0),
-                Map.of(UnitType.GAJA_RAM, 4.0),
+                Map.of(UnitType.GAJA_RAM, 4.0, UnitType.ASHMA_YANTRA, 3.0),
                 6.0);
     }
 

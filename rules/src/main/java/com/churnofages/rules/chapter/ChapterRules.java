@@ -211,12 +211,45 @@ public final class ChapterRules {
             int[] spot = SNARE_SPOTS[i % SNARE_SPOTS.length];
             buildings.add(new Building("snare-" + (i + 1), BuildingType.SNARE, x + spot[0], y + spot[1], 1, null));
         }
+        if (chapter.settings().stockade() && snares == 0) {
+            buildings.addAll(stockade(x, y, width, height));
+        }
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource r : Resource.values()) {
             resources.put(r, new ResourceStock(0, 0, now));
         }
         return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.copyOf(buildings),
                 resources, new Army(guards(chapter, rivalCamp), List.of(), 1));
+    }
+
+    /** Tiles of clear ground between the altar and its stockade. */
+    static final int STOCKADE_GAP = 1;
+
+    /**
+     * The stockade round the altar at ({@code x}, {@code y}): a closed ring of stakes
+     * {@link #STOCKADE_GAP} tile out from it, with its gate in the middle of the south side.
+     */
+    static List<Building> stockade(int x, int y, int width, int height) {
+        int x0 = x - STOCKADE_GAP - 1;
+        int y0 = y - STOCKADE_GAP - 1;
+        int x1 = x + width + STOCKADE_GAP;
+        int y1 = y + height + STOCKADE_GAP;
+        int gateX = (x0 + x1 + 1) / 2;
+        List<Building> stakes = new ArrayList<>();
+        int n = 1;
+        for (int tx = x0; tx <= x1; tx++) {
+            for (int ty = y0; ty <= y1; ty++) {
+                boolean border = tx == x0 || tx == x1 || ty == y0 || ty == y1;
+                if (!border) {
+                    continue;
+                }
+                boolean gate = ty == y1 && tx == gateX;
+                stakes.add(gate
+                        ? new Building("gate", BuildingType.STOCKADE_GATE, tx, ty, 1, null)
+                        : new Building("stake-" + n++, BuildingType.STOCKADE, tx, ty, 1, null));
+            }
+        }
+        return stakes;
     }
 
     /** The share of the rival's troops that guard the altar. */
