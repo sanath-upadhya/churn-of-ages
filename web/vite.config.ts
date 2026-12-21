@@ -6,8 +6,16 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
-    // Phaser alone is about 1.4 MB minified; that's expected for a game.
+    // Phaser alone is about 1.2 MB minified; that's expected for a game. It goes in a file of its
+    // own, loaded with the camp map, so a release that doesn't change it leaves it in the cache.
     chunkSizeWarningLimit: 1600,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          return id.includes('/node_modules/phaser/') ? 'phaser' : undefined;
+        },
+      },
+    },
   },
   server: {
     port: 5173,

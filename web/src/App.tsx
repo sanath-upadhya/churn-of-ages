@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, CommandRefused } from './api';
 import type { BuildingSpecView, BuildingType, CatalogView, EventView, StateView } from './types';
-import { CampMap } from './game/CampMap';
 import { ResourceBar } from './components/ResourceBar';
 import { BuildMenu } from './components/BuildMenu';
 import { BuildingPanel } from './components/BuildingPanel';
@@ -27,6 +26,10 @@ import { startLive, stopLive, usePollingFallback, useReconnectingNote } from './
 const RESYNC_MS = 60_000;
 
 // The raid screen loads only when a raid starts, which keeps the camp's first download smaller.
+// The map engine is most of the download, so the camp map loads on its own: the resource bar, the
+// churn meter and the side panels show while it arrives, and a new release that doesn't touch the
+// engine leaves the cached engine file in place.
+const CampMap = lazy(() => import('./game/CampMap').then((m) => ({ default: m.CampMap })));
 const RaidScreen = lazy(() => import('./raid/RaidScreen').then((m) => ({ default: m.RaidScreen })));
 const ReplayScreen = lazy(() => import('./chapter/ReplayScreen').then((m) => ({ default: m.ReplayScreen })));
 
@@ -290,18 +293,20 @@ export function App() {
 
           <main className="body">
             <div className="map-frame">
-              <CampMap
-                view={sceneView}
-                onTileClick={onTileClick}
-                onBuildingClick={(id) => {
-                  setSelectedId(id);
-                  setPlacing(null);
-                }}
-                onCancelPlacing={() => {
-                  setPlacing(null);
-                  setPicking(false);
-                }}
-              />
+              <Suspense fallback={<div className="camp-map-space"><p className="loading">Drawing the island…</p></div>}>
+                <CampMap
+                  view={sceneView}
+                  onTileClick={onTileClick}
+                  onBuildingClick={(id) => {
+                    setSelectedId(id);
+                    setPlacing(null);
+                  }}
+                  onCancelPlacing={() => {
+                    setPlacing(null);
+                    setPicking(false);
+                  }}
+                />
+              </Suspense>
             </div>
             <aside className="side">
               {selected ? (
