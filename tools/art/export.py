@@ -98,6 +98,13 @@ def main():
     art['gem-altar'] = building('gem-altar', F.altar_with_gem(0), 2, 2, 84)
     art['seal-stone'] = building('seal-stone', F.seal_stone('bound', None), 1, 1, 56)
     art['seal-stone-broken'] = building('seal-stone-broken', F.seal_stone('broken', None), 1, 1, 56)
+    # The Parijata tree's raid map: the altar the tree grows from, and the asuras' thorn hedge round
+    # it, with its gate and a broken tile; and the tree as it stands in the camp that holds it.
+    art['tree-altar'] = building('tree-altar', F.altar_with_tree(), 2, 2, 112)
+    for run in ('x', 'y', 'c', 'gate'):
+        art[f'hedge-{run}'] = building(f'hedge-{run}', F.hedge_segment(0, 0, run), 1, 1, 44)
+    art['hedge-rubble'] = building('hedge-rubble', F.hedge_rubble(0, 0), 1, 1, 30)
+    art['camp-tree'] = building('camp-tree', F.camp_tree(), 1, 1, 92)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 

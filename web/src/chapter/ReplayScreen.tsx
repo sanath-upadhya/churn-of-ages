@@ -111,6 +111,12 @@ export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
                 )}
                 <dt>You lost</dt>
                 <dd>{losses(defense.yourLosses)}</dd>
+                {(defense.yourReturned?.length ?? 0) > 0 && (
+                  <>
+                    <dt>Came back</dt>
+                    <dd>{losses(defense.yourReturned ?? [])}, under the Parijata tree</dd>
+                  </>
+                )}
                 <dt>Asuras lost</dt>
                 <dd>{losses(defense.theirLosses)}</dd>
               </dl>

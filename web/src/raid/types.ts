@@ -101,6 +101,9 @@ export interface ResultView {
   wallsBroken?: number;
   /** Tapas paid for astra blasts after the first (chapter five on). */
   astraTapas?: number;
+  /** Fallen troops the Parijata tree brought back, for whichever side holds it (chapter five). */
+  raiderReturned?: LossView[];
+  defenderReturned?: LossView[];
 }
 
 export interface RaidView {

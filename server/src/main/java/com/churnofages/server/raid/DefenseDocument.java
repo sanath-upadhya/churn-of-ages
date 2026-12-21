@@ -34,6 +34,8 @@ public class DefenseDocument {
     private Integer raiderSpeedPercent;
     /** Whether Durjaya, the asura champion, was in the raid. Missing on raids from before chapter three. */
     private Boolean asuraChampion;
+    /** Whether the raider held the Parijata tree when the raid began (chapter five); null if not. */
+    private Boolean raiderTree;
     /** Troops the rival brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The player's camp as it was when the raid began, in the same stored shape as a rival's camp. */
@@ -60,6 +62,8 @@ public class DefenseDocument {
     public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
     public boolean isAsuraChampion() { return asuraChampion != null && asuraChampion; }
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
+    public boolean isRaiderTree() { return raiderTree != null && raiderTree; }
+    public void setRaiderTree(Boolean raiderTree) { this.raiderTree = raiderTree; }
     public Map<String, Integer> getAttackers() { return attackers; }
     public void setAttackers(Map<String, Integer> attackers) { this.attackers = attackers; }
     public RivalCampDoc getDefender() { return defender; }

@@ -191,6 +191,7 @@ public class RaidService {
         doc.setStartedAt(now);
         doc.setSeed(seeds.seeds().getAsLong());
         doc.setRaiderSpeedPercent(rules.speedPercent(raider));
+        doc.setRaiderTree(raider.holds(com.churnofages.rules.churn.Treasure.PARIJATA) ? Boolean.TRUE : null);
         // From chapter three Durjaya guards the asura Sabha when you raid their camp.
         doc.setAsuraChampion(!altar && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
         // From chapter five, tapas buys the champion extra astra blasts, paid when the raid ends.

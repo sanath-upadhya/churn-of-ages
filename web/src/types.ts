@@ -3,7 +3,8 @@
 /** ALTAR is the shore altar on a treasure's raid map; nobody builds one in a camp. */
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
-  | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE';
+  | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE'
+  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';

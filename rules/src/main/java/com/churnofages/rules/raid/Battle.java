@@ -3,6 +3,7 @@ package com.churnofages.rules.raid;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.UnitSpec;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
@@ -270,7 +271,13 @@ public final class Battle {
 
     /** Walls and the stockade round Airavata's altar: they block the way, and siege units go for them. */
     static boolean walls(BuildingType type) {
-        return type == BuildingType.WALL || type == BuildingType.STOCKADE || type == BuildingType.STOCKADE_GATE;
+        return type == BuildingType.WALL || ring(type);
+    }
+
+    /** The stakes and gate of Airavata's stockade, and the thorn hedge and gate round the tree. */
+    private static boolean ring(BuildingType type) {
+        return type == BuildingType.STOCKADE || type == BuildingType.STOCKADE_GATE
+                || type == BuildingType.THORN_HEDGE || type == BuildingType.THORN_GATE;
     }
 
     public boolean sabhaDestroyed() {
@@ -777,7 +784,9 @@ public final class Battle {
         result = new RaidResult(reason, tick, percent, sabha, victory,
                 lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
                 structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList(),
-                setup.astra().tapasFor(astraBlasts.size()));
+                setup.astra().tapasFor(astraBlasts.size()),
+                setup.raiderTree() ? TreeReturn.of(raiderLosses) : Map.of(),
+                setup.defender().holds(Treasure.PARIJATA) ? TreeReturn.of(defenderLosses) : Map.of());
     }
 
     // ---------------------------------------------------------------- setup
@@ -790,7 +799,8 @@ public final class Battle {
         Structure post = structures.stream().filter(s -> s.type == BuildingType.BARRACKS).findFirst()
                 .or(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst())
                 .or(() -> structures.stream().filter(s -> unharmed(s.type)).findFirst())
-                .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.ALTAR).findFirst().orElse(null));
+                .orElseGet(() -> structures.stream()
+                        .filter(s -> s.type == BuildingType.ALTAR || s.type == BuildingType.TREE_ALTAR).findFirst().orElse(null));
         if (post == null) {
             return;
         }
@@ -848,7 +858,7 @@ public final class Battle {
         int x1 = Integer.MIN_VALUE;
         int y1 = Integer.MIN_VALUE;
         for (Structure s : structures) {
-            if (s.type == BuildingType.STOCKADE || s.type == BuildingType.STOCKADE_GATE) {
+            if (ring(s.type)) {
                 x0 = Math.min(x0, s.x);
                 y0 = Math.min(y0, s.y);
                 x1 = Math.max(x1, s.x);

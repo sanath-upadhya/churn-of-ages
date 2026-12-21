@@ -11,3 +11,19 @@ export function championLine(d: { champion?: string | null; astra?: string | nul
   const did = d.astra ? ` and fired the ${d.astra} at your defenders` : '';
   return ` ${d.champion} led it${did}${d.championFell ? ', and fell' : ''}.`;
 }
+
+/** Troops of a type, as in "2 Guardians"; empty when the list has none. */
+export function troopsLine(list: { name: string; count: number }[] | null | undefined): string {
+  return (list ?? [])
+    .filter((l) => l.count > 0)
+    .map((l) => `${l.count} ${l.count === 1 ? l.name : `${l.name}s`}`)
+    .join(', ');
+}
+
+/** Who came back under the Parijata tree after a raid (chapter five); empty when nobody did. */
+export function cameBackLine(list: { name: string; count: number }[] | null | undefined): string {
+  const who = troopsLine(list);
+  if (!who) return '';
+  const one = (list ?? []).reduce((n, l) => n + Math.max(0, l.count), 0) === 1;
+  return ` ${who} ${one ? 'was' : 'were'} brought back by the Parijata tree.`;
+}

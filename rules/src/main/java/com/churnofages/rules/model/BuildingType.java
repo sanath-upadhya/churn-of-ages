@@ -31,5 +31,14 @@ public enum BuildingType {
      */
     GEM_ALTAR,
     /** An asura seal stone chained to the gem. Break all three to claim it. Never built in a camp. */
-    SEAL_STONE
+    SEAL_STONE,
+    /**
+     * The shore altar on the Parijata tree's raid map (chapter five), the tree growing from it.
+     * Break its ward to claim the tree, as on chapter one's altar. Never built in a camp.
+     */
+    TREE_ALTAR,
+    /** The asuras' thorn hedge round the tree's altar, like Airavata's stockade. Never built in a camp. */
+    THORN_HEDGE,
+    /** The thorn hedge's one gate. */
+    THORN_GATE
 }

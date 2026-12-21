@@ -2,7 +2,7 @@ import { formatDuration, secondsUntil } from '../time';
 import type { LossView } from '../raid/types';
 import type { ChapterView, DefenseView } from './types';
 import { shoreFor } from './shore';
-import { championLine, chapterWord } from './words';
+import { cameBackLine, championLine, chapterWord } from './words';
 import { activeSide, bothLine, keptLine, locksLine } from './side';
 import './chapter.css';
 
@@ -230,6 +230,7 @@ function DefenseCard({ defense, treasure, nowMs, untimed, onWatch, onDismiss }: 
           You lost {yours || 'nobody'}
           {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
           {(defense.wallsBroken ?? 0) > 0 && ` ${wallsLine(defense.wallsBroken ?? 0)}`}
+          {cameBackLine(defense.yourReturned)}
           {defense.tookTreasure && (untimed
             ? ' Win a raid on their camp to take it back.'
             : ' Win a raid on their camp to take her back; the hold timer starts over.')}

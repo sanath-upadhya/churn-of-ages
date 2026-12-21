@@ -149,6 +149,22 @@ public final class BuildingCatalog {
                         "An asura seal stone chained to the gem.",
                         1, 1,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                // Chapter five's tree raid: the altar the tree grows from, and the thorn hedge round it.
+                new BuildingSpec(BuildingType.TREE_ALTAR, "Shore altar",
+                        "Where the Parijata tree grows. Break its ward to claim the tree.",
+                        2, 2,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.THORN_HEDGE, "Thorn hedge",
+                        "An asura hedge of black thorn round the tree's altar.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.THORN_GATE, "Thorn gate",
+                        "The thorn hedge's one gate, woven shut.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
                         List.of(0, 0, 0))));
     }
 

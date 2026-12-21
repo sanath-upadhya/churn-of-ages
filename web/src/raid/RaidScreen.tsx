@@ -34,6 +34,7 @@ const GEM_REASONS = { ...REASONS, ALL_DESTROYED: 'You broke every seal stone. Th
 function titleFor(raid: RaidView): string {
   if (raid.target !== 'ALTAR') return 'Raid on the asura camp';
   if (isSealMap(raid.structures)) return 'Raid on the gem altar';
+  if (raid.structures.some((s) => s.type === 'TREE_ALTAR')) return 'Raid on the thorn hedge';
   return isSnareMap(raid.structures) ? 'Raid on the shore dais' : 'Raid on the shore altar';
 }
 
@@ -281,8 +282,20 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
           )}
           <dt>You lost</dt>
           <dd>{losses(result.raiderLosses, result.championFell ? raid.champion.name : null)}</dd>
+          {(result.raiderReturned?.length ?? 0) > 0 && (
+            <>
+              <dt>Came back</dt>
+              <dd>{losses(result.raiderReturned ?? [], null)}, under the Parijata tree</dd>
+            </>
+          )}
           <dt>Asuras lost</dt>
           <dd>{losses(result.defenderLosses, null)}</dd>
+          {(result.defenderReturned?.length ?? 0) > 0 && (
+            <>
+              <dt>Came back for them</dt>
+              <dd>{losses(result.defenderReturned ?? [], null)}, under the Parijata tree</dd>
+            </>
+          )}
         </dl>
         <button type="button" disabled={busy} onClick={onBackToCamp}>
           Back to camp

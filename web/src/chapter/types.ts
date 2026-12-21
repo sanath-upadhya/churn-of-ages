@@ -34,6 +34,8 @@ export interface DefenseView {
   championFell?: boolean;
   /** Your walls it broke; they stay broken until you lay them again. */
   wallsBroken?: number;
+  /** Of your fallen troops, those the Parijata tree brought back (chapter five, while you hold it). */
+  yourReturned?: LossView[];
 }
 
 export interface ChapterView {

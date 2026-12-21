@@ -19,6 +19,9 @@ import java.util.Map;
  * @param championFell       the champion fell; they still come back for the next raid
  * @param wallsBroken        ids of the defender's walls that were broken; they stay broken in its camp
  * @param astraTapas         tapas the raider owes for astra blasts after the first (chapter five on)
+ * @param attackerReturned   of the raider's fallen troops, those who come back under the Parijata
+ *                           tree, by type: empty unless the raider holds it
+ * @param defenderReturned   the same for the defender's fallen troops
  */
 public record RaidResult(
         Battle.EndReason reason,
@@ -33,7 +36,18 @@ public record RaidResult(
         Map<UnitType, Integer> defenderLosses,
         boolean championFell,
         List<String> wallsBroken,
-        long astraTapas) {
+        long astraTapas,
+        Map<UnitType, Integer> attackerReturned,
+        Map<UnitType, Integer> defenderReturned) {
+
+    /** A result where no fallen troops come back, as every raid without the Parijata tree. */
+    public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
+                      boolean victory, long lootGrain, long lootTimber, long lootTapas,
+                      Map<UnitType, Integer> attackerLosses, Map<UnitType, Integer> defenderLosses, boolean championFell,
+                      List<String> wallsBroken, long astraTapas) {
+        this(reason, endTick, destructionPercent, sabhaDestroyed, victory, lootGrain, lootTimber, lootTapas,
+                attackerLosses, defenderLosses, championFell, wallsBroken, astraTapas, Map.of(), Map.of());
+    }
 
     /** A result with no extra astra blasts paid for, as every raid before chapter five. */
     public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
@@ -64,5 +78,7 @@ public record RaidResult(
         attackerLosses = Map.copyOf(attackerLosses);
         defenderLosses = Map.copyOf(defenderLosses);
         wallsBroken = wallsBroken == null ? List.of() : List.copyOf(wallsBroken);
+        attackerReturned = attackerReturned == null ? Map.of() : Map.copyOf(attackerReturned);
+        defenderReturned = defenderReturned == null ? Map.of() : Map.copyOf(defenderReturned);
     }
 }

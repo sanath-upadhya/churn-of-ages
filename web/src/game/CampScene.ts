@@ -374,18 +374,23 @@ export class CampScene extends Phaser.Scene {
     const second = secondBuilderSites(view.camp.buildings);
     for (const box of this.drawn) this.drawBuilding(box, walls, second);
     if (view.camp.treasures.includes('AIRAVATA')) this.drawAiravata();
+    if (view.camp.treasures.includes('PARIJATA')) this.drawParijata();
     this.drawGhost();
+  }
+
+  /** The buildings' footprints, the Sabha's first, for finding where a treasure stands. */
+  private footprints(): { x: number; y: number; width: number; height: number }[] {
+    const sabha = this.drawn.find((b) => b.building.type === 'SABHA');
+    const others = this.drawn.filter((b) => b !== sabha);
+    return [...(sabha ? [sabha] : []), ...others].map((b) => ({
+      x: b.building.x, y: b.building.y, width: b.spec.width, height: b.spec.height,
+    }));
   }
 
   /** Airavata stands by the Sabha of the camp that holds him, now and then raising his trunk. */
   private drawAiravata(): void {
     const view = this.view!;
-    const sabha = this.drawn.find((b) => b.building.type === 'SABHA');
-    const others = this.drawn.filter((b) => b !== sabha);
-    const all = [...(sabha ? [sabha] : []), ...others].map((b) => ({
-      x: b.building.x, y: b.building.y, width: b.spec.width, height: b.spec.height,
-    }));
-    const spot = treasureSpot(all, view.camp.mapWidth, view.camp.mapHeight);
+    const spot = treasureSpot(this.footprints(), view.camp.mapWidth, view.camp.mapHeight);
     if (!spot) return;
     const at = gridToScreen(this.grid, spot.x + 1, spot.y + 1);
     const image = placeArt(this, 'airavata-idle', at.x, at.y);
@@ -399,6 +404,23 @@ export class CampScene extends Phaser.Scene {
     const a = { image, anim };
     this.animated.push(a);
     this.showFrame(a, this.reducedMotion ? anim.still : frameAt(anim, this.time.now));
+  }
+
+  /**
+   * The Parijata tree grows in its planter by the Sabha of the camp that holds it, on the nearest
+   * free tile, clear of Airavata's square when he is there too.
+   */
+  private drawParijata(): void {
+    const view = this.view!;
+    const all = this.footprints();
+    if (view.camp.treasures.includes('AIRAVATA')) {
+      const elephant = treasureSpot(all, view.camp.mapWidth, view.camp.mapHeight);
+      if (elephant) all.push({ x: elephant.x, y: elephant.y, width: 2, height: 2 });
+    }
+    const spot = treasureSpot(all, view.camp.mapWidth, view.camp.mapHeight, 1);
+    if (!spot) return;
+    const at = gridToScreen(this.grid, spot.x, spot.y);
+    this.layer!.add(placeArt(this, 'camp-tree', at.x, at.y));
   }
 
   private drawBuilding(box: Box, walls: Set<string>, secondBuilder: Set<string>): void {

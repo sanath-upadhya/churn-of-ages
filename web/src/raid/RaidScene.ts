@@ -279,6 +279,12 @@ export class RaidScene extends Phaser.Scene {
       layer.add(placeArt(this, 'snare-cut', anchor.x, anchor.y));
       return;
     }
+    if (s.destroyed && (s.type === 'THORN_HEDGE' || s.type === 'THORN_GATE')) {
+      // A broken hedge tile: trampled bramble on its bank, which troops walk over.
+      const anchor = gridToScreen(this.grid, s.x, s.y);
+      layer.add(placeArt(this, 'hedge-rubble', anchor.x, anchor.y));
+      return;
+    }
     if (s.destroyed && (s.type === 'WALL' || s.type === 'STOCKADE' || s.type === 'STOCKADE_GATE')) {
       // A broken wall: a low heap of its own blocks, which troops walk over; a broken stake,
       // splinters on its sill.
