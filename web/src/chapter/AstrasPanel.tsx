@@ -18,6 +18,9 @@ export function AstrasPanel({ astras, camp }: Props) {
         the same raid, <span className="cost-tapas">{astras.tapasPerExtra} tapas</span> each, paid when the raid
         ends and only for blasts fired. Each extra blast needs {astras.rechargeSeconds} seconds to recharge.
       </p>
+      {astras.gem && (
+        <p className="astras-gem">Vira wears the Kaustubha gem: recharge and tapas are halved.</p>
+      )}
       <p className={extra > 0 ? 'astras-ok' : 'hint'}>
         {extra === astras.maxBlasts - 1
           ? `Your ${tapas} tapas covers both extra blasts.`

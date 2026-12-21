@@ -269,7 +269,7 @@ public class ChapterService {
 
     /** The camp for a raid on the shore altar in the current chapter, guarded by the rival. */
     public Camp altarCamp(ChapterSnapshot snapshot, Camp rivalCamp, Instant now) {
-        return rules.altarCamp(snapshot.chapter(), rivalCamp, now);
+        return rules.altarCamp(snapshot.chapter(), snapshot.active(), rivalCamp, now);
     }
 
     private static boolean holdsAsCampaignSays(Camp camp, ChapterProgress progress) {

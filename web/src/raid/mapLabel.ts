@@ -13,10 +13,12 @@ export function raidDefender(raid: Pick<RaidView, 'status'>): Faction {
 
 /**
  * The name in the map's top left corner: your camp in a replay, else the place you are raiding.
- * The horse's treasure raid is on the shore dais, which its snares give away.
+ * The horse's treasure raid is on the shore dais, which its snares give away; the gem's is on its
+ * own altar, which its seal stones give away.
  */
 export function raidMapLabel(raid: Pick<RaidView, 'status' | 'target'> & { structures?: { type: string }[] }): string {
   if (raid.status === 'REPLAY') return 'Your camp';
   if (raid.target !== 'ALTAR') return 'Asura camp';
+  if (raid.structures?.some((s) => s.type === 'SEAL_STONE')) return 'Gem altar';
   return raid.structures?.some((s) => s.type === 'SNARE') ? 'Shore dais' : 'Shore altar';
 }

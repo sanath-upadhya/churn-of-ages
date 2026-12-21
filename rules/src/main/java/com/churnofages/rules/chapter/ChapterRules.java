@@ -271,19 +271,44 @@ public final class ChapterRules {
      * brings no loot.
      */
     public Camp altarCamp(ChapterSpec chapter, Camp rivalCamp, Instant now) {
-        int snares = chapter.settings().snares();
-        BuildingType middle = snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
+        return altarCamp(chapter, chapter.treasure(), rivalCamp, now);
+    }
+
+    /**
+     * Where the seal stones stand round the gem's altar, in tiles from the altar's top corner:
+     * west, north-east and south, like the horse's snares.
+     */
+    static final int[][] SEAL_SPOTS = {{-3, 0}, {3, -2}, {1, 4}};
+
+    /** How many seal stones bind the Kaustubha gem. */
+    public static final int SEAL_STONES = 3;
+
+    /**
+     * As {@link #altarCamp(ChapterSpec, Camp, Instant)}, for one of the chapter's treasures. The
+     * side treasure (the Kaustubha gem in chapter five) floats on its own altar, bound by
+     * {@link #SEAL_STONES} seal stones round it: break them all to claim it.
+     */
+    public Camp altarCamp(ChapterSpec chapter, Treasure treasure, Camp rivalCamp, Instant now) {
+        boolean gem = treasure != null && treasure == chapter.sideTreasure();
+        int snares = gem ? 0 : chapter.settings().snares();
+        BuildingType middle = gem ? BuildingType.GEM_ALTAR : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
         int width = rules.catalog().spec(middle).width();
         int height = rules.catalog().spec(middle).height();
         int x = (rivalCamp.mapWidth() - width) / 2;
         int y = (rivalCamp.mapHeight() - height) / 2;
         List<Building> buildings = new ArrayList<>();
-        buildings.add(new Building(snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
+        buildings.add(new Building(gem ? "gem-altar" : snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
         for (int i = 0; i < snares; i++) {
             int[] spot = SNARE_SPOTS[i % SNARE_SPOTS.length];
             buildings.add(new Building("snare-" + (i + 1), BuildingType.SNARE, x + spot[0], y + spot[1], 1, null));
         }
-        if (chapter.settings().stockade() && snares == 0) {
+        if (gem) {
+            for (int i = 0; i < SEAL_STONES; i++) {
+                int[] spot = SEAL_SPOTS[i];
+                buildings.add(new Building("seal-" + (i + 1), BuildingType.SEAL_STONE, x + spot[0], y + spot[1], 1, null));
+            }
+        }
+        if (chapter.settings().stockade() && snares == 0 && !gem) {
             buildings.addAll(stockade(x, y, width, height));
         }
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);

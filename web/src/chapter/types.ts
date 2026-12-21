@@ -90,6 +90,8 @@ export interface AstrasView {
   maxBlasts: number;
   tapasPerExtra: number;
   rechargeSeconds: number;
+  /** True while you hold the Kaustubha gem, which halves the recharge and the tapas (already in the numbers). */
+  gem?: boolean;
 }
 
 /** Where a chapter's side treasure stands. KEPT_BY_YOU / KEPT_BY_RIVAL once it has locked. */

@@ -93,6 +93,11 @@ def main():
     art['dais-horse'] = building('dais-horse', X.dais_with_horse(), 3, 3, 96)
     art['snare-taut'] = building('snare-taut', X.snare_stake('taut', None), 1, 1, 44)
     art['snare-cut'] = building('snare-cut', X.snare_stake('cut'), 1, 1, 44)
+    # Chapter five's gem raid: the shore altar with the Kaustubha gem floating over it, and the
+    # asura seal stones round it. The game draws the chains from each standing stone to the gem.
+    art['gem-altar'] = building('gem-altar', F.altar_with_gem(0), 2, 2, 84)
+    art['seal-stone'] = building('seal-stone', F.seal_stone('bound', None), 1, 1, 56)
+    art['seal-stone-broken'] = building('seal-stone-broken', F.seal_stone('broken', None), 1, 1, 56)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 
@@ -151,6 +156,12 @@ def main():
     for pose in ('idle', 'walk1', 'walk2', 'attack', 'astra'):
         art[f'durjaya-{pose}'] = write_svg(f'durjaya-{pose}', Y.durjaya(pose), (-56, -128, 128, 146),
                                            CHARACTER_SCALE)
+    # Chapter five: Vira, and Durjaya, wearing the Kaustubha gem, on their own scale and anchors.
+    for pose in ('idle', 'walk1', 'walk2', 'attack', 'astra'):
+        art[f'champion-gem-{pose}'] = write_svg(f'champion-gem-{pose}', F.vira_with_gem(pose), (-34, -90, 68, 108),
+                                                CHARACTER_SCALE)
+        art[f'durjaya-gem-{pose}'] = write_svg(f'durjaya-gem-{pose}', F.durjaya_with_gem(pose), (-56, -128, 128, 146),
+                                               CHARACTER_SCALE)
     for i in range(3):
         art[f'gust-{i}'] = write_svg(f'gust-{i}', Y.vayavyastra(i), (-56, -46, 112, 76))
 

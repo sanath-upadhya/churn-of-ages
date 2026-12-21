@@ -72,3 +72,4 @@
 .astras-panel h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; color: var(--red); font-size: 20px; }
 .astras-panel p { margin: 4px 0; font-size: 14px; }
 .astras-panel .astras-ok { color: var(--leaf); font-weight: 600; }
+.astras-panel .astras-gem { color: #7d1224; font-weight: 600; }

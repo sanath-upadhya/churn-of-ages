@@ -137,16 +137,21 @@ public final class RaidViews {
                             long tapasPerExtra) {
     }
 
-    /** {@code side} is RAIDER or DEFENDER; {@code type} is null for the champion. */
+    /**
+     * {@code side} is RAIDER or DEFENDER; {@code type} is null for the champion. {@code gem} is true
+     * for a champion who wears the Kaustubha gem.
+     */
     public record FighterView(String id, String side, UnitType type, String name, boolean champion, double x,
-                              double y, double hp, double maxHp) {
+                              double y, double hp, double maxHp, boolean gem) {
         static FighterView of(Battle.FighterView f, Battle battle, Rules rules) {
             Faction faction = f.side() == Battle.Side.RAIDER ? battle.raiderFaction()
                     : battle.raiderFaction() == Faction.DEVA ? Faction.ASURA : Faction.DEVA;
             String name = f.champion() ? battle.settings().champion(faction).name()
                     : rules.unitCatalog().spec(f.unit()).name();
+            boolean gem = f.champion() && (f.side() == Battle.Side.RAIDER ? battle.setup().astra().gem()
+                    : battle.setup().defender().holds(com.churnofages.rules.churn.Treasure.KAUSTUBHA));
             return new FighterView(f.id(), f.side().name(), f.unit(), name, f.champion(), round(f.x()), round(f.y()),
-                    round(f.hp()), f.maxHp());
+                    round(f.hp()), f.maxHp(), gem);
         }
     }
 

@@ -27,12 +27,13 @@ final class RaidMapper {
 
     static com.churnofages.rules.raid.AstraPower astra(RaidDocument.AstraDoc d) {
         return d == null ? com.churnofages.rules.raid.AstraPower.ONE
-                : new com.churnofages.rules.raid.AstraPower(d.blasts(), d.rechargeTicks(), d.tapasPerExtra());
+                : new com.churnofages.rules.raid.AstraPower(d.blasts(), d.rechargeTicks(), d.tapasPerExtra(),
+                        Boolean.TRUE.equals(d.gem()));
     }
 
     static RaidDocument.AstraDoc toDoc(com.churnofages.rules.raid.AstraPower a) {
         return a == null || a.equals(com.churnofages.rules.raid.AstraPower.ONE) ? null
-                : new RaidDocument.AstraDoc(a.blasts(), a.rechargeTicks(), a.tapasPerExtra());
+                : new RaidDocument.AstraDoc(a.blasts(), a.rechargeTicks(), a.tapasPerExtra(), a.gem() ? true : null);
     }
 
     static List<RaidInput> inputs(RaidDocument doc) {

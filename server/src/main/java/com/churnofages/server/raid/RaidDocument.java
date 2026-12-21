@@ -76,8 +76,11 @@ public class RaidDocument {
         }
     }
 
-    /** How many astra blasts the champion may fire, the recharge between them and the tapas for each extra one. */
-    public record AstraDoc(int blasts, int rechargeTicks, long tapasPerExtra) {
+    /**
+     * How many astra blasts the champion may fire, the recharge between them and the tapas for each
+     * extra one; {@code gem} is true when the champion wears the Kaustubha gem (null before it).
+     */
+    public record AstraDoc(int blasts, int rechargeTicks, long tapasPerExtra, Boolean gem) {
     }
 
     public String getId() { return id; }

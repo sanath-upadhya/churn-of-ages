@@ -33,23 +33,43 @@ const STOCKADE: Shore = {
   raid: 'Raid the stockade',
 };
 
+const GEM: Shore = {
+  place: 'the gem altar',
+  short: 'Gem altar',
+  goal: 'Break all three asura seal stones to free the gem.',
+  raid: 'Raid the gem altar',
+};
+
 /**
  * Kamadhenu waits on the warded altar; the seven-headed horse stands on the dais, held by snares;
- * Airavata waits on the altar inside a stockade.
+ * Airavata waits on the altar inside a stockade; the Kaustubha gem floats over its own altar,
+ * bound by seal stones.
  */
 export function shoreFor(treasureKey: string | null | undefined): Shore {
   if (treasureKey === 'UCHCHAIHSHRAVAS') return DAIS;
+  if (treasureKey === 'KAUSTUBHA') return GEM;
   if (treasureKey === 'AIRAVATA') return STOCKADE;
   return ALTAR;
 }
 
-/** Whether a raid map is the horse's: snare stakes round the dais. */
+/** What binds a treasure on its raid map: the horse's snare stakes or the gem's seal stones. */
+const BONDS = new Set(['SNARE', 'SEAL_STONE']);
+
+/**
+ * Whether a raid map is won by breaking what binds the treasure, not by a share of destruction:
+ * the horse's snare stakes round the dais, or the gem's seal stones round its altar.
+ */
 export function isSnareMap(structures: { type: string }[]): boolean {
-  return structures.some((s) => s.type === 'SNARE');
+  return structures.some((s) => BONDS.has(s.type));
 }
 
-/** How many of a raid map's snares are cut, and how many there are. */
+/** Whether a raid map is the gem's: seal stones round its altar. */
+export function isSealMap(structures: { type: string }[]): boolean {
+  return structures.some((s) => s.type === 'SEAL_STONE');
+}
+
+/** How many of a raid map's snares (or seal stones) are broken, and how many there are. */
 export function snaresCut(structures: { type: string; destroyed: boolean }[]): { cut: number; total: number } {
-  const snares = structures.filter((s) => s.type === 'SNARE');
+  const snares = structures.filter((s) => BONDS.has(s.type));
   return { cut: snares.filter((s) => s.destroyed).length, total: snares.length };
 }

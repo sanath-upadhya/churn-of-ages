@@ -138,6 +138,17 @@ public final class BuildingCatalog {
                         "The stockade's one gate, barred from inside.",
                         1, 1,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                // Chapter five's gem raid: the altar where the gem floats, and the seal stones binding it.
+                new BuildingSpec(BuildingType.GEM_ALTAR, "Shore altar",
+                        "Where the Kaustubha gem floats, bound by asura seal stones. Break every seal to claim it.",
+                        2, 2,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.SEAL_STONE, "Seal stone",
+                        "An asura seal stone chained to the gem.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
                         List.of(0, 0, 0))));
     }
 

@@ -117,7 +117,8 @@ public final class Battle {
         this.tapasAtStart = tapas == null ? 0 : (long) Math.floor(tapas.amount());
         this.unitCatalog = units;
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
-        this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE);
+        this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE
+                || b.type() == BuildingType.SEAL_STONE);
         this.poisoned = defender.poisoned() == null ? Set.of() : Set.copyOf(defender.poisoned());
         int wallBonusPercent = 0;
         for (com.churnofages.rules.churn.Treasure t : defender.treasures()) {
@@ -255,10 +256,16 @@ public final class Battle {
 
     /**
      * Whether a building counts toward destruction and is something raiders head for: not walls,
-     * which they only break when they're in the way, and not the shore dais, which can't be harmed.
+     * which they only break when they're in the way, and not the shore dais or the gem's altar,
+     * which can't be harmed.
      */
     private static boolean counts(Structure s) {
-        return !walls(s.type) && s.type != BuildingType.DAIS;
+        return !walls(s.type) && !unharmed(s.type);
+    }
+
+    /** The shore dais and the gem's altar: what their snares or seals hold can't be harmed. */
+    static boolean unharmed(BuildingType type) {
+        return type == BuildingType.DAIS || type == BuildingType.GEM_ALTAR;
     }
 
     /** Walls and the stockade round Airavata's altar: they block the way, and siege units go for them. */
@@ -733,7 +740,7 @@ public final class Battle {
     }
 
     private void hit(Structure s, double damage) {
-        if (s == OFF_MAP || s.type == BuildingType.DAIS) {
+        if (s == OFF_MAP || unharmed(s.type)) {
             return;
         }
         s.hp = Math.max(0, s.hp - damage);
@@ -765,7 +772,7 @@ public final class Battle {
     private void finish(EndReason reason) {
         int percent = destructionPercent();
         boolean sabha = sabhaDestroyed();
-        // On the horse's map only cutting every snare frees the horse.
+        // On the horse's map only cutting every snare frees the horse; on the gem's, breaking every seal.
         boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
                 lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
@@ -782,7 +789,7 @@ public final class Battle {
     private void placeDefenders(Camp defender, SplittableRandom random) {
         Structure post = structures.stream().filter(s -> s.type == BuildingType.BARRACKS).findFirst()
                 .or(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst())
-                .or(() -> structures.stream().filter(s -> s.type == BuildingType.DAIS).findFirst())
+                .or(() -> structures.stream().filter(s -> unharmed(s.type)).findFirst())
                 .orElseGet(() -> structures.stream().filter(s -> s.type == BuildingType.ALTAR).findFirst().orElse(null));
         if (post == null) {
             return;

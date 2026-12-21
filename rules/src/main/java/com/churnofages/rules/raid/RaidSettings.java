@@ -162,6 +162,9 @@ public record RaidSettings(
         hitpoints.put(BuildingType.SNARE, 500);
         hitpoints.put(BuildingType.STOCKADE, 700);
         hitpoints.put(BuildingType.STOCKADE_GATE, 900);
+        // The gem's altar can't be harmed, like the dais; each seal stone: a placeholder.
+        hitpoints.put(BuildingType.GEM_ALTAR, 1);
+        hitpoints.put(BuildingType.SEAL_STONE, 600);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         return new RaidSettings(

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RaidMap } from './RaidMap';
 import { clock, dropCount, inDropZone, secondsLeft } from './dropZone';
-import { isSnareMap, snaresCut } from '../chapter/shore';
+import { isSealMap, isSnareMap, snaresCut } from '../chapter/shore';
 import { astraCard } from './astra';
 import type { LossView, RaidInputBody, RaidTool, RaidView } from './types';
 import './raid.css';
@@ -28,9 +28,12 @@ const ALTAR_REASONS = { ...REASONS, ALL_DESTROYED: "You broke the altar's ward."
 
 const DAIS_REASONS = { ...REASONS, ALL_DESTROYED: 'You cut every snare. The horse is free.' } as const;
 
+const GEM_REASONS = { ...REASONS, ALL_DESTROYED: 'You broke every seal stone. The gem is free.' } as const;
+
 /** The raid's title: the asura camp, or the place where the treasure waits. */
 function titleFor(raid: RaidView): string {
   if (raid.target !== 'ALTAR') return 'Raid on the asura camp';
+  if (isSealMap(raid.structures)) return 'Raid on the gem altar';
   return isSnareMap(raid.structures) ? 'Raid on the shore dais' : 'Raid on the shore altar';
 }
 
@@ -107,7 +110,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
           </div>
           {isSnareMap(raid.structures) ? (
             <div>
-              <dt>Snares cut</dt>
+              <dt>{isSealMap(raid.structures) ? 'Seals broken' : 'Snares cut'}</dt>
               <dd>{snaresCut(raid.structures).cut} of {snaresCut(raid.structures).total}</dd>
             </div>
           ) : (
@@ -236,7 +239,8 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
 }) {
   const result = raid.result!;
   const snares = isSnareMap(raid.structures);
-  const reasons = raid.target !== 'ALTAR' ? REASONS : snares ? DAIS_REASONS : ALTAR_REASONS;
+  const reasons = raid.target !== 'ALTAR' ? REASONS
+    : isSealMap(raid.structures) ? GEM_REASONS : snares ? DAIS_REASONS : ALTAR_REASONS;
   return (
     <div className="raid-result-shade">
       <section className="panel raid-result" aria-live="polite">

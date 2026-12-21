@@ -92,7 +92,8 @@ public final class ChapterViews {
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
                     PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
-                    SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter));
+                    SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter,
+                            snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()));
         }
 
         static String status(TreasureState s) {
@@ -119,17 +120,19 @@ public final class ChapterViews {
     /**
      * What tapas buys the champion in a raid, from chapter five: the first astra blast is free, and
      * each one after it, up to {@code maxBlasts} in all, costs {@code tapasPerExtra}, paid when the
-     * raid ends. A blast needs {@code rechargeSeconds} before the next.
+     * raid ends. A blast needs {@code rechargeSeconds} before the next. {@code gem} is true while
+     * the player holds the Kaustubha gem, which halves both.
      */
-    public record AstrasView(int maxBlasts, long tapasPerExtra, int rechargeSeconds) {
-        static AstrasView of(ChapterSpec chapter) {
+    public record AstrasView(int maxBlasts, long tapasPerExtra, int rechargeSeconds, boolean gem) {
+        static AstrasView of(ChapterSpec chapter, boolean gem) {
             if (chapter.number() < com.churnofages.rules.raid.AstraPower.FROM_CHAPTER) {
                 return null;
             }
             long tickMillis = com.churnofages.rules.raid.RaidSettings.standard().tickMillis();
-            return new AstrasView(com.churnofages.rules.raid.AstraPower.MAX_BLASTS,
-                    com.churnofages.rules.raid.AstraPower.TAPAS_PER_EXTRA,
-                    (int) (com.churnofages.rules.raid.AstraPower.RECHARGE_TICKS * tickMillis / 1000));
+            com.churnofages.rules.raid.AstraPower power =
+                    com.churnofages.rules.raid.AstraPower.forTapas(0, gem);
+            return new AstrasView(com.churnofages.rules.raid.AstraPower.MAX_BLASTS, power.tapasPerExtra(),
+                    (int) (power.rechargeTicks() * tickMillis / 1000), gem);
         }
     }
 
