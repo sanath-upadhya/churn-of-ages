@@ -11,7 +11,7 @@
 # Steps:
 #   1. Check out the release's tag, then go on with that tag's copy of this script.
 #   2. Pull its images (a tag whose release images aren't built yet stops here).
-#   3. Back up both databases, if the backup service is running.
+#   3. Back up both databases with the new release's backup image, if the backup service runs.
 #   4. Start or update everything (docker compose up --wait: waits until each is healthy).
 #   5. Write the Caddy site file to /etc/caddy-sites/churn.caddy and reload the Hold'em app's
 #      Caddy, which keeps open connections.
@@ -65,9 +65,11 @@ if ! docker compose pull --quiet; then
 fi
 
 # 3. Backup before anything changes (sign-in's database migrations run when the server starts).
+# It runs in a one-off container from the new release's backup image, not the running one, so a
+# fix to the backup itself (like v0.2.0's newer age) already applies to this backup.
 if [ -n "$(docker compose ps --status running --quiet backup 2>/dev/null)" ]; then
   log "Backing up both databases"
-  docker compose exec -T backup backup.sh
+  docker compose run --rm --no-deps -T --entrypoint backup.sh backup
 else
   log "No backup service running yet (first deploy?)"
 fi

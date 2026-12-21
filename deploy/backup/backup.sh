@@ -38,7 +38,11 @@ work=$(mktemp -d)
 finished=0
 on_exit() {
   rm -rf "$tmp" "$work"
-  [ "$finished" = 1 ] || hc_ping /fail
+  if [ "$finished" != 1 ]; then
+    # Marks the container unhealthy (healthcheck.sh) until a backup works again.
+    date +%s > "$DIR/.last-failure"
+    hc_ping /fail
+  fi
 }
 trap on_exit EXIT
 
@@ -80,6 +84,7 @@ if [ -n "$REMOTE" ]; then
 fi
 
 date +%s > "$DIR/.last-success"
+rm -f "$DIR/.last-failure"
 finished=1
 log "Backup done: file=$name"
 hc_ping ""
