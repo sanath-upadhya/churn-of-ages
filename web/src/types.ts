@@ -6,7 +6,7 @@ export type BuildingType =
   | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS';
-export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER';
+export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';
 
 export interface BuildingView {
   id: string;

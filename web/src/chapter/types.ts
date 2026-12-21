@@ -32,6 +32,8 @@ export interface DefenseView {
   /** His astra, if he fired it, else null. */
   astra?: string | null;
   championFell?: boolean;
+  /** Your walls it broke; they stay broken until you lay them again. */
+  wallsBroken?: number;
 }
 
 export interface ChapterView {

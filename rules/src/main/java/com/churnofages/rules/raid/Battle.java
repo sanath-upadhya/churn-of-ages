@@ -46,7 +46,7 @@ import java.util.function.Function;
  *   <li>Riders (Gandharva riders, night raiders) ride past defenders, fighting only one that
  *       is already within reach, and head for fields and timber yards first. Their first blow
  *       after a run of a few tiles is a charge that lands several seconds of damage at once.</li>
- *   <li>Siege units (the Gaja ram) never fight troops. They go for the nearest standing wall
+ *   <li>Siege units (the Gaja ram, the Ashma yantra) never fight troops, and don't defend. They go for the nearest standing wall
  *       within a few tiles, else the nearest building, and hit walls and buildings several times
  *       as hard as their usual damage. Defenders fight them like any raider.</li>
  *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
@@ -498,7 +498,8 @@ public final class Battle {
     private void actSiege(Fighter f, double dt) {
         Structure target = f.target;
         if (target == null || !target.standing()) {
-            Structure wall = nearestWall(f.x, f.y, settings.siegeSight());
+            // A stone-thrower looks a little past its own throw, so walls in reach come first.
+            Structure wall = nearestWall(f.x, f.y, Math.max(settings.siegeSight(), f.reach + 2));
             target = wall != null ? wall : nearestStructure(f.x, f.y);
             f.target = target;
         }
@@ -730,7 +731,8 @@ public final class Battle {
         // On the horse's map only cutting every snare frees the horse.
         boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
-                lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN);
+                lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
+                structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList());
     }
 
     // ---------------------------------------------------------------- setup
@@ -750,6 +752,10 @@ public final class Battle {
         int number = 1;
         for (UnitType type : UnitType.values()) {
             if (type.faction() != defender.faction()) {
+                continue;
+            }
+            if (settings.isSiege(type)) {
+                // Siege units stay in their workshop: they can't fight troops.
                 continue;
             }
             UnitSpec spec = unitCatalog.spec(type);

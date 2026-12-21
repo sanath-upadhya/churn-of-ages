@@ -128,7 +128,10 @@ public final class UnitCatalog {
                         // Chapter four's siege units, built at the siege workshop. Four army spaces each.
                         new UnitSpec(UnitType.GAJA_RAM, "Gaja ram",
                                 "A covered ram with a bronze elephant head. Slow and tough: it rolls to the nearest wall and breaks it, then the next building, and never fights troops.",
-                                new Cost(150, 220), Duration.ofSeconds(90), 4, 1, 900, 20, 1, BuildingType.SIEGE_WORKSHOP)),
+                                new Cost(150, 220), Duration.ofSeconds(90), 4, 1, 900, 20, 1, BuildingType.SIEGE_WORKSHOP),
+                        new UnitSpec(UnitType.ASHMA_YANTRA, "Ashma yantra",
+                                "A wooden stone-thrower on a wheeled frame. It throws stones at walls and buildings from 6 tiles away, and can't hurt troops.",
+                                new Cost(140, 230), Duration.ofSeconds(90), 4, 1, 450, 25, 6, BuildingType.SIEGE_WORKSHOP)),
                 List.of(
                         new BarracksLevelSpec(1, 20, 3),
                         new BarracksLevelSpec(2, 35, 4),

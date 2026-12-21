@@ -121,6 +121,13 @@ def main():
     for key, pose in {'idle': 'idle', 'walk1': 'roll1', 'walk2': 'roll2', 'attack': 'strike'}.items():
         art[f'unit-GAJA_RAM-{key}'] = write_svg(f'unit-GAJA_RAM-{key}', Z.gaja_ram(pose), (-56, -72, 124, 90),
                                                 CHARACTER_SCALE)
+    # The asuras' Ashma yantra: rolls on its frame (idle and wind as its two rolling frames) and
+    # throws. Its thrown stone, in flight and landing, is drawn over raid maps.
+    for key, pose in {'idle': 'idle', 'walk1': 'idle', 'walk2': 'wind', 'attack': 'throw'}.items():
+        art[f'unit-ASHMA_YANTRA-{key}'] = write_svg(f'unit-ASHMA_YANTRA-{key}', Z.ashma_yantra(pose),
+                                                    (-56, -94, 112, 112), CHARACTER_SCALE)
+    for i in range(2):
+        art[f'flying-stone-{i}'] = write_svg(f'flying-stone-{i}', Z.flying_stone(i), (-34, -24, 60, 34))
     for pose in C.BUILDER_POSES:
         art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
