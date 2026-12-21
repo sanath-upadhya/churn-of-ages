@@ -131,8 +131,38 @@ export function buildingArt(
 
 /** The drawing for a fighter on the raid map: the champion, or a troop by its type. */
 export function fighterArt(f: { champion: boolean; type: string | null; name?: string }): ArtKey {
-  if (f.champion || f.type === null) return f.name === 'Durjaya' ? 'durjaya-idle' : 'champion-idle';
-  return `unit-${f.type}-idle` as ArtKey;
+  return `${fighterBase(f)}-idle` as ArtKey;
+}
+
+/** The first part of a fighter's drawing names: its poses add -idle, -walk1, -walk2, -attack. */
+export function fighterBase(f: { champion: boolean; type: string | null; name?: string }): string {
+  if (f.champion || f.type === null) return f.name === 'Durjaya' ? 'durjaya' : 'champion';
+  return `unit-${f.type}`;
+}
+
+/** What a fighter is doing, as far as the map can tell from one look to the next. */
+export type FighterMode = 'idle' | 'walk' | 'fight' | 'astra';
+
+/** Milliseconds each walking frame and each blow shows for. */
+export const WALK_FRAME_MS = 180;
+export const BLOW_FRAME_MS = 320;
+
+/**
+ * The drawing for a fighter at {@code timeMs}: it steps between its two walking frames while it
+ * moves, swings between its blow and standing poses while it fights, and raises its hand while a
+ * champion's astra lands. Only champions have the astra pose.
+ */
+export function fighterFrame(base: string, mode: FighterMode, timeMs: number): ArtKey {
+  switch (mode) {
+    case 'walk':
+      return `${base}-${Math.floor(timeMs / WALK_FRAME_MS) % 2 === 0 ? 'walk1' : 'walk2'}` as ArtKey;
+    case 'fight':
+      return `${base}-${Math.floor(timeMs / BLOW_FRAME_MS) % 2 === 0 ? 'attack' : 'idle'}` as ArtKey;
+    case 'astra':
+      return (base === 'champion' || base === 'durjaya' ? `${base}-astra` : `${base}-attack`) as ArtKey;
+    default:
+      return `${base}-idle` as ArtKey;
+  }
 }
 
 /** The drawn frames of an astra's blast: the Agneyastra's flame for Vira, the Vayavyastra's whirl for Durjaya. */

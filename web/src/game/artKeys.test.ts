@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { astraFrames, buildingArt, fighterArt, onPoison, poisonArt, poisonTiles, wallRun, wallTiles } from './artKeys.ts';
+import { astraFrames, buildingArt, fighterArt, fighterFrame, onPoison, poisonArt, poisonTiles, wallRun, wallTiles } from './artKeys.ts';
 
 const walls = (...tiles: [number, number][]) =>
   wallTiles(tiles.map(([x, y]) => ({ type: 'WALL' as const, x, y })));
@@ -96,4 +96,14 @@ test('Durjaya and his gust have their own drawings', () => {
   assert.equal(fighterArt({ champion: true, type: null, name: 'Vira' }), 'champion-idle');
   assert.deepEqual(astraFrames('Vayavyastra'), ['gust-0', 'gust-1', 'gust-2']);
   assert.deepEqual(astraFrames('Agneyastra'), ['blast-0', 'blast-1', 'blast-2']);
+});
+
+test('fighters step while they move and swing while they fight', () => {
+  assert.equal(fighterFrame('unit-GUARDIAN', 'walk', 0), 'unit-GUARDIAN-walk1');
+  assert.equal(fighterFrame('unit-GUARDIAN', 'walk', 200), 'unit-GUARDIAN-walk2');
+  assert.equal(fighterFrame('durjaya', 'fight', 0), 'durjaya-attack');
+  assert.equal(fighterFrame('durjaya', 'fight', 400), 'durjaya-idle');
+  assert.equal(fighterFrame('champion', 'astra', 0), 'champion-astra');
+  assert.equal(fighterFrame('unit-NIGHT_RAIDER', 'astra', 0), 'unit-NIGHT_RAIDER-attack');
+  assert.equal(fighterFrame('unit-SKY_ARCHER', 'idle', 999), 'unit-SKY_ARCHER-idle');
 });
