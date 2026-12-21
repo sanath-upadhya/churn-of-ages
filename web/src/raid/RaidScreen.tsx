@@ -114,6 +114,12 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
               <dd>{raid.destructionPercent}%</dd>
             </div>
           )}
+          {(raid.poisoned?.length ?? 0) > 0 && (
+            <div title={`Troops of either side on the poison lose ${raid.poisonDamagePerSecond ?? 0} hitpoints a second`}>
+              <dt>Poison</dt>
+              <dd>-{raid.poisonDamagePerSecond ?? 0} hp a second</dd>
+            </div>
+          )}
           {raid.raiderSpeedPercent > 0 && (
             <div>
               <dt>Horse</dt>
@@ -289,7 +295,11 @@ function astraLine(raid: RaidView): string {
 
 function hintFor(raid: RaidView, tool: RaidTool | null): string {
   if (raid.status !== 'ACTIVE') return 'The raid is over.';
-  if (!tool) return 'Pick troops below, then click the shaded edge to land them.';
+  if (!tool) {
+    return (raid.poisoned?.length ?? 0) > 0
+      ? 'Pick troops below, then click the shaded edge to land them. Troops on the poison lose hitpoints.'
+      : 'Pick troops below, then click the shaded edge to land them.';
+  }
   if (tool.kind === 'astra') return `Click where ${raid.astra.name} should strike. Right-click to put it down.`;
   if (tool.kind === 'champion') return `Click the shaded edge to land ${raid.champion.name}.`;
   return 'Click the shaded edge to land troops. Right-click to put them down.';

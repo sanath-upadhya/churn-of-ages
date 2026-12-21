@@ -115,6 +115,9 @@ export interface RaidView {
   lootTapas: number;
   fighters: FighterView[];
   structures: StructureView[];
+  /** Tiles of the camp under Halahala; troops of either side on them lose hitpoints. Missing before chapter three. */
+  poisoned?: { x: number; y: number }[];
+  poisonDamagePerSecond?: number;
   result: ResultView | null;
 }
 

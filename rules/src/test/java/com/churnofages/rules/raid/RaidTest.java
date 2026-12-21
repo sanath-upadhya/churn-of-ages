@@ -462,4 +462,29 @@ class RaidTest {
         // Five steps in, it has kept riding (a guardian would have stopped to fight).
         assertTrue(rider.x() > 0.5 + 0.5, "rider moved on to " + rider.x());
     }
+
+    // ---------------------------------------------------------------- the poison
+
+    @Test
+    void troopsOnHalahalaLoseThreeHitpointsASecond() {
+        java.util.Set<com.churnofages.rules.model.Tile> band = new java.util.HashSet<>();
+        for (int x = 0; x < 8; x++) {
+            for (int y = 0; y < 28; y++) {
+                band.add(new com.churnofages.rules.model.Tile(x, y));
+            }
+        }
+        Camp poisoned = emptyAsuraCamp().withPoisoned(band);
+        Battle onPoison = raids.start(setup(poisoned, 1, 0));
+        Battle clean = raids.start(setup(emptyAsuraCamp(), 1, 0));
+        for (Battle b : List.of(onPoison, clean)) {
+            b.apply(new DropTroops(0, UnitType.GUARDIAN, 1, 0.5, 16));
+            b.runTo(20);
+        }
+        double full = clean.fighters().getFirst().hp();
+        assertEquals(full - 2 * settings.poisonDamagePerSecond(), onPoison.fighters().getFirst().hp(), 1e-6);
+        assertEquals(band.size(), onPoison.poisoned().size());
+        assertTrue(onPoison.onPoison(0.5, 16));
+        assertFalse(onPoison.onPoison(9.5, 16));
+        assertTrue(clean.poisoned().isEmpty());
+    }
 }
