@@ -160,6 +160,8 @@ public record RaidSettings(
         // The dais can't be broken; it needs a number all the same. Each snare stake: a placeholder.
         hitpoints.put(BuildingType.DAIS, 1);
         hitpoints.put(BuildingType.SNARE, 500);
+        hitpoints.put(BuildingType.STOCKADE, 700);
+        hitpoints.put(BuildingType.STOCKADE_GATE, 900);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         return new RaidSettings(

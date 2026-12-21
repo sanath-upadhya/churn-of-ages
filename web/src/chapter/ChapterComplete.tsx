@@ -16,7 +16,8 @@ const KEPT: Record<string, (c: CompletedView) => string> = {
   KAMADHENU: (c) => `The wish-granting cow rests in your camp. Grain production +${c.grainBonusPercent}% for good.`,
   UCHCHAIHSHRAVAS: (c) =>
     `The seven-headed horse stands in your camp. Your troops and Vira move ${c.raidSpeedPercent}% faster in raids, for good.`,
-  AIRAVATA: () => 'The white elephant stands in your camp, yours for good.',
+  AIRAVATA: (c) =>
+    `The white elephant stands in your camp. Your walls have ${c.wallBonusPercent ?? 40}% more hit points in raids, for good.`,
 };
 
 /** What ending each event says, once its chapter is won. */

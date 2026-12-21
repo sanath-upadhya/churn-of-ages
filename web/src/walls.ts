@@ -23,3 +23,37 @@ export function raiseAllSeconds(oneSeconds: number, count: number): number {
   return Math.max(oneSeconds, Math.floor((oneSeconds * count) / 4));
 }
 
+
+/** A building's footprint on the camp grid. */
+export interface Footprint {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where a treasure that stands in the camp, such as Airavata, is drawn: the free square of
+ * `size` tiles nearest the middle of the Sabha (the first footprint given), clear of every
+ * building. Null when none is free.
+ */
+export function treasureSpot(footprints: Footprint[], mapWidth: number, mapHeight: number, size = 2): Tile | null {
+  if (footprints.length === 0) return null;
+  const sabha = footprints[0];
+  const cx = sabha.x + sabha.width / 2;
+  const cy = sabha.y + sabha.height / 2;
+  let best: Tile | null = null;
+  let bestDistance = Infinity;
+  for (let y = 0; y + size <= mapHeight; y++) {
+    for (let x = 0; x + size <= mapWidth; x++) {
+      const clear = footprints.every((b) => x + size <= b.x || b.x + b.width <= x || y + size <= b.y || b.y + b.height <= y);
+      if (!clear) continue;
+      const d = Math.hypot(x + size / 2 - cx, y + size / 2 - cy);
+      if (d < bestDistance - 1e-9) {
+        bestDistance = d;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}

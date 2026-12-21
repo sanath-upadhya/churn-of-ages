@@ -127,7 +127,18 @@ public final class BuildingCatalog {
                                 level(1, 900, 1_400, Duration.ofMinutes(12), 0, 0, 0),
                                 level(2, 2_000, 2_800, Duration.ofMinutes(30), 0, 0, 0),
                                 level(3, 4_000, 5_000, Duration.ofMinutes(60), 0, 0, 0)),
-                        List.of(0, 0, 1))));
+                        List.of(0, 0, 1)),
+                // Chapter four's treasure raid: the stockade the asuras built round Airavata's altar.
+                new BuildingSpec(BuildingType.STOCKADE, "Stockade",
+                        "Sharpened asura stakes round the shore altar. Break through to reach Airavata.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.STOCKADE_GATE, "Stockade gate",
+                        "The stockade's one gate, barred from inside.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,

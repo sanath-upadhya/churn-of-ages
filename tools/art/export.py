@@ -80,6 +80,13 @@ def main():
     art['asura-siege-workshop'] = building('asura-siege-workshop', Z.asura_siege_workshop(), 3, 3, 80)
     art['wall-rubble'] = building('wall-rubble', Z.wall_rubble(0, 0), 1, 1, 30)
     art['asura-wall-rubble'] = building('asura-wall-rubble', Z.wall_rubble(0, 0, True), 1, 1, 30)
+    # Airavata's raid: the stockade round the shore altar, its gate, and a broken stake; and a
+    # deva wall under Airavata's blessing, for the camp that holds him.
+    for run in ('x', 'y', 'c', 'gate'):
+        art[f'stockade-{run}'] = building(f'stockade-{run}', Z.stockade_segment(0, 0, run), 1, 1, 60)
+    art['stockade-rubble'] = building('stockade-rubble', Z.stockade_rubble(0, 0), 1, 1, 30)
+    for run in ('x', 'y', 'c'):
+        art[f'blessed-wall-{run}'] = building(f'blessed-wall-{run}', Z.blessed_wall(0, 0, run), 1, 1, 50)
     # The horse's raid map: the dais with the horse on it, and the snare stakes. The game draws the
     # ropes from each standing stake to the horse.
     art['dais-horse'] = building('dais-horse', X.dais_with_horse(), 3, 3, 96)
@@ -128,6 +135,10 @@ def main():
                                                     (-56, -94, 112, 112), CHARACTER_SCALE)
     for i in range(2):
         art[f'flying-stone-{i}'] = write_svg(f'flying-stone-{i}', Z.flying_stone(i), (-34, -24, 60, 34))
+    # Airavata, who stands in the camp that holds him: a little larger than a troop.
+    for pose in ('idle', 'trumpet', 'walk1', 'walk2'):
+        art[f'airavata-{pose}'] = write_svg(f'airavata-{pose}', Z.airavata(pose), (-66, -118, 140, 142),
+                                            CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
         art[f'builder-{pose}'] = write_svg(f'builder-{pose}', C.builder(pose), C.BUILDER_VIEWBOX, CHARACTER_SCALE)
     for pose in C.BUILDER_POSES:
@@ -151,6 +162,8 @@ def main():
         fh.write(Y.drinking_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-4.svg'), 'w') as fh:
         fh.write(Z.airavata_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chapter-4-stockade.svg'), 'w') as fh:
+        fh.write(Z.stockade_panel() + '\n')
 
     px, py = A.rope_plaque_centre()
     lines = [

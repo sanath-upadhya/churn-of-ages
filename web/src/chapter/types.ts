@@ -62,6 +62,8 @@ export interface ChapterView {
   grainBonusPercent: number;
   /** How much faster your raiders move while you hold the treasure, in percent. */
   raidSpeedPercent: number;
+  /** How many more hit points your walls have while you hold the treasure: Airavata's blessing. */
+  wallBonusPercent?: number;
   holdMinutes: number;
   guards: GuardView[];
   defenses: DefenseView[];
@@ -127,6 +129,8 @@ export interface CompletedView {
   raidSpeedPercent: number;
   /** How much harder its keeper's rope workers pull. */
   pullBonusPercent: number;
+  /** How many more hit points its keeper's walls have. */
+  wallBonusPercent?: number;
   /** Whether it is yours to keep: for an event, whether you keep what it leaves behind. */
   yours: boolean;
 }

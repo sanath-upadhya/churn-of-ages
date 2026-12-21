@@ -35,6 +35,7 @@ const OPENINGS: Record<number, Opening> = {
     alt: 'A white elephant with four tusks steps out of the ocean of milk with its trunk raised, beside Mount Mandara, as devas and asuras watch from both shores.',
     lines: [
       'The poison is gone and the churning goes on. A white elephant with four tusks walks out of the milk.',
+      'The asuras, stung by your raids, are walling their camp. Your Sabha at level 3 can now build a siege workshop.',
       'In the old tellings Airavata goes to Indra. Here he goes to whoever wins him.',
       'Pull harder than the asuras before the meter reaches 55% to get the first raid window.',
     ],
@@ -82,6 +83,17 @@ const RISINGS: Record<string, Opening & { title: string }> = {
       'Nothing new can be built where it lies. Containing it will cost grain and tapas.',
     ],
     news: 'The meter stops here until the poison is contained.',
+  },
+  AIRAVATA: {
+    title: 'Airavata has risen',
+    art: 'story-chapter-4-stockade.svg',
+    alt: 'The white elephant stands on the shore altar, trunk raised, fenced in by a ring of black asura stakes with one gate, two asura guards inside.',
+    lines: [
+      'Airavata stands on the shore altar, and the asuras have fenced him in with a stockade.',
+      'Break through the stakes or the gate, then the altar\u2019s ward. Gaja rams break stakes fastest.',
+      'Whoever holds him to the end of the hold keeps him, and their walls stand 40% stronger for good.',
+    ],
+    news: 'The side that pulled more on the rope has the first raid window.',
   },
 };
 

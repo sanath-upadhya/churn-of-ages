@@ -220,7 +220,8 @@ export function App() {
   );
   // Then, once, the card for an event such as the poison when it rises.
   const showRising = useMemo(
-    () => !!chapter && !completeCard && !showOpening && chapter.status === 'EVENT'
+    () => !!chapter && !completeCard && !showOpening
+      && ['EVENT', 'AT_ALTAR', 'HELD_BY_YOU', 'HELD_BY_RIVAL'].includes(chapter.status)
       && hasRising(chapter.treasureKey) && !risingSeen(chapter.treasureKey),
     [chapter?.status, chapter?.treasureKey, completeCard, showOpening, cardsSeen],
   );

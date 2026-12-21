@@ -53,6 +53,7 @@ public final class ChapterViews {
             Instant wonAt,
             int grainBonusPercent,
             int raidSpeedPercent,
+            int wallBonusPercent,
             long holdMinutes,
             List<GuardView> guards,
             List<DefenseView> defenses,
@@ -73,7 +74,7 @@ public final class ChapterViews {
                     chapter.treasure().displayName(), chapter.endsOnEvent(), status(s), s.roseAt(), s.playerWindow(),
                     s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
                     s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
-                    chapter.treasure().raidSpeedPercent(),
+                    chapter.treasure().raidSpeedPercent(), chapter.treasure().wallBonusPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
@@ -151,12 +152,12 @@ public final class ChapterViews {
      */
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
                                 Instant wonAt, int grainBonusPercent, int raidSpeedPercent, int pullBonusPercent,
-                                boolean yours) {
+                                int wallBonusPercent, boolean yours) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
             TreasureState s = snapshot.progress().state(c.treasure());
             return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(), c.endsOnEvent(),
                     s.wonAt(), c.treasure().grainBonusPercent(), c.treasure().raidSpeedPercent(),
-                    c.treasure().pullBonusPercent(), s.playerHolds());
+                    c.treasure().pullBonusPercent(), c.treasure().wallBonusPercent(), s.playerHolds());
         }
     }
 
