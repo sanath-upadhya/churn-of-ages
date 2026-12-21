@@ -24,6 +24,10 @@ public final class Chapters {
             if (i > 0 && chapters.get(i).treasure().points() <= chapters.get(i - 1).treasure().points()) {
                 throw new IllegalArgumentException("Each chapter's treasure must rise later on the meter than the last");
             }
+            Treasure side = chapters.get(i).sideTreasure();
+            if (i > 0 && side != null && side.points() <= chapters.get(i - 1).treasure().points()) {
+                throw new IllegalArgumentException("A side treasure must rise after the last chapter's treasure");
+            }
         }
         this.chapters = List.copyOf(chapters);
     }
@@ -34,7 +38,9 @@ public final class Chapters {
                 new ChapterSpec(1, "The wish-granting cow", Treasure.KAMADHENU, 1, ChapterSettings.standard()),
                 new ChapterSpec(2, "The seven-headed horse", Treasure.UCHCHAIHSHRAVAS, 2, ChapterSettings.chapterTwo()),
                 new ChapterSpec(3, "The poison", Treasure.HALAHALA, 2, ChapterSettings.chapterThree()),
-                new ChapterSpec(4, "The white elephant", Treasure.AIRAVATA, 2, ChapterSettings.chapterFour())));
+                new ChapterSpec(4, "The white elephant", Treasure.AIRAVATA, 2, ChapterSettings.chapterFour()),
+                new ChapterSpec(5, "The gem and the tree", Treasure.PARIJATA, Treasure.KAUSTUBHA, 2,
+                        ChapterSettings.chapterFive())));
     }
 
     public List<ChapterSpec> all() {
@@ -61,5 +67,10 @@ public final class Chapters {
     /** The chapter that ends on this treasure, if any. */
     public Optional<ChapterSpec> endingOn(Treasure treasure) {
         return chapters.stream().filter(c -> c.treasure() == treasure).findFirst();
+    }
+
+    /** The chapter whose side treasure this is, if any: chapter five for the Kaustubha gem. */
+    public Optional<ChapterSpec> withSide(Treasure treasure) {
+        return chapters.stream().filter(c -> c.sideTreasure() == treasure).findFirst();
     }
 }

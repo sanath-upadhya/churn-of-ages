@@ -78,8 +78,38 @@ public record TreasureState(
     }
 
     TreasureState claimedByPlayer(Instant at, ChapterSettings settings) {
+        return claimedByPlayer(at, settings, true);
+    }
+
+    /**
+     * Claimed by the player at {@code at}. With {@code timed} false there is no hold timer: a side
+     * treasure such as the Kaustubha gem is kept by whoever holds it when the chapter's own
+     * treasure rises.
+     */
+    TreasureState claimedByPlayer(Instant at, ChapterSettings settings, boolean timed) {
         return new TreasureState(roseAt, Holder.PLAYER, playerWindow, windowEndsAt, at,
-                at.plus(settings.holdToWin()), at.plus(settings.firstRivalRaid()), rivalRaidsLaunched, 0, null);
+                timed ? at.plus(settings.holdToWin()) : null, at.plus(settings.firstRivalRaid()), rivalRaidsLaunched,
+                0, null);
+    }
+
+    /**
+     * Locked at {@code at} to whoever holds it, for good: a side treasure when its chapter's own
+     * treasure rises, or the chapter's treasure when the rival has held it to the end. A treasure
+     * still waiting at the altar goes to the rival, as when an altar window closes unclaimed.
+     */
+    TreasureState lockedAt(Instant at) {
+        Holder keeper = holder == Holder.ALTAR ? Holder.RIVAL : holder;
+        Instant since = holder == Holder.ALTAR ? at : heldSince;
+        return new TreasureState(roseAt, keeper, playerWindow, windowEndsAt, since, null, null,
+                rivalRaidsLaunched, rivalRaidsThisHold, at);
+    }
+
+    /**
+     * While the rival holds it: when the rival keeps it for good if nobody takes it first, given
+     * how long a hold lasts. Only a chapter that lets the rival keep its treasure uses this.
+     */
+    public Instant rivalKeepsAt(java.time.Duration hold) {
+        return holder == Holder.RIVAL && heldSince != null && wonAt == null ? heldSince.plus(hold) : null;
     }
 
     TreasureState afterRivalRaid(Instant at, boolean rivalWon, ChapterSettings settings) {

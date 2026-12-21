@@ -3,6 +3,7 @@ package com.churnofages.server.api;
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.chapter.ChapterSpec;
 import com.churnofages.rules.chapter.TreasureState;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.server.chapter.ChapterService.ChapterSnapshot;
 import com.churnofages.server.raid.DefenseDocument;
@@ -33,6 +34,11 @@ public final class ChapterViews {
      * @param guards       who guards the altar, while it waits there
      * @param defenses     the rival's latest raids on the player's camp, newest first
      * @param completed    the chapters won so far, oldest first, each with the treasure kept for good
+     * @param side         the chapter's side treasure, such as chapter five's Kaustubha gem; null in a
+     *                     chapter without one. While it is being fought over, the fields above are its
+     *                     own (treasureKey, status and so on), and it has no hold timer
+     * @param rivalKeepsAt while the rival holds the chapter's treasure and may keep it (in chapter five,
+     *                     once you keep the gem): when it keeps it and the chapter ends; null otherwise
      */
     public record ChapterView(
             Instant serverTime,
@@ -58,11 +64,15 @@ public final class ChapterViews {
             List<GuardView> guards,
             List<DefenseView> defenses,
             List<CompletedView> completed,
-            PoisonView poison) {
+            PoisonView poison,
+            SideView side,
+            Instant rivalKeepsAt) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
             TreasureState s = snapshot.state();
+            Treasure treasure = snapshot.active();
+            boolean sideActive = treasure != chapter.treasure();
             Instant now = snapshot.serverTime();
             boolean altarOpen = s.altarOpen(now);
             List<GuardView> guards = new ArrayList<>();
@@ -70,18 +80,20 @@ public final class ChapterViews {
                 snapshot.guards().forEach((type, n) -> guards.add(
                         new GuardView(type, rules.unitCatalog().spec(type).name(), n)));
             }
-            return new ChapterView(now, chapter.number(), chapter.title(), chapter.treasure().name(),
-                    chapter.treasure().displayName(), chapter.endsOnEvent(), status(s), s.roseAt(), s.playerWindow(),
-                    s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(), s.holdEndsAt(),
-                    s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), chapter.treasure().grainBonusPercent(),
-                    chapter.treasure().raidSpeedPercent(), chapter.treasure().wallBonusPercent(),
+            return new ChapterView(now, chapter.number(), chapter.title(), treasure.name(),
+                    treasure.displayName(), chapter.endsOnEvent(), status(s), s.roseAt(), s.playerWindow(),
+                    s.windowEndsAt(), altarOpen, snapshot.altarRaidUnderWay(), s.heldSince(),
+                    sideActive ? null : s.holdEndsAt(),
+                    s.won() ? null : s.nextRivalRaidAt(), s.wonAt(), treasure.grainBonusPercent(),
+                    treasure.raidSpeedPercent(), treasure.wallBonusPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
-                    PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()));
+                    PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
+                    SideView.of(chapter, snapshot), snapshot.rivalKeepsAt());
         }
 
-        private static String status(TreasureState s) {
+        static String status(TreasureState s) {
             if (!s.risen()) {
                 return "NOT_RISEN";
             }
@@ -100,6 +112,34 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * A chapter's side treasure, such as chapter five's Kaustubha gem. {@code status} is NOT_RISEN,
+     * AT_ALTAR, HELD_BY_YOU or HELD_BY_RIVAL while it is fought over, then KEPT_BY_YOU or
+     * KEPT_BY_RIVAL once it locks, when the chapter's own treasure ({@code locksWith}) rises.
+     *
+     * @param active          whether it is the treasure being fought over now
+     * @param risesAtPercent  where it rises on the meter
+     * @param locksAtPercent  where the chapter's own treasure rises and locks it
+     */
+    public record SideView(String treasureKey, String treasure, String status, boolean active, int risesAtPercent,
+                           String locksWithKey, String locksWith, int locksAtPercent) {
+        static SideView of(ChapterSpec chapter, ChapterSnapshot snapshot) {
+            Treasure side = chapter.sideTreasure();
+            if (side == null) {
+                return null;
+            }
+            TreasureState s = snapshot.progress().state(side);
+            String status = s.won() ? (s.playerHolds() ? "KEPT_BY_YOU" : "KEPT_BY_RIVAL") : ChapterView.status(s);
+            return new SideView(side.name(), side.displayName(), status, snapshot.active() == side,
+                    percent(side), chapter.treasure().name(), chapter.treasure().displayName(),
+                    percent(chapter.treasure()));
+        }
+
+        private static int percent(Treasure t) {
+            return (int) Math.round(100.0 * t.points() / com.churnofages.rules.churn.ChurnCatalog.METER_FULL);
+        }
     }
 
     /**
@@ -152,12 +192,16 @@ public final class ChapterViews {
      */
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
                                 Instant wonAt, int grainBonusPercent, int raidSpeedPercent, int pullBonusPercent,
-                                int wallBonusPercent, boolean yours) {
+                                int wallBonusPercent, boolean yours, String sideTreasureKey, String sideTreasure,
+                                Boolean sideYours) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
             TreasureState s = snapshot.progress().state(c.treasure());
+            Treasure side = c.sideTreasure();
             return new CompletedView(c.number(), c.title(), c.treasure().name(), c.treasure().displayName(), c.endsOnEvent(),
                     s.wonAt(), c.treasure().grainBonusPercent(), c.treasure().raidSpeedPercent(),
-                    c.treasure().pullBonusPercent(), c.treasure().wallBonusPercent(), s.playerHolds());
+                    c.treasure().pullBonusPercent(), c.treasure().wallBonusPercent(), s.playerHolds(),
+                    side == null ? null : side.name(), side == null ? null : side.displayName(),
+                    side == null ? null : snapshot.progress().state(side).playerHolds());
         }
     }
 

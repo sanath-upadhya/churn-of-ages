@@ -134,4 +134,25 @@ public record ChapterSettings(
                 true,
                 true);
     }
+
+    /**
+     * Chapter five: the Kaustubha gem and the Parijata tree. Both wait on the warded shore altar.
+     * The gem has no hold timer: it locks to whoever holds it when the tree rises. The tree's hold
+     * is as long as the horse's, and the rival goes on raiding for loot every 25 minutes, led by
+     * Durjaya.
+     */
+    public static ChapterSettings chapterFive() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(10),
+                0.5,
+                0.7,
+                1.2,
+                Duration.ofMinutes(25),
+                0,
+                true,
+                false);
+    }
 }

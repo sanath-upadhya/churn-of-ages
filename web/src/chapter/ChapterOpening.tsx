@@ -41,6 +41,16 @@ const OPENINGS: Record<number, Opening> = {
     ],
     news: 'Neelakantha\u2019s blessing counts from now on: its keeper\u2019s rope workers pull 15% harder.',
   },
+  5: {
+    art: 'story-chapter-5.svg',
+    alt: 'A red gem in a gold setting rises in a shaft of light from the ocean of milk, beside Mount Mandara, with a flowering tree on a foam island behind it, as devas and asuras watch from both shores.',
+    lines: [
+      'Two treasures rise close together: the Kaustubha gem at 70% and the Parijata tree at 75%.',
+      'The gem can be fought over until the tree rises, and then whoever holds it keeps it.',
+      'Your army can\u2019t win every fight. Choose which treasure to go for, and keep at least one.',
+    ],
+    news: 'Pull harder than the asuras before 70% to get the first raid window on the gem.',
+  },
 };
 
 interface Props {
@@ -94,6 +104,28 @@ const RISINGS: Record<string, Opening & { title: string }> = {
       'Whoever holds him to the end of the hold keeps him, and their walls stand 40% stronger for good.',
     ],
     news: 'The side that pulled more on the rope has the first raid window.',
+  },
+  KAUSTUBHA: {
+    title: 'The Kaustubha gem has risen',
+    art: 'story-chapter-5.svg',
+    alt: 'A red gem in a gold setting rises in a shaft of light from the ocean of milk.',
+    lines: [
+      'The Kaustubha gem waits on the shore altar.',
+      'It has no hold timer: whoever holds it when the Parijata tree rises at 75% keeps it for good.',
+      'The tree rises soon after. Think about which of the two your army can win.',
+    ],
+    news: 'The side that pulled more on the rope since Airavata has the first raid window.',
+  },
+  PARIJATA: {
+    title: 'The Parijata tree has risen',
+    art: 'story-chapter-5.svg',
+    alt: 'A tree covered in white flowers stands on a foam island in the ocean of milk.',
+    lines: [
+      'The Parijata tree waits on the shore altar, and the Kaustubha gem is now kept by whoever held it.',
+      'Whoever holds the tree for 45 minutes keeps it.',
+      'You need to keep at least one of the two to finish the chapter.',
+    ],
+    news: 'The side that pulled more on the rope since the gem has the first raid window.',
   },
 };
 

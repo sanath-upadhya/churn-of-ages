@@ -1,5 +1,6 @@
 import type { CompletedView, PoisonView } from './types';
 import { chapterWord } from './words';
+import { bothLine } from './side';
 import './chapter.css';
 
 interface Props {
@@ -53,12 +54,19 @@ export function ChapterComplete({ completed, nextTitle, poison, onClose }: Props
   const ended = completed.event ? (ENDED[completed.treasureKey] ?? { title: `${completed.treasure} is over`, line: '' }) : null;
   const kept = ended
     ? `${ended.line} ${sharesLine(completed, poison)}`.trim()
-    : (KEPT[completed.treasureKey]?.(completed) ?? `${completed.treasure} is yours for good.`);
+    : completed.sideTreasure
+      ? bothLine(completed)
+      : (KEPT[completed.treasureKey]?.(completed) ?? `${completed.treasure} is yours for good.`);
+  const title = ended
+    ? ended.title
+    : completed.sideTreasure && !completed.yours && completed.sideYours
+      ? `${completed.sideTreasure} is yours`
+      : `${completed.treasure} is yours`;
   return (
     <div className="chapter-shade" role="dialog" aria-modal="true" aria-labelledby="chapter-complete-title">
       <section className={ended?.art ? 'panel chapter-complete chapter-opening' : 'panel chapter-complete'}>
         <p className="chapter-kicker">Chapter {chapterWord(completed.chapter)} complete</p>
-        <h2 id="chapter-complete-title">{ended ? ended.title : `${completed.treasure} is yours`}</h2>
+        <h2 id="chapter-complete-title">{title}</h2>
         {ended?.art && (
           <img src={`${import.meta.env.BASE_URL}art/${ended.art}`} alt={ended.alt ?? ''} width={720} height={440} />
         )}

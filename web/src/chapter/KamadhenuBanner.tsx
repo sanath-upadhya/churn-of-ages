@@ -3,6 +3,7 @@ import type { LossView } from '../raid/types';
 import type { ChapterView, DefenseView } from './types';
 import { shoreFor } from './shore';
 import { championLine, chapterWord } from './words';
+import { activeSide, bothLine, keptLine, locksLine } from './side';
 import './chapter.css';
 
 interface Props {
@@ -27,7 +28,7 @@ export function KamadhenuBanner({ chapter, nowMs, hasRitualGround = true, onAim,
     <section className="kamadhenu" aria-live="polite">
       <Status chapter={chapter} nowMs={nowMs} onAim={onAim} hasRitualGround={hasRitualGround} />
       {unseen && (
-        <DefenseCard defense={unseen} treasure={chapter.treasure} nowMs={nowMs}
+        <DefenseCard defense={unseen} treasure={chapter.treasure} nowMs={nowMs} untimed={!!activeSide(chapter)}
           onWatch={() => onWatchReplay(unseen)} onDismiss={() => onDismissDefense(unseen)} />
       )}
     </section>
@@ -40,7 +41,25 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
   onAim: Props['onAim'];
   hasRitualGround: boolean;
 }) {
+  const status = <TreasureStatus chapter={chapter} nowMs={nowMs} onAim={onAim} hasRitualGround={hasRitualGround} />;
+  const kept = chapter.side && !chapter.side.active && chapter.status !== 'WON' ? keptLine(chapter.side) : null;
+  if (!kept) return status;
+  return (
+    <>
+      {status}
+      <p className="kamadhenu-side">{kept}</p>
+    </>
+  );
+}
+
+function TreasureStatus({ chapter, nowMs, onAim, hasRitualGround }: {
+  chapter: ChapterView;
+  nowMs: number;
+  onAim: Props['onAim'];
+  hasRitualGround: boolean;
+}) {
   const name = chapter.treasure;
+  const side = activeSide(chapter);
   const left = (iso: string | null) => (iso ? formatDuration(secondsUntil(iso, nowMs)) : '');
   switch (chapter.status) {
     case 'AT_ALTAR':
@@ -54,6 +73,7 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
                 ? `You pulled more on the rope, so the first raid window is yours. ${left(chapter.windowEndsAt)} left.`
                 : 'The asuras pulled more on the rope, so the first raid window is theirs.'}
               {chapter.guards.length > 0 && ` Guarded by ${guardLine(chapter.guards)}.`}
+              {side && ` ${locksLine(side)}`}
             </p>
           </div>
           {chapter.altarOpen && (
@@ -69,8 +89,11 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
           <div>
             <h2>The asuras hold {name}</h2>
             <p>
-              Win a raid on their camp to take it. Hold it for {chapter.holdMinutes} minutes to finish
-              chapter {chapterWord(chapter.chapter)}.
+              {side
+                ? `Win a raid on their camp to take it before the ${side.locksWith} rises at ${side.locksAtPercent}%. ${locksLine(side)}`
+                : chapter.rivalKeepsAt
+                  ? `Win a raid on their camp to take it, or they keep it in ${left(chapter.rivalKeepsAt)}. You kept the ${chapter.side?.treasure ?? 'other treasure'}, so chapter ${chapterWord(chapter.chapter)} ends then either way.`
+                  : `Win a raid on their camp to take it. Hold it for ${chapter.holdMinutes} minutes to finish chapter ${chapterWord(chapter.chapter)}.`}
             </p>
           </div>
           <button type="button" onClick={() => onAim('CAMP')}>
@@ -84,7 +107,9 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
           <div>
             <h2>You hold {name}</h2>
             <p>
-              <strong>{left(chapter.holdEndsAt)}</strong> left to hold
+              {side
+                ? `Keep it until the ${side.locksWith} rises at ${side.locksAtPercent}%, and it is yours for good`
+                : <><strong>{left(chapter.holdEndsAt)}</strong> left to hold</>}
               {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}
               {chapter.raidSpeedPercent > 0 && ` · your raiders move ${chapter.raidSpeedPercent}% faster while you hold it`}
               {(chapter.wallBonusPercent ?? 0) > 0 && ` · your walls have ${chapter.wallBonusPercent}% more hit points while you hold him`}.
@@ -150,6 +175,17 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
           </div>
         );
       }
+      if (chapter.side) {
+        const done = chapter.completed.find((c) => c.chapter === chapter.chapter);
+        return (
+          <div className="kamadhenu-status yours">
+            <div>
+              <h2>Chapter {chapterWord(chapter.chapter)} is complete</h2>
+              <p>{done ? bothLine(done) : ''}</p>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="kamadhenu-status yours">
           <div>
@@ -168,10 +204,12 @@ function Status({ chapter, nowMs, onAim, hasRitualGround }: {
   }
 }
 
-function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
+function DefenseCard({ defense, treasure, nowMs, untimed, onWatch, onDismiss }: {
   defense: DefenseView;
   treasure: string;
   nowMs: number;
+  /** Whether the treasure has no hold timer: a side treasure such as the Kaustubha gem. */
+  untimed: boolean;
   onWatch(): void;
   onDismiss(): void;
 }) {
@@ -192,7 +230,9 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
           You lost {yours || 'nobody'}
           {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
           {(defense.wallsBroken ?? 0) > 0 && ` ${wallsLine(defense.wallsBroken ?? 0)}`}
-          {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
+          {defense.tookTreasure && (untimed
+            ? ' Win a raid on their camp to take it back.'
+            : ' Win a raid on their camp to take her back; the hold timer starts over.')}
           {championLine(defense)}
           <span className="hint"> {ago} ago</span>
         </p>
