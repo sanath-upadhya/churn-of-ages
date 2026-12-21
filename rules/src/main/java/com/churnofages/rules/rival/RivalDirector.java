@@ -57,6 +57,8 @@ import java.util.random.RandomGenerator;
  *       walls yet and its camp too spread out to ring, it moves its buildings once into a tighter
  *       layout, the way a player would. Then it lays the ring a straight run at a time, and later
  *       raises every wall together.</li>
+ *   <li><b>Siege:</b> once its siege workshop stands it keeps two Ashma yantras, which go on its
+ *       raids with the rest of its party and break the player's walls.</li>
  *   <li><b>Sprint:</b> close to the chapter's treasure ({@link RivalPacing#sprintWindow()}) it
  *       pulls at {@link RivalPacing#sprintMatch()} of the player's pull, ignoring its lead cap,
  *       to win the first raid window.</li>
@@ -68,6 +70,9 @@ import java.util.random.RandomGenerator;
  * out the same. The only random choice is where to place a new building.
  */
 public final class RivalDirector {
+
+    /** Stone-throwers the rival keeps once it has a siege workshop, for its raids. */
+    static final int STONE_THROWERS_KEPT = 2;
 
     /** How many of the nearest free spots a new building picks from at random. */
     private static final int PLACEMENT_CHOICES = 4;
@@ -127,6 +132,13 @@ public final class RivalDirector {
             currentCamp = riders.result().camp();
             campEvents.addAll(riders.result().events());
             moves.add(riders.move());
+        }
+
+        Planned siege = trainSiege(currentCamp, pacing, now);
+        if (siege != null) {
+            currentCamp = siege.result().camp();
+            campEvents.addAll(siege.result().events());
+            moves.add(siege.move());
         }
         return new Turn(currentCamp, currentChurn, moves, campEvents, churnEvents);
     }
@@ -454,6 +466,30 @@ public final class RivalDirector {
         }
         return applyOrSkip(camp, new TrainUnits(UnitType.NIGHT_RAIDER, count), now,
                 RivalMove.train(now, UnitType.NIGHT_RAIDER, count));
+    }
+
+    /**
+     * Keeps {@link #STONE_THROWERS_KEPT} Ashma yantras once its siege workshop stands, so its raids
+     * can break the player's walls.
+     */
+    private Planned trainSiege(Camp camp, RivalPacing pacing, Instant now) {
+        TrainingStatus status = rules.trainingStatus(camp);
+        if (status.siegeLevel() < 1 || status.siegeQueued() >= status.siegeSlots()) {
+            return null;
+        }
+        UnitSpec thrower = rules.unitCatalog().spec(UnitType.ASHMA_YANTRA);
+        int had = camp.army().count(UnitType.ASHMA_YANTRA) + queued(camp, UnitType.ASHMA_YANTRA);
+        int freeSpace = status.armySpace() - status.armyUsed();
+        int count = Math.min(Math.min(STONE_THROWERS_KEPT, status.siegeCap()) - had, freeSpace / thrower.housing());
+        count = Math.min(count, status.siegeCap() - status.siegeUsed());
+        while (count > 0 && !affordable(camp, times(thrower.cost(), count), pacing.grainReserve())) {
+            count--;
+        }
+        if (count < 1) {
+            return null;
+        }
+        return applyOrSkip(camp, new TrainUnits(UnitType.ASHMA_YANTRA, count), now,
+                RivalMove.train(now, UnitType.ASHMA_YANTRA, count));
     }
 
     /** Grain the next build step costs; 0 when the build order is done. */

@@ -254,6 +254,12 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
             <span className="cost-timber">{result.lootTimber} timber</span>
             {result.lootTapas > 0 && (<>, <span className="cost-tapas">{result.lootTapas} tapas</span></>)}
           </dd>
+          {(result.wallsBroken ?? 0) > 0 && (
+            <>
+              <dt>Walls broken</dt>
+              <dd>{result.wallsBroken}</dd>
+            </>
+          )}
           <dt>You lost</dt>
           <dd>{losses(result.raiderLosses, result.championFell ? raid.champion.name : null)}</dd>
           <dt>Asuras lost</dt>

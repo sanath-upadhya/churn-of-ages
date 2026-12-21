@@ -189,6 +189,7 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
           {theirs ? `${theirs} fell at your camp. ` : ''}
           You lost {yours || 'nobody'}
           {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
+          {(defense.wallsBroken ?? 0) > 0 && ` ${wallsLine(defense.wallsBroken ?? 0)}`}
           {defense.tookTreasure && ' Win a raid on their camp to take her back; the hold timer starts over.'}
           {championLine(defense)}
           <span className="hint"> {ago} ago</span>
@@ -204,6 +205,11 @@ function DefenseCard({ defense, treasure, nowMs, onWatch, onDismiss }: {
       </div>
     </div>
   );
+}
+
+/** The sentence about walls the raid broke, which stay broken until laid again. */
+export function wallsLine(n: number): string {
+  return `They broke ${n} ${n === 1 ? 'wall' : 'walls'}; lay ${n === 1 ? 'it' : 'them'} again to close the ${n === 1 ? 'gap' : 'gaps'}.`;
 }
 
 function lootLine(d: DefenseView): string {
