@@ -15,7 +15,7 @@ export function EventLog({ events, specs, units }: Props) {
         <p className="hint">What happens in your camp shows up here.</p>
       ) : (
         <ol>
-          {events.slice(0, 12).map((e, i) => (
+          {collapseWalls(events).slice(0, 12).map((e, i) => (
             <li key={`${e.at}-${'buildingId' in e ? e.buildingId : e.batchId}-${e.type}-${i}`}>
               <time>{new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
               {'buildingId' in e && e.buildingId
@@ -27,6 +27,28 @@ export function EventLog({ events, specs, units }: Props) {
       )}
     </section>
   );
+}
+
+/**
+ * Walls finished together (a run, or every wall raised at once) read as one line, with their count,
+ * not a line for each wall.
+ */
+export function collapseWalls(events: EventView[]): EventView[] {
+  const out: EventView[] = [];
+  for (const e of events) {
+    const last = out[out.length - 1];
+    if (
+      last && 'buildingId' in last && 'buildingId' in e
+      && e.type === 'UPGRADE_FINISHED' && last.type === 'UPGRADE_FINISHED'
+      && e.buildingType === 'WALL' && last.buildingType === 'WALL'
+      && e.at === last.at && e.level === last.level
+    ) {
+      out[out.length - 1] = { ...last, count: (last.count ?? 1) + 1 };
+    } else {
+      out.push(e);
+    }
+  }
+  return out;
 }
 
 function describeTraining(e: EventView, names: Map<string, string>): string {
@@ -55,6 +77,15 @@ function describe(e: EventView, name: string): string {
     case 'UPGRADE_STARTED':
       return `Started upgrading ${name} to level ${e.level}.`;
     case 'UPGRADE_FINISHED':
+      if ((e.count ?? 1) > 1) {
+        return e.level === 1 ? `${e.count} walls are built.` : `${e.count} walls reached level ${e.level}.`;
+      }
       return e.level === 1 ? `${name} is built.` : `${name} reached level ${e.level}.`;
+    case 'WALLS_PLACED':
+      return `Started laying a run of ${e.count ?? 1} walls.`;
+    case 'WALLS_RAISED':
+      return `Started raising ${e.count ?? 1} walls to level ${e.level}.`;
+    case 'BUILDING_MOVED':
+      return `Moved ${name}.`;
   }
 }

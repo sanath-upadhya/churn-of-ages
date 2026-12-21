@@ -46,7 +46,7 @@ public final class CampMapper {
                 doc.getBuilders(),
                 doc.getNextBuildingNumber(),
                 doc.getBuildings().stream()
-                        .map(b -> new Building(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt()))
+                        .map(b -> new Building(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt(), b.job()))
                         .toList(),
                 resources,
                 toArmy(doc.getArmy()),
@@ -62,7 +62,7 @@ public final class CampMapper {
         doc.setBuilders(camp.builders());
         doc.setNextBuildingNumber(camp.nextBuildingNumber());
         doc.setBuildings(camp.buildings().stream()
-                .map(b -> new BuildingDoc(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt()))
+                .map(b -> new BuildingDoc(b.id(), b.type(), b.x(), b.y(), b.level(), b.upgradeFinishesAt(), b.job()))
                 .toList());
         Map<String, ResourceDoc> resources = new LinkedHashMap<>();
         for (Resource resource : Resource.values()) {

@@ -39,6 +39,8 @@ export function App() {
   const [events, setEvents] = useState<EventView[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placing, setPlacing] = useState<BuildingType | null>(null);
+  /** The building picked up to move, by id. */
+  const [moving, setMoving] = useState<string | null>(null);
   // Picking a poisoned tile of the camp to cleanse, in chapter three.
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -145,10 +147,11 @@ export function App() {
             selectedId,
             placing: placing ? specs.get(placing) ?? null : null,
             picking,
+            moving: moving ? state.camp.buildings.find((b) => b.id === moving) ?? null : null,
             ropeShift: ropeWorkers === null || ropeSlots === null ? null : { workers: ropeWorkers, slots: ropeSlots },
           }
         : null,
-    [state, catalog, specs, nowMs, selectedId, placing, picking, ropeWorkers, ropeSlots],
+    [state, catalog, specs, nowMs, selectedId, placing, picking, moving, ropeWorkers, ropeSlots],
   );
 
   const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
@@ -172,13 +175,26 @@ export function App() {
         if (await cleanse(x, y)) setPicking(false);
         return;
       }
+      if (moving) {
+        const id = moving;
+        if (await run(() => api.moveBuilding(id, x, y))) setMoving(null);
+        return;
+      }
       if (!placing) return;
       const type = placing;
       if (await run(() => api.placeBuilding(type, x, y))) {
         setPlacing(null);
       }
     },
-    [placing, picking, busy, run, cleanse, state],
+    [placing, picking, moving, busy, run, cleanse, state],
+  );
+
+  const onWallRun = useCallback(
+    async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      if (busy || placing !== 'WALL') return;
+      if (await run(() => api.placeWallRun(from.x, from.y, to.x, to.y))) setPlacing(null);
+    },
+    [placing, busy, run],
   );
   // Nothing left to cleanse once the poison is gone.
   useEffect(() => {
@@ -297,6 +313,7 @@ export function App() {
                 <CampMap
                   view={sceneView}
                   onTileClick={onTileClick}
+                  onWallRun={onWallRun}
                   onBuildingClick={(id) => {
                     setSelectedId(id);
                     setPlacing(null);
@@ -304,6 +321,7 @@ export function App() {
                   onCancelPlacing={() => {
                     setPlacing(null);
                     setPicking(false);
+                    setMoving(null);
                   }}
                 />
               </Suspense>
@@ -317,8 +335,17 @@ export function App() {
                     spec={specs.get(selected.type)!}
                     nowMs={nowMs}
                     busy={busy}
+                    moving={moving === selected.id}
                     onUpgrade={(id) => void run(() => api.upgradeBuilding(id))}
-                    onClose={() => setSelectedId(null)}
+                    onRaiseWalls={(level) => void run(() => api.raiseWalls(level))}
+                    onMove={(on) => {
+                      setMoving(on ? selected.id : null);
+                      if (on) setPlacing(null);
+                    }}
+                    onClose={() => {
+                      setSelectedId(null);
+                      setMoving(null);
+                    }}
                   />
                   {(selected.type === 'BARRACKS' || selected.type === 'STABLE') && (
                     <BarracksPanel

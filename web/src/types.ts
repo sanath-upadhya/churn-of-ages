@@ -15,6 +15,8 @@ export interface BuildingView {
   y: number;
   level: number;
   upgradeFinishesAt: string | null;
+  /** The shared builder job this build is part of, such as a run of walls; null when it is its own. */
+  job?: string | null;
 }
 
 export interface ResourceView {
@@ -79,12 +81,15 @@ export interface ArmyView {
 export type EventView = BuildingEventView | TrainingEventView;
 
 export interface BuildingEventView {
-  type: 'BUILDING_PLACED' | 'UPGRADE_STARTED' | 'UPGRADE_FINISHED';
+  type: 'BUILDING_PLACED' | 'UPGRADE_STARTED' | 'UPGRADE_FINISHED' | 'WALLS_PLACED' | 'WALLS_RAISED' | 'BUILDING_MOVED';
   at: string;
+  /** For a run of walls or walls raised together, the shared builder job. */
   buildingId: string;
   buildingType: BuildingType;
   level: number | null;
   finishesAt: string | null;
+  /** How many walls a run or a raise covered. */
+  count?: number | null;
 }
 
 export interface TrainingEventView {

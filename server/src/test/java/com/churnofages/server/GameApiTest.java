@@ -148,6 +148,49 @@ class GameApiTest {
                 .andExpect(jsonPath("$.camp.tapasCap").value(0));
     }
 
+    @Test
+    void aRunOfWallsIsOneBuildAndAFinishedBuildingCanMove() throws Exception {
+        command("""
+                {"type":"PLACE_WALL_RUN","payload":{"x":2,"y":3,"toX":2,"toY":9}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.camp.buildings.length()").value(8))
+                .andExpect(jsonPath("$.camp.buildings[1].job").value("run-b2"))
+                .andExpect(jsonPath("$.camp.buildings[7].upgradeFinishesAt").value("2026-12-18T00:01:10Z"))
+                .andExpect(jsonPath("$.camp.resources.TIMBER.amount").value(325.0))
+                .andExpect(jsonPath("$.events[0].type").value("WALLS_PLACED"))
+                .andExpect(jsonPath("$.events[0].count").value(7));
+        command("""
+                {"type":"PLACE_WALL_RUN","payload":{"x":4,"y":3,"toX":6,"toY":5}}
+                """)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_STRAIGHT"));
+
+        clock.advance(Duration.ofSeconds(70));
+        command("""
+                {"type":"MOVE_BUILDING","payload":{"buildingId":"b2","x":5,"y":3}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.camp.buildings[1].x").value(5))
+                .andExpect(jsonPath("$.events[?(@.type == 'BUILDING_MOVED')]").exists());
+        command("""
+                {"type":"RAISE_WALLS","payload":{"level":1}}
+                """)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CAPPED_BY_SABHA"));
+        command("""
+                {"type":"RAISE_WALLS","payload":{}}
+                """)
+                .andExpect(status().isBadRequest());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions command(String body) throws Exception {
+        return mvc.perform(post("/api/commands")
+                .with(player())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
     private org.springframework.test.web.servlet.ResultActions place(String type, int x, int y) throws Exception {
         String body = """
                 {"type":"PLACE_BUILDING","payload":{"buildingType":"%s","x":%d,"y":%d}}
