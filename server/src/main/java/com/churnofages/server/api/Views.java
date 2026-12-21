@@ -49,7 +49,8 @@ public final class Views {
             List<BuildingView> buildings,
             Map<Resource, ResourceView> resources,
             ArmyView army,
-            List<Treasure> treasures) {
+            List<Treasure> treasures,
+            List<TileView> poisoned) {
 
         static CampView of(Camp camp, long storageCap, long tapasCap, TrainingStatus training) {
             Map<Resource, ResourceView> resources = new EnumMap<>(Resource.class);
@@ -60,8 +61,16 @@ public final class Views {
             return new CampView(camp.faction(), camp.mapWidth(), camp.mapHeight(), camp.builders(),
                     camp.buildersBusy(), storageCap, tapasCap,
                     camp.buildings().stream().map(BuildingView::of).toList(), resources,
-                    ArmyView.of(camp, training), camp.treasures().stream().sorted().toList());
+                    ArmyView.of(camp, training), camp.treasures().stream().sorted().toList(),
+                    camp.poisoned().stream()
+                            .sorted(java.util.Comparator.comparingInt(com.churnofages.rules.model.Tile::y)
+                                    .thenComparingInt(com.churnofages.rules.model.Tile::x))
+                            .map(t -> new TileView(t.x(), t.y())).toList());
         }
+    }
+
+    /** One tile of a camp's map. */
+    public record TileView(int x, int y) {
     }
 
     /**

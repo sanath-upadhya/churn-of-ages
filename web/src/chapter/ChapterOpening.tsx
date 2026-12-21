@@ -60,6 +60,69 @@ export function ChapterOpening({ chapter, title, onBegin }: Props) {
   );
 }
 
+/** What each event says once when it rises, keyed by the event. */
+const RISINGS: Record<string, Opening & { title: string }> = {
+  HALAHALA: {
+    title: 'Halahala, the poison',
+    art: 'story-chapter-3.svg',
+    alt: 'A column of black poison boils up from the darkened ocean beside Mount Mandara, and the devas and asuras fall back on both shores.',
+    lines: [
+      'The ocean turns black, and a poison boils up that could burn the three worlds.',
+      'It spreads over both camps, and fields and timber yards on it make half as much.',
+      'Nothing new can be built where it lies. Containing it will cost grain and tapas.',
+    ],
+    news: 'The meter stops here until the poison is contained.',
+  },
+};
+
+interface RisingProps {
+  chapter: number;
+  event: string;
+  onClose(): void;
+}
+
+/** Shown once when a chapter's event, such as the poison, rises. */
+export function EventRising({ chapter, event, onClose }: RisingProps) {
+  const rising = RISINGS[event];
+  if (!rising) return null;
+  return (
+    <div className="chapter-shade" role="dialog" aria-modal="true" aria-labelledby="event-rising-title">
+      <section className="panel chapter-opening">
+        <p className="chapter-kicker">Chapter {chapterWord(chapter)}</p>
+        <h2 id="event-rising-title">{rising.title}</h2>
+        <img src={`${import.meta.env.BASE_URL}art/${rising.art}`} alt={rising.alt} width={720} height={440} />
+        {rising.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <p className="chapter-news">{rising.news}</p>
+        <button type="button" onClick={onClose}>
+          Back to camp
+        </button>
+      </section>
+    </div>
+  );
+}
+
+export function hasRising(event: string): boolean {
+  return event in RISINGS;
+}
+
+export function risingSeen(event: string): boolean {
+  try {
+    return window.localStorage.getItem(`churn-of-ages.${event.toLowerCase()}-rising-seen`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markRisingSeen(event: string): void {
+  try {
+    window.localStorage.setItem(`churn-of-ages.${event.toLowerCase()}-rising-seen`, '1');
+  } catch {
+    // Private mode: the card may show again next visit, which is fine.
+  }
+}
+
 export function hasOpening(chapter: number): boolean {
   return chapter in OPENINGS;
 }

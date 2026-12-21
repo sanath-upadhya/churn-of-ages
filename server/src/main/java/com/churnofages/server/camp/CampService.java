@@ -93,6 +93,29 @@ public class CampService {
         }
     }
 
+    /**
+     * Applies a change worked out by other rules to the camp as it was last saved, before it is
+     * settled to now, then settles and saves it. For changes that took effect at earlier moments,
+     * such as the poison spreading while the player was away: {@code change} can settle the camp
+     * up to each moment itself. It may run more than once if another change lands first.
+     */
+    public Snapshot changeBeforeSettling(String playerId, BiFunction<Camp, Instant, Camp> change) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampDocument doc = loadOrCreate(playerId, now);
+            Camp changed = change.apply(CampMapper.toCamp(doc), now);
+            CommandResult settled = rules.settle(changed, now);
+            try {
+                save(doc, settled.camp());
+                return new Snapshot(settled, now);
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
     public long storageCap(Camp camp) {
         return rules.storageCap(camp);
     }

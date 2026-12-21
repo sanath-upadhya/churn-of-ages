@@ -27,6 +27,31 @@ export function wallRun(x: number, y: number, walls: Set<string>): WallRun {
 
 const SCAFFOLD_SIZES = new Set(['1x1', '2x2', '3x2', '3x3', '4x4']);
 
+/**
+ * How a poisoned tile is drawn: fully covered when at least two of its four neighbours are
+ * poisoned too, so a patch reads as one stain, and thinner at the patch's edge.
+ */
+export function poisonArt(x: number, y: number, poisoned: Set<string>): 'poison-full' | 'poison-edge' {
+  const around = [tileKey(x - 1, y), tileKey(x + 1, y), tileKey(x, y - 1), tileKey(x, y + 1)]
+    .filter((k) => poisoned.has(k)).length;
+  return around >= 2 ? 'poison-full' : 'poison-edge';
+}
+
+/** The set of poisoned tiles, for looking up a tile's neighbours. */
+export function poisonTiles(tiles: { x: number; y: number }[]): Set<string> {
+  return new Set(tiles.map((t) => tileKey(t.x, t.y)));
+}
+
+/** Whether any tile under a building is poisoned. */
+export function onPoison(b: { x: number; y: number }, width: number, height: number, poisoned: Set<string>): boolean {
+  for (let dx = 0; dx < width; dx++) {
+    for (let dy = 0; dy < height; dy++) {
+      if (poisoned.has(tileKey(b.x + dx, b.y + dy))) return true;
+    }
+  }
+  return false;
+}
+
 /** Which side's camp a building belongs to; the asura rival's camp has its own drawings. */
 export type Faction = 'DEVA' | 'ASURA';
 

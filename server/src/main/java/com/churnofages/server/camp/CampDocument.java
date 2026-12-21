@@ -37,6 +37,8 @@ public class CampDocument {
     private ArmyDoc army;
     /** Treasures the camp holds, such as Kamadhenu. Missing on camps saved before treasures existed. */
     private List<Treasure> treasures;
+    /** Tiles Halahala's poison covers, as [x, y] pairs. Missing on camps saved before the poison. */
+    private List<List<Integer>> poisoned;
 
     /** Stops a rival turn and a player command from overwriting each other. */
     @Version
@@ -77,6 +79,8 @@ public class CampDocument {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public ArmyDoc getArmy() { return army; }
     public void setArmy(ArmyDoc army) { this.army = army; }
+    public List<List<Integer>> getPoisoned() { return poisoned; }
+    public void setPoisoned(List<List<Integer>> poisoned) { this.poisoned = poisoned; }
     public List<Treasure> getTreasures() { return treasures; }
     public void setTreasures(List<Treasure> treasures) { this.treasures = treasures; }
     public Long getVersion() { return version; }

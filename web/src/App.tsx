@@ -17,7 +17,9 @@ import type { RaidTarget } from './raid/types';
 import { useChapter } from './chapter/useChapter';
 import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
-import { ChapterOpening, hasOpening, markOpeningSeen, openingSeen } from './chapter/ChapterOpening';
+import {
+  ChapterOpening, EventRising, hasOpening, hasRising, markOpeningSeen, markRisingSeen, openingSeen, risingSeen,
+} from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
 import { startLive, stopLive, usePollingFallback, useReconnectingNote } from './live/connection';
 
@@ -177,6 +179,12 @@ export function App() {
   const showOpening = useMemo(
     () => !!chapter && !completeCard && hasOpening(chapter.chapter) && !openingSeen(chapter.chapter),
     [chapter?.chapter, completeCard, cardsSeen],
+  );
+  // Then, once, the card for an event such as the poison when it rises.
+  const showRising = useMemo(
+    () => !!chapter && !completeCard && !showOpening && chapter.status === 'EVENT'
+      && hasRising(chapter.treasureKey) && !risingSeen(chapter.treasureKey),
+    [chapter?.status, chapter?.treasureKey, completeCard, showOpening, cardsSeen],
   );
 
   const finished = raid.raid;
@@ -351,6 +359,16 @@ export function App() {
           title={chapter.title}
           onBegin={() => {
             markOpeningSeen(chapter.chapter);
+            setCardsSeen((n) => n + 1);
+          }}
+        />
+      )}
+      {showRising && chapter && (
+        <EventRising
+          chapter={chapter.chapter}
+          event={chapter.treasureKey}
+          onClose={() => {
+            markRisingSeen(chapter.treasureKey);
             setCardsSeen((n) => n + 1);
           }}
         />

@@ -38,6 +38,13 @@ export interface CampView {
   army: ArmyView;
   /** Treasures from the churn the camp holds, such as KAMADHENU. */
   treasures: string[];
+  /** Tiles Halahala's poison covers in chapter three. */
+  poisoned: TileView[];
+}
+
+export interface TileView {
+  x: number;
+  y: number;
 }
 
 export interface BatchView {

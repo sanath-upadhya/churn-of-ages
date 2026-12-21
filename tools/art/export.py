@@ -68,6 +68,11 @@ def main():
     # Chapter three: the ritual grounds, deva and asura, on the same 2 x 2 footprint.
     art['ritual-ground'] = building('ritual-ground', Y.ritual_ground(), 2, 2, 70)
     art['asura-ritual-ground'] = building('asura-ritual-ground', Y.asura_ritual_ground(), 2, 2, 70)
+    # Halahala on the map: one tile just reached and one fully covered, and the fumes over a
+    # 2 x 2 field or timber yard standing on it.
+    art['poison-edge'] = building('poison-edge', Y.poison_tile('edge', 3), 1, 1, 30)
+    art['poison-full'] = building('poison-full', Y.poison_tile('full', 5), 1, 1, 30)
+    art['fume-2x2'] = building('fume-2x2', Y.fume_over(2, 2, 34), 2, 2, 60)
     # The horse's raid map: the dais with the horse on it, and the snare stakes. The game draws the
     # ropes from each standing stake to the horse.
     art['dais-horse'] = building('dais-horse', X.dais_with_horse(), 3, 3, 96)

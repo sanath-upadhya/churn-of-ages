@@ -56,7 +56,8 @@ public final class ChapterViews {
             long holdMinutes,
             List<GuardView> guards,
             List<DefenseView> defenses,
-            List<CompletedView> completed) {
+            List<CompletedView> completed,
+            PoisonView poison) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -75,7 +76,8 @@ public final class ChapterViews {
                     chapter.treasure().raidSpeedPercent(),
                     chapter.settings().holdToWin().toMinutes(), guards,
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
-                    snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList());
+                    snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
+                    PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()));
         }
 
         private static String status(TreasureState s) {
@@ -97,6 +99,28 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * Halahala, the poison, in chapter three; null until it rises. Containment is out of
+     * {@code goal} points from both sides together.
+     *
+     * @param yourTiles      tiles it covers in your camp
+     * @param rivalTiles     tiles it covers in the rival's camp
+     * @param nextSpreadAt   when it next spreads one tile further in each camp; null once contained
+     * @param percent        containment so far, from 0 to 100
+     * @param slowAtPercent  containment from which it spreads half as often
+     */
+    public record PoisonView(Instant roseAt, int yourTiles, int rivalTiles, Instant nextSpreadAt, int yourOffered,
+                             int rivalOffered, int goal, int percent, int slowAtPercent, Instant containedAt) {
+        static PoisonView of(com.churnofages.rules.chapter.Poison p, com.churnofages.rules.chapter.PoisonSettings s) {
+            if (p == null) {
+                return null;
+            }
+            return new PoisonView(p.roseAt(), p.playerTiles().size(), p.rivalTiles().size(), p.nextSpreadAt(),
+                    p.playerOffered(), p.rivalOffered(), s.goal(), s.percent(p.offered()), s.slowAtPercent(),
+                    p.containedAt());
+        }
     }
 
     /**

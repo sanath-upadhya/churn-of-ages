@@ -45,3 +45,7 @@
 .chapter-opening p { margin: 0; }
 .chapter-opening .chapter-news { font-weight: 700; margin-top: 6px; }
 .chapter-opening button { justify-self: end; }
+
+/* Halahala, the poison, in chapter three. */
+.kamadhenu-status.poison { background: #2e2347; color: #f3e7cf; border-left-color: #6a4c93; }
+.kamadhenu-status.poison h2 { color: #b6d46a; }

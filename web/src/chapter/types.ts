@@ -60,6 +60,26 @@ export interface ChapterView {
   defenses: DefenseView[];
   /** The chapters won so far, oldest first. */
   completed: CompletedView[];
+  /** Halahala, the poison, in chapter three; null until it rises. */
+  poison: PoisonView | null;
+}
+
+/** The poison: the tiles it covers in each camp and how far it is contained. */
+export interface PoisonView {
+  roseAt: string;
+  yourTiles: number;
+  rivalTiles: number;
+  /** When it next spreads one tile further in each camp; null once contained. */
+  nextSpreadAt: string | null;
+  yourOffered: number;
+  rivalOffered: number;
+  /** Containment points, from both sides together, that end it. */
+  goal: number;
+  /** Containment so far, from 0 to 100. */
+  percent: number;
+  /** Containment from which it spreads half as often. */
+  slowAtPercent: number;
+  containedAt: string | null;
 }
 
 /** A chapter you have won: its treasure is yours for good, or its event is over. */
