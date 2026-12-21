@@ -39,6 +39,7 @@ public final class ChapterViews {
      *                     own (treasureKey, status and so on), and it has no hold timer
      * @param rivalKeepsAt while the rival holds the chapter's treasure and may keep it (in chapter five,
      *                     once you keep the gem): when it keeps it and the chapter ends; null otherwise
+     * @param astras       from chapter five: what tapas buys the champion in a raid; null before
      */
     public record ChapterView(
             Instant serverTime,
@@ -66,7 +67,8 @@ public final class ChapterViews {
             List<CompletedView> completed,
             PoisonView poison,
             SideView side,
-            Instant rivalKeepsAt) {
+            Instant rivalKeepsAt,
+            AstrasView astras) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -90,7 +92,7 @@ public final class ChapterViews {
                     defenses.stream().map(d -> DefenseView.of(d, rules)).toList(),
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
                     PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
-                    SideView.of(chapter, snapshot), snapshot.rivalKeepsAt());
+                    SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter));
         }
 
         static String status(TreasureState s) {
@@ -112,6 +114,23 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * What tapas buys the champion in a raid, from chapter five: the first astra blast is free, and
+     * each one after it, up to {@code maxBlasts} in all, costs {@code tapasPerExtra}, paid when the
+     * raid ends. A blast needs {@code rechargeSeconds} before the next.
+     */
+    public record AstrasView(int maxBlasts, long tapasPerExtra, int rechargeSeconds) {
+        static AstrasView of(ChapterSpec chapter) {
+            if (chapter.number() < com.churnofages.rules.raid.AstraPower.FROM_CHAPTER) {
+                return null;
+            }
+            long tickMillis = com.churnofages.rules.raid.RaidSettings.standard().tickMillis();
+            return new AstrasView(com.churnofages.rules.raid.AstraPower.MAX_BLASTS,
+                    com.churnofages.rules.raid.AstraPower.TAPAS_PER_EXTRA,
+                    (int) (com.churnofages.rules.raid.AstraPower.RECHARGE_TICKS * tickMillis / 1000));
+        }
     }
 
     /**

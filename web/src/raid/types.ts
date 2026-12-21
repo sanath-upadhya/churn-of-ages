@@ -32,10 +32,21 @@ export interface AstraView {
   description: string;
   /** Blast radius in tiles. */
   radius: number;
+  /** Every blast allowed in this raid has been fired. */
   used: boolean;
+  /** The latest blast's tick and spot. */
   firedAtTick: number | null;
   x: number | null;
   y: number | null;
+  /** Blasts allowed in this raid, the free one included: more than 1 from chapter five, bought with tapas. */
+  blasts?: number;
+  /** Blasts fired so far. */
+  fired?: number;
+  rechargeTicks?: number;
+  /** When the next blast may be fired; null with none left. */
+  readyAtTick?: number | null;
+  /** Tapas for each blast after the first, paid when the raid ends. */
+  tapasPerExtra?: number;
 }
 
 /** Positions are in map tiles; fighters stand at fractional tiles. */
@@ -86,6 +97,8 @@ export interface ResultView {
   championFell: boolean;
   /** The defender's walls broken in the raid; they stay broken. */
   wallsBroken?: number;
+  /** Tapas paid for astra blasts after the first (chapter five on). */
+  astraTapas?: number;
 }
 
 export interface RaidView {

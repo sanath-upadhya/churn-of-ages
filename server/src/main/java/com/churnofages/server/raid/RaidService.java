@@ -2,6 +2,7 @@ package com.churnofages.server.raid;
 
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.AstraPower;
 import com.churnofages.rules.raid.Battle;
 import com.churnofages.rules.raid.RaidInput;
 import com.churnofages.rules.raid.RaidResult;
@@ -192,6 +193,9 @@ public class RaidService {
         doc.setRaiderSpeedPercent(rules.speedPercent(raider));
         // From chapter three Durjaya guards the asura Sabha when you raid their camp.
         doc.setAsuraChampion(!altar && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
+        // From chapter five, tapas buys the champion extra astra blasts, paid when the raid ends.
+        doc.setAstra(RaidMapper.toDoc(chapter.chapter().number() >= AstraPower.FROM_CHAPTER
+                ? rules.astraPower(raider) : AstraPower.ONE));
         doc.setAttackers(RaidMapper.names(new RaidSetup(0, defender, troops).attackers()));
         doc.setDefender(RivalMapper.toCampDoc(defender));
         doc.setInputs(new ArrayList<>());

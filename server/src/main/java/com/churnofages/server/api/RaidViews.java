@@ -99,9 +99,11 @@ public final class RaidViews {
                     settings.maxDropPerInput(),
                     troops,
                     new ChampionView(c.name(), c.description(), c.hitpoints(), battle.championState().name()),
-                    new AstraView(a.name(), a.description(), a.radius(), blast != null,
+                    new AstraView(a.name(), a.description(), a.radius(), battle.astrasLeft() == 0,
                             blast == null ? null : blast.tick(), blast == null ? null : blast.x(),
-                            blast == null ? null : blast.y()),
+                            blast == null ? null : blast.y(), battle.setup().astra().blasts(),
+                            battle.astraBlasts().size(), battle.setup().astra().rechargeTicks(),
+                            battle.astraReadyAtTick(), battle.setup().astra().tapasPerExtra()),
                     battle.destructionPercent(),
                     battle.lootGrain(),
                     battle.lootTimber(),
@@ -123,8 +125,16 @@ public final class RaidViews {
     public record ChampionView(String name, String description, int hitpoints, String state) {
     }
 
+    /**
+     * The champion's astra. {@code used} is true once every blast allowed is fired; {@code firedAtTick},
+     * {@code x} and {@code y} are the latest blast's. From chapter five tapas buys extra blasts:
+     * {@code blasts} counts all allowed (the free one included), {@code fired} those fired so far,
+     * {@code readyAtTick} is when the next may be fired (null with none left), and
+     * {@code tapasPerExtra} what each blast after the first costs, paid when the raid ends.
+     */
     public record AstraView(String name, String description, double radius, boolean used, Long firedAtTick,
-                            Double x, Double y) {
+                            Double x, Double y, int blasts, int fired, int rechargeTicks, Long readyAtTick,
+                            long tapasPerExtra) {
     }
 
     /** {@code side} is RAIDER or DEFENDER; {@code type} is null for the champion. */
@@ -151,11 +161,12 @@ public final class RaidViews {
     /** How the raid ended. {@code reason} is TIME_UP, RETREAT, ALL_DESTROYED or RAIDERS_GONE. */
     public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
                              long lootGrain, long lootTimber, long lootTapas, List<LossView> raiderLosses,
-                             List<LossView> defenderLosses, boolean championFell, int wallsBroken) {
+                             List<LossView> defenderLosses, boolean championFell, int wallsBroken,
+                             long astraTapas) {
         static ResultView of(RaidResult r, Rules rules) {
             return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
-                    r.championFell(), r.wallsBroken().size());
+                    r.championFell(), r.wallsBroken().size(), r.astraTapas());
         }
     }
 

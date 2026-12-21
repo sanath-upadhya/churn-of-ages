@@ -81,6 +81,15 @@ export interface ChapterView {
    * gem): when they keep it and the chapter ends. Null otherwise.
    */
   rivalKeepsAt?: string | null;
+  /** From chapter five: what tapas buys your champion in a raid. Null before. */
+  astras?: AstrasView | null;
+}
+
+/** The first astra blast in a raid is free; tapas buys more, up to maxBlasts, each after a recharge. */
+export interface AstrasView {
+  maxBlasts: number;
+  tapasPerExtra: number;
+  rechargeSeconds: number;
 }
 
 /** Where a chapter's side treasure stands. KEPT_BY_YOU / KEPT_BY_RIVAL once it has locked. */

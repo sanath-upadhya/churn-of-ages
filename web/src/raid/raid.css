@@ -28,6 +28,11 @@ button.raid-card:disabled { background: #e4d8c0; color: #7a6c5e; }
 .raid-card-name { font-family: var(--display); font-size: 17px; font-weight: 400; }
 .raid-card-count { font-size: 14px; font-variant-numeric: tabular-nums; }
 .raid-card-note { font-size: 12px; opacity: 0.8; }
+.astra-pips { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+.astra-pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); background: var(--ochre); }
+.astra-pip.charging { background: conic-gradient(var(--red) 0 60%, var(--cream) 60%); }
+.astra-pip.waiting { background: var(--cream); }
+.astra-pip.spent { background: #c9bfa9; border-color: #8a7d68; }
 .raid-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .raid-end .hint { margin: 0; }
 button.raid-end-button { background: var(--ink); }

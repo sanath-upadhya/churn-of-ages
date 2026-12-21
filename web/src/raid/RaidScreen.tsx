@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RaidMap } from './RaidMap';
 import { clock, dropCount, inDropZone, secondsLeft } from './dropZone';
 import { isSnareMap, snaresCut } from '../chapter/shore';
+import { astraCard } from './astra';
 import type { LossView, RaidInputBody, RaidTool, RaidView } from './types';
 import './raid.css';
 
@@ -43,6 +44,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [nowMs, setNowMs] = useState(serverNow());
   const active = raid.status === 'ACTIVE';
+  const astra = astraCard(raid.astra, raid.champion, raid.tick, raid.tickMillis);
 
   useEffect(() => {
     if (!active) return;
@@ -57,7 +59,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
       !active ||
       (tool.kind === 'troop' && (raid.troops.find((t) => t.type === tool.unit)?.remaining ?? 0) === 0) ||
       (tool.kind === 'champion' && raid.champion.state !== 'READY') ||
-      (tool.kind === 'astra' && (raid.astra.used || raid.champion.state !== 'ON_FIELD'));
+      (tool.kind === 'astra' && !astraCard(raid.astra, raid.champion, raid.tick, raid.tickMillis).canFire);
     if (done) setTool(null);
   }, [tool, raid, active]);
 
@@ -179,14 +181,21 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
         <button
           type="button"
           className={`raid-card astra${tool?.kind === 'astra' ? ' picked' : ''}`}
-          disabled={!active || raid.astra.used || raid.champion.state !== 'ON_FIELD'}
+          disabled={!active || !astra.canFire}
           aria-pressed={tool?.kind === 'astra'}
           title={raid.astra.description}
           onClick={() => setTool(tool?.kind === 'astra' ? null : { kind: 'astra' })}
         >
-          <span className="raid-card-name">{raid.astra.name}</span>
-          <span className="raid-card-count">{astraLine(raid)}</span>
-          <span className="raid-card-note">Fire once</span>
+          <span className="raid-card-name">
+            {raid.astra.name}
+            {astra.pips.length > 1 && (
+              <span className="astra-pips" aria-label={`${astra.pips.filter((p) => p !== 'spent').length} of ${astra.pips.length} blasts left`}>
+                {astra.pips.map((p, i) => <span key={i} className={`astra-pip ${p}`} />)}
+              </span>
+            )}
+          </span>
+          <span className="raid-card-count">{astra.line}</span>
+          <span className="raid-card-note">{astra.note}</span>
         </button>
         </>
         )}
@@ -260,6 +269,12 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
               <dd>{result.wallsBroken}</dd>
             </>
           )}
+          {(result.astraTapas ?? 0) > 0 && (
+            <>
+              <dt>Extra astra blasts</dt>
+              <dd><span className="cost-tapas">{result.astraTapas} tapas</span> paid</dd>
+            </>
+          )}
           <dt>You lost</dt>
           <dd>{losses(result.raiderLosses, result.championFell ? raid.champion.name : null)}</dd>
           <dt>Asuras lost</dt>
@@ -292,12 +307,6 @@ function championLine(raid: RaidView): string {
   }
 }
 
-function astraLine(raid: RaidView): string {
-  if (raid.astra.used) return 'Fired';
-  if (raid.champion.state === 'READY') return `Land ${raid.champion.name} first`;
-  if (raid.champion.state === 'FALLEN') return `Lost with ${raid.champion.name}`;
-  return 'Ready';
-}
 
 function hintFor(raid: RaidView, tool: RaidTool | null): string {
   if (raid.status !== 'ACTIVE') return 'The raid is over.';

@@ -22,7 +22,17 @@ final class RaidMapper {
 
     static RaidSetup setup(RaidDocument doc) {
         return new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()), units(doc.getAttackers()),
-                doc.getRaiderSpeedPercent(), doc.isAsuraChampion());
+                doc.getRaiderSpeedPercent(), doc.isAsuraChampion(), astra(doc.getAstra()));
+    }
+
+    static com.churnofages.rules.raid.AstraPower astra(RaidDocument.AstraDoc d) {
+        return d == null ? com.churnofages.rules.raid.AstraPower.ONE
+                : new com.churnofages.rules.raid.AstraPower(d.blasts(), d.rechargeTicks(), d.tapasPerExtra());
+    }
+
+    static RaidDocument.AstraDoc toDoc(com.churnofages.rules.raid.AstraPower a) {
+        return a == null || a.equals(com.churnofages.rules.raid.AstraPower.ONE) ? null
+                : new RaidDocument.AstraDoc(a.blasts(), a.rechargeTicks(), a.tapasPerExtra());
     }
 
     static List<RaidInput> inputs(RaidDocument doc) {
@@ -51,13 +61,14 @@ final class RaidMapper {
     static ResultDoc toDoc(RaidResult r) {
         return new ResultDoc(r.reason().name(), r.endTick(), r.destructionPercent(), r.sabhaDestroyed(), r.victory(),
                 r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell(),
-                r.lootTapas(), r.wallsBroken());
+                r.lootTapas(), r.wallsBroken(), r.astraTapas() == 0 ? null : r.astraTapas());
     }
 
     static RaidResult toResult(ResultDoc d) {
         return new RaidResult(Battle.EndReason.valueOf(d.reason()), d.endTick(), d.destructionPercent(),
                 d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), d.lootTapas(), units(d.attackerLosses()),
-                units(d.defenderLosses()), d.championFell(), d.wallsBroken() == null ? List.of() : d.wallsBroken());
+                units(d.defenderLosses()), d.championFell(), d.wallsBroken() == null ? List.of() : d.wallsBroken(),
+                d.astraTapasPaid());
     }
 
     static Map<String, Integer> names(Map<UnitType, Integer> units) {

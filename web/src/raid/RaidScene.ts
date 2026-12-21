@@ -405,8 +405,10 @@ export class RaidScene extends Phaser.Scene {
     const { raid } = this.view!;
     const a = raid.astra;
     if (!a.used || a.x === null || a.y === null || a.firedAtTick === null) return;
-    if (this.blastShownFor === raid.id) return;
-    this.blastShownFor = raid.id;
+    // Each blast plays once: from chapter five a raid can have up to three.
+    const key = `${raid.id}:${a.fired ?? 1}:${a.firedAtTick}`;
+    if (this.blastShownFor === key) return;
+    this.blastShownFor = key;
     const ticksAgo = raid.tick - a.firedAtTick;
     if (ticksAgo * raid.tickMillis > 2_000) return;
     const c = gridToScreen(this.grid, a.x, a.y);

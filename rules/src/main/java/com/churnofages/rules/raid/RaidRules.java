@@ -75,6 +75,15 @@ public final class RaidRules {
         return raider.treasures().stream().mapToInt(t -> t.raidSpeedPercent()).sum();
     }
 
+    /**
+     * The astra blasts this camp's champion may fire in a raid from chapter five on: the free one,
+     * and as many extra ones as its tapas pays for.
+     */
+    public AstraPower astraPower(Camp raider) {
+        ResourceStock tapas = raider.stock(Resource.TAPAS);
+        return AstraPower.forTapas(tapas == null ? 0 : (long) Math.floor(tapas.amount()));
+    }
+
     /** A new battle at tick 0. */
     public Battle start(RaidSetup setup) {
         return new Battle(settings, setup, rules.catalog()::spec, rules.unitCatalog());
@@ -109,7 +118,8 @@ public final class RaidRules {
     }
 
     /**
-     * The raider's camp after a raid: fallen troops gone, loot added up to the storage cap.
+     * The raider's camp after a raid: fallen troops gone, loot added up to the storage cap, and
+     * any extra astra blasts paid for in tapas (never below zero).
      * {@code raider} should already be settled to the moment the raid ended.
      */
     public Camp applyToRaider(Camp raider, RaidResult result, Instant now) {
@@ -118,6 +128,7 @@ public final class RaidRules {
         add(resources, Resource.GRAIN, result.lootGrain(), rules.storageCap(raider, Resource.GRAIN), now);
         add(resources, Resource.TIMBER, result.lootTimber(), rules.storageCap(raider, Resource.TIMBER), now);
         add(resources, Resource.TAPAS, result.lootTapas(), rules.storageCap(raider, Resource.TAPAS), now);
+        take(resources, Resource.TAPAS, result.astraTapas(), now);
         return raider.withArmy(army).withResources(resources);
     }
 
