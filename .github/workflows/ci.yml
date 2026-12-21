@@ -168,7 +168,9 @@ jobs:
           sudo chown 10001:10001 "$CHURN_SECRETS_DIR"/*
           sudo chmod 400 "$CHURN_SECRETS_DIR"/*
           touch /tmp/rclone.conf
-          docker run --rm --entrypoint age-keygen churn-ci-backup:ci > /tmp/age-key.txt 2> /tmp/age-pub.txt
+          # A post-quantum key, like production's: the backup and restore below encrypt to it.
+          docker run --rm --entrypoint age-keygen churn-ci-backup:ci -pq > /tmp/age-key.txt 2> /tmp/age-pub.txt
+          grep -q '^AGE-SECRET-KEY-PQ-1' /tmp/age-key.txt
           echo "BACKUP_AGE_RECIPIENT=$(grep -o 'age1.*' /tmp/age-pub.txt)" >> "$GITHUB_ENV"
 
       - name: Start the stack
@@ -201,12 +203,27 @@ jobs:
           [ "$(handshake https://churn.sanathupadhya.com)" = 101 ]
           [ "$(handshake https://evil.example)" = 403 ]
 
+      - name: A failed backup marks the backup container unhealthy
+        run: |
+          docker compose exec -T backup healthcheck.sh
+          # A recipient that isn't a key makes age, and so this backup, fail.
+          if docker compose exec -T -e BACKUP_AGE_RECIPIENT=age1notakey backup backup.sh; then
+            echo "::error::The backup with a bad key should have failed."; exit 1
+          fi
+          if docker compose exec -T backup healthcheck.sh; then
+            echo "::error::The backup container should be unhealthy after a failed backup."; exit 1
+          fi
+
       - name: Back up and restore
         run: |
           docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.insertOne({n: 42})'
           docker compose exec -T postgres psql -U churnofages -d churnofages -qc 'CREATE TABLE ci_check (n int); INSERT INTO ci_check VALUES (7);'
-          docker compose exec -T backup backup.sh
+          # The same one-off container scripts/deploy.sh backs up with before a deploy.
+          docker compose run --rm --no-deps -T --entrypoint backup.sh backup
+          # A good backup makes the container healthy again.
+          docker compose exec -T backup healthcheck.sh
           f=$(docker compose exec -T backup sh -c 'ls /backups/remote/daily/churn-*.tar.age | tail -1' | tr -d '\r')
+          docker compose exec -T backup age-inspect "$f" | grep -q 'uses post-quantum encryption'
           docker compose cp "backup:$f" /tmp/backup.tar.age
           docker compose exec -T mongo mongosh --quiet churnofages --eval 'db.ci_check.drop()'
           docker compose exec -T postgres psql -U churnofages -d churnofages -qc 'DROP TABLE ci_check;'

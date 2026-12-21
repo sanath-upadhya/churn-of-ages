@@ -183,18 +183,24 @@ sudo -i
 /opt/churn/scripts/deploy.sh v0.1.0     # a given one, also to go back
 ```
 
-It backs up both databases first. The site is down for about 20 to 40 seconds while the server
-restarts; no progress is lost, since the server settles every timer by the clock. Going back to an
-older release works unless a newer one changed the account tables (sign-in's migrations only go
-forward): then restore the backup taken before the deploy.
+It backs up both databases first, with the new release's backup image. The site is down for about
+20 to 40 seconds while the server restarts; no progress is lost, since the server settles every
+timer by the clock. Going back to an older release works unless a newer one changed the account
+tables (sign-in's migrations only go forward): then restore the backup taken before the deploy.
 
 ## Backups and restoring
 
 Nightly at 04:00 UTC (`BACKUP_AT`), the backup service writes `mongodump` (the game) and `pg_dump`
 (accounts) into one tar, encrypts it to the age public key and copies it to `BACKUP_REMOTE`:
 `daily/` (7 kept), Sunday's also to `weekly/` (4), the 1st of the month's also to `monthly/` (6).
-The newest 3 stay on the server too. The container is unhealthy when the last good backup is over
-26 hours old.
+The newest 3 stay on the server too. A failed backup is tried again an hour later. The container
+is unhealthy as soon as a backup fails (until one works again), and when the last good backup is
+over 26 hours old; `docker compose ps backup` shows it, and the healthcheck's output says when the
+last one failed.
+
+The image carries age v1.3.2 from age's own GitHub release (pinned by SHA-256 in
+`deploy/backup/Dockerfile`), because the backup key is a post-quantum one (`age1pq1...`) and age
+reads those only from v1.3.0 on. Classic `age1...` keys work too.
 
 To restore (this replaces both databases):
 
