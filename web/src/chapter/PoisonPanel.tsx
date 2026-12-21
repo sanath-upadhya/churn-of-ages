@@ -1,6 +1,8 @@
 import type { CampView } from '../types';
 import { canAfford } from '../rules';
-import type { CostView, PoisonView } from './types';
+import { formatDuration, secondsUntil } from '../time';
+import { poisonNews } from './news';
+import type { CostView, DefenseView, PoisonView } from './types';
 
 interface Props {
   poison: PoisonView;
@@ -9,6 +11,8 @@ interface Props {
   busy: boolean;
   /** Whether a click on the map picks a tile to cleanse. */
   picking: boolean;
+  /** The rival's raids on your camp, newest first, for the list of what happened. */
+  defenses?: DefenseView[];
   onOffer(count: number): void;
   onPick(picking: boolean): void;
 }
@@ -32,7 +36,8 @@ function times(cost: CostView, n: number): CostView {
  * The ritual ground's part in chapter three: offerings that contain the poison, and cleansing a
  * tile of your camp until the poison spreads back to it.
  */
-export function PoisonPanel({ poison, camp, nowMs, busy, picking, onOffer, onPick }: Props) {
+export function PoisonPanel({ poison, camp, nowMs, busy, picking, defenses = [], onOffer, onPick }: Props) {
+  const news = poisonNews(poison.events ?? [], defenses, poison.roseAt);
   const most = poison.maxOffering;
   const left = Math.max(0, poison.goal - poison.yourOffered - poison.rivalOffered);
   const many = Math.min(most, left);
@@ -78,6 +83,18 @@ export function PoisonPanel({ poison, camp, nowMs, busy, picking, onOffer, onPic
         <dt>Asura offerings</dt><dd>{poison.rivalOffered}</dd>
         <dt>Your poisoned tiles</dt><dd>{poison.yourTiles} of {camp.mapWidth * camp.mapHeight}</dd>
       </dl>
+      {news.length > 0 && (
+        <>
+          <h3>Lately</h3>
+          <ul className="poison-news">
+            {news.map((n, i) => (
+              <li key={`${n.at}-${i}`}>
+                <span className="hint">{formatDuration(Math.max(0, -secondsUntil(n.at, nowMs)))} ago</span> {n.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

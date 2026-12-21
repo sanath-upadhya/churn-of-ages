@@ -543,6 +543,19 @@ class ChapterApiTest {
         assertTrue(rival.treasures() == null || !rival.treasures().contains(Treasure.HALAHALA));
     }
 
+    @Test
+    void theChapterShowsWhatTheRivalDidWhileThePoisonIsOut() throws Exception {
+        poisonRises();
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.poison.events.length()").value(0));
+        clock.advance(Duration.ofMinutes(61));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.poison.rivalOffered").value(3))
+                .andExpect(jsonPath("$.poison.events[0].kind").value("RIVAL_OFFERED"))
+                .andExpect(jsonPath("$.poison.events[0].count").value(3))
+                .andExpect(jsonPath("$.poison.events[0].at").exists());
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

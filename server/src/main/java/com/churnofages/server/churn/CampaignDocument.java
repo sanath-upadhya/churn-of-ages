@@ -59,9 +59,17 @@ public class CampaignDocument {
     private Long version;
 
     /** The meter, in points (100 points = 1%). Sides are keyed DEVA and ASURA. */
-    /** The poison: its tiles in each camp as [x, y] pairs, oldest first, and each side's offerings. */
+    /**
+     * The poison: its tiles in each camp as [x, y] pairs, oldest first, each side's offerings, and
+     * what happened while it was out (missing on poisons stored before that was kept).
+     */
     public record PoisonDoc(Instant roseAt, Instant nextSpreadAt, int spreads, List<List<Integer>> playerTiles,
-                            List<List<Integer>> rivalTiles, int playerOffered, int rivalOffered, Instant containedAt) {
+                            List<List<Integer>> rivalTiles, int playerOffered, int rivalOffered, Instant containedAt,
+                            List<PoisonEventDoc> events) {
+    }
+
+    /** One {@code PoisonEvent}: its kind, count and the building it reached, if any. */
+    public record PoisonEventDoc(Instant at, String kind, int count, String building) {
     }
 
     public record ChurnDoc(double progress, double limit, Instant asOf, Map<String, SideDoc> sides,

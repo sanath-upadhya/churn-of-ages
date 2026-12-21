@@ -93,6 +93,17 @@ export interface PoisonView {
   cleansing: CostView;
   /** How much harder the keeper's rope workers pull once it is contained. */
   blessingPercent: number;
+  /** What happened while it was out, newest first. Missing from servers older than this. */
+  events?: PoisonEventView[];
+}
+
+/** Something that happened while the poison was out. */
+export interface PoisonEventView {
+  at: string;
+  kind: 'RIVAL_OFFERED' | 'RIVAL_CLEANSED' | 'REACHED_YOUR_BUILDING';
+  count: number;
+  /** The building it reached, for REACHED_YOUR_BUILDING. */
+  building: string | null;
 }
 
 /** What something costs in grain, timber and tapas. */
