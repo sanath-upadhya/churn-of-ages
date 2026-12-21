@@ -13,9 +13,13 @@ export function wallTiles(buildings: { type: BuildingType; x: number; y: number 
   return new Set(buildings.filter((b) => joins(b.type)).map((b) => tileKey(b.x, b.y)));
 }
 
-/** Walls, and the stakes and gate of the stockade round Airavata's altar, join their neighbours. */
+/**
+ * Walls, the stakes and gate of the stockade round Airavata's altar, and the thorn hedge and gate
+ * round the Parijata tree, join their neighbours.
+ */
 function joins(type: BuildingType): boolean {
-  return type === 'WALL' || type === 'STOCKADE' || type === 'STOCKADE_GATE';
+  return type === 'WALL' || type === 'STOCKADE' || type === 'STOCKADE_GATE' || type === 'THORN_HEDGE'
+    || type === 'THORN_GATE';
 }
 
 /**
@@ -95,6 +99,12 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'gem-altar';
     case 'SEAL_STONE':
       return 'seal-stone';
+    case 'TREE_ALTAR':
+      return 'tree-altar';
+    case 'THORN_HEDGE':
+      return `hedge-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'THORN_GATE':
+      return 'hedge-gate';
   }
 }
 
@@ -136,6 +146,13 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'gem-altar';
     case 'SEAL_STONE':
       return 'seal-stone';
+    // The tree's altar is shared; the thorn hedge round it is the asuras' own.
+    case 'TREE_ALTAR':
+      return 'tree-altar';
+    case 'THORN_HEDGE':
+      return `hedge-${wallRun(b.x, b.y, walls)}` as ArtKey;
+    case 'THORN_GATE':
+      return 'hedge-gate';
   }
 }
 

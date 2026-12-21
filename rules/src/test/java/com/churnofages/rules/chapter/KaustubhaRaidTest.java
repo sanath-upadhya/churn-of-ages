@@ -60,13 +60,6 @@ class KaustubhaRaidTest {
     }
 
     @Test
-    void theTreesRaidInChapterFiveIsStillTheAltar() {
-        Camp map = chapter.altarCamp(five, Treasure.PARIJATA, rival(4), T0);
-        assertEquals(BuildingType.ALTAR, map.buildings().getFirst().type());
-        assertTrue(map.buildings().stream().noneMatch(b -> b.type() == BuildingType.SEAL_STONE));
-    }
-
-    @Test
     void breakingEverySealFreesTheGemAndLeavesTheAltarWhole() {
         Camp map = chapter.altarCamp(five, Treasure.KAUSTUBHA, rival(0), T0);
         Battle battle = raidRules.start(new RaidSetup(7, map, Map.of(UnitType.GUARDIAN, 9)));

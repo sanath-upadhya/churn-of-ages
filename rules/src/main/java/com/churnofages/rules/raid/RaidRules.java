@@ -125,7 +125,8 @@ public final class RaidRules {
      * {@code raider} should already be settled to the moment the raid ended.
      */
     public Camp applyToRaider(Camp raider, RaidResult result, Instant now) {
-        Army army = raider.army().withUnits(subtract(raider.army().units(), result.attackerLosses()));
+        Army army = raider.army().withUnits(subtract(raider.army().units(),
+                TreeReturn.gone(result.attackerLosses(), result.attackerReturned())));
         Map<Resource, ResourceStock> resources = new EnumMap<>(raider.resources());
         add(resources, Resource.GRAIN, result.lootGrain(), rules.storageCap(raider, Resource.GRAIN), now);
         add(resources, Resource.TIMBER, result.lootTimber(), rules.storageCap(raider, Resource.TIMBER), now);
@@ -141,7 +142,8 @@ public final class RaidRules {
      * its owner lays it again, so stone-throwers and rams leave real gaps.
      */
     public Camp applyToDefender(Camp defender, RaidResult result, Instant now) {
-        Army army = defender.army().withUnits(subtract(defender.army().units(), result.defenderLosses()));
+        Army army = defender.army().withUnits(subtract(defender.army().units(),
+                TreeReturn.gone(result.defenderLosses(), result.defenderReturned())));
         Map<Resource, ResourceStock> resources = new EnumMap<>(defender.resources());
         take(resources, Resource.GRAIN, result.lootGrain(), now);
         take(resources, Resource.TIMBER, result.lootTimber(), now);

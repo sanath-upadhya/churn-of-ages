@@ -40,3 +40,7 @@ test("the gem's map is won by breaking its seal stones", () => {
   assert.deepEqual(snaresCut(gemMap), { cut: 1, total: 3 });
   assert.equal(shoreFor('KAUSTUBHA').short, 'Gem altar');
 });
+
+test('the tree waits inside a thorn hedge', () => {
+  assert.equal(shoreFor('PARIJATA').short, 'Thorn hedge');
+});

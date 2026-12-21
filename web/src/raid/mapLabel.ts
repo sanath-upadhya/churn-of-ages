@@ -20,5 +20,6 @@ export function raidMapLabel(raid: Pick<RaidView, 'status' | 'target'> & { struc
   if (raid.status === 'REPLAY') return 'Your camp';
   if (raid.target !== 'ALTAR') return 'Asura camp';
   if (raid.structures?.some((s) => s.type === 'SEAL_STONE')) return 'Gem altar';
+  if (raid.structures?.some((s) => s.type === 'TREE_ALTAR')) return 'Thorn hedge';
   return raid.structures?.some((s) => s.type === 'SNARE') ? 'Shore dais' : 'Shore altar';
 }

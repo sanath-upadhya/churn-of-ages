@@ -30,3 +30,8 @@ test("the gem's treasure raid is labelled as the gem altar", () => {
   const raid = { status: 'ACTIVE', target: 'ALTAR', structures: [{ type: 'GEM_ALTAR' }, { type: 'SEAL_STONE' }] } as const;
   assert.equal(raidMapLabel(raid), 'Gem altar');
 });
+
+test("the tree's treasure raid is labelled as the thorn hedge", () => {
+  const raid = { status: 'ACTIVE', target: 'ALTAR', structures: [{ type: 'TREE_ALTAR' }, { type: 'THORN_HEDGE' }] } as const;
+  assert.equal(raidMapLabel(raid), 'Thorn hedge');
+});

@@ -46,6 +46,8 @@ public class RaidDocument {
     private Integer raiderSpeedPercent;
     /** Whether Durjaya, the asura champion, was in the raid. Missing on raids from before chapter three. */
     private Boolean asuraChampion;
+    /** Whether the raider held the Parijata tree when the raid began (chapter five); null if not. */
+    private Boolean raiderTree;
     /** The champion's astra blasts and what extra ones cost. Missing on raids from before chapter five: one free blast. */
     private AstraDoc astra;
     /** Troops brought, by unit type name. */
@@ -68,7 +70,8 @@ public class RaidDocument {
     public record ResultDoc(String reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
                             boolean victory, long lootGrain, long lootTimber, Map<String, Integer> attackerLosses,
                             Map<String, Integer> defenderLosses, boolean championFell, long lootTapas,
-                            List<String> wallsBroken, Long astraTapas) {
+                            List<String> wallsBroken, Long astraTapas, Map<String, Integer> attackerReturned,
+                            Map<String, Integer> defenderReturned) {
 
         /** Tapas paid for extra astra blasts; 0 on raids from before chapter five. */
         public long astraTapasPaid() {
@@ -99,6 +102,8 @@ public class RaidDocument {
     public void setRaiderSpeedPercent(Integer raiderSpeedPercent) { this.raiderSpeedPercent = raiderSpeedPercent; }
     public boolean isAsuraChampion() { return asuraChampion != null && asuraChampion; }
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
+    public boolean isRaiderTree() { return raiderTree != null && raiderTree; }
+    public void setRaiderTree(Boolean raiderTree) { this.raiderTree = raiderTree; }
     public AstraDoc getAstra() { return astra; }
     public void setAstra(AstraDoc astra) { this.astra = astra; }
     public Map<String, Integer> getAttackers() { return attackers; }

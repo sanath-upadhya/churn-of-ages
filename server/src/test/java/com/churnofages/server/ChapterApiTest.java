@@ -634,6 +634,13 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.side.active").value(false));
         mvc.perform(get("/api/state").with(player()))
                 .andExpect(jsonPath("$.camp.treasures", hasItem("KAUSTUBHA")));
+
+        // The tree grows from its altar inside the asuras' thorn hedge.
+        startRaid("{\"units\":{\"GUARDIAN\":3},\"target\":\"ALTAR\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.structures[?(@.type == 'TREE_ALTAR')]", hasSize(1)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'THORN_HEDGE')]", hasSize(19)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'THORN_GATE')]", hasSize(1)));
     }
 
     private void dropSix() throws Exception {

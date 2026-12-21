@@ -133,7 +133,7 @@ class GameApiTest {
     void theCatalogListsEveryBuilding() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.buildings.length()").value(16))
+                .andExpect(jsonPath("$.buildings.length()").value(19))
                 .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
                 .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30))
                 .andExpect(jsonPath("$.buildings[10].type").value("RITUAL_GROUND"))

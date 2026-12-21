@@ -5,6 +5,7 @@ import com.churnofages.rules.catalog.UnitSpec;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.UnitType;
+import com.churnofages.rules.raid.AstraPower;
 import com.churnofages.rules.raid.Battle;
 import com.churnofages.rules.raid.RaidInput;
 import com.churnofages.rules.raid.RaidResult;
@@ -89,7 +90,16 @@ public final class RivalRaidPlanner {
      * @param champion     whether Durjaya leads the raid (chapter three on)
      */
     public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion) {
-        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion);
+        return plan(seed, target, party, speedPercent, champion, false);
+    }
+
+    /**
+     * As {@link #plan(long, Camp, Map, int, boolean)}, with {@code tree} true while the rival holds
+     * the Parijata tree, so a share of its fallen troops come back after the raid.
+     */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion,
+                        boolean tree) {
+        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion, AstraPower.ONE, tree);
         Battle battle = raidRules.start(setup);
         double[] spot = dropSpot(battle);
         List<RaidInput> inputs = new ArrayList<>();

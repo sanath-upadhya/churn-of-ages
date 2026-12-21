@@ -22,7 +22,7 @@ final class RaidMapper {
 
     static RaidSetup setup(RaidDocument doc) {
         return new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()), units(doc.getAttackers()),
-                doc.getRaiderSpeedPercent(), doc.isAsuraChampion(), astra(doc.getAstra()));
+                doc.getRaiderSpeedPercent(), doc.isAsuraChampion(), astra(doc.getAstra()), doc.isRaiderTree());
     }
 
     static com.churnofages.rules.raid.AstraPower astra(RaidDocument.AstraDoc d) {
@@ -62,14 +62,16 @@ final class RaidMapper {
     static ResultDoc toDoc(RaidResult r) {
         return new ResultDoc(r.reason().name(), r.endTick(), r.destructionPercent(), r.sabhaDestroyed(), r.victory(),
                 r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell(),
-                r.lootTapas(), r.wallsBroken(), r.astraTapas() == 0 ? null : r.astraTapas());
+                r.lootTapas(), r.wallsBroken(), r.astraTapas() == 0 ? null : r.astraTapas(),
+                r.attackerReturned().isEmpty() ? null : names(r.attackerReturned()),
+                r.defenderReturned().isEmpty() ? null : names(r.defenderReturned()));
     }
 
     static RaidResult toResult(ResultDoc d) {
         return new RaidResult(Battle.EndReason.valueOf(d.reason()), d.endTick(), d.destructionPercent(),
                 d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), d.lootTapas(), units(d.attackerLosses()),
                 units(d.defenderLosses()), d.championFell(), d.wallsBroken() == null ? List.of() : d.wallsBroken(),
-                d.astraTapasPaid());
+                d.astraTapasPaid(), units(d.attackerReturned()), units(d.defenderReturned()));
     }
 
     static Map<String, Integer> names(Map<UnitType, Integer> units) {

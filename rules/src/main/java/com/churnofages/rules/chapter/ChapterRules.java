@@ -185,7 +185,7 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, seedChapter, s.rivalRaidsLaunched()), player, party,
-                    raidRules.speedPercent(rival), settings.asuraChampion());
+                    raidRules.speedPercent(rival), settings.asuraChampion(), rival.holds(Treasure.PARIJATA));
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -286,18 +286,22 @@ public final class ChapterRules {
     /**
      * As {@link #altarCamp(ChapterSpec, Camp, Instant)}, for one of the chapter's treasures. The
      * side treasure (the Kaustubha gem in chapter five) floats on its own altar, bound by
-     * {@link #SEAL_STONES} seal stones round it: break them all to claim it.
+     * {@link #SEAL_STONES} seal stones round it: break them all to claim it. The Parijata tree grows
+     * from its altar inside an asura thorn hedge, a lighter stockade with one gate.
      */
     public Camp altarCamp(ChapterSpec chapter, Treasure treasure, Camp rivalCamp, Instant now) {
         boolean gem = treasure != null && treasure == chapter.sideTreasure();
-        int snares = gem ? 0 : chapter.settings().snares();
-        BuildingType middle = gem ? BuildingType.GEM_ALTAR : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
+        boolean tree = treasure == Treasure.PARIJATA;
+        int snares = gem || tree ? 0 : chapter.settings().snares();
+        BuildingType middle = gem ? BuildingType.GEM_ALTAR : tree ? BuildingType.TREE_ALTAR
+                : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
         int width = rules.catalog().spec(middle).width();
         int height = rules.catalog().spec(middle).height();
         int x = (rivalCamp.mapWidth() - width) / 2;
         int y = (rivalCamp.mapHeight() - height) / 2;
         List<Building> buildings = new ArrayList<>();
-        buildings.add(new Building(gem ? "gem-altar" : snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
+        buildings.add(new Building(gem ? "gem-altar" : tree ? "tree-altar" : snares > 0 ? "dais" : "altar",
+                middle, x, y, 1, null));
         for (int i = 0; i < snares; i++) {
             int[] spot = SNARE_SPOTS[i % SNARE_SPOTS.length];
             buildings.add(new Building("snare-" + (i + 1), BuildingType.SNARE, x + spot[0], y + spot[1], 1, null));
@@ -308,7 +312,9 @@ public final class ChapterRules {
                 buildings.add(new Building("seal-" + (i + 1), BuildingType.SEAL_STONE, x + spot[0], y + spot[1], 1, null));
             }
         }
-        if (chapter.settings().stockade() && snares == 0 && !gem) {
+        if (tree) {
+            buildings.addAll(ring(x, y, width, height, BuildingType.THORN_HEDGE, BuildingType.THORN_GATE, "thorn-"));
+        } else if (chapter.settings().stockade() && snares == 0 && !gem) {
             buildings.addAll(stockade(x, y, width, height));
         }
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
@@ -327,6 +333,15 @@ public final class ChapterRules {
      * {@link #STOCKADE_GAP} tile out from it, with its gate in the middle of the south side.
      */
     static List<Building> stockade(int x, int y, int width, int height) {
+        return ring(x, y, width, height, BuildingType.STOCKADE, BuildingType.STOCKADE_GATE, "stake-");
+    }
+
+    /**
+     * A closed ring of {@code piece} round the altar, {@link #STOCKADE_GAP} tile out from it, with
+     * one {@code gate} in the middle of the south side: Airavata's stockade, or the tree's thorn hedge.
+     */
+    static List<Building> ring(int x, int y, int width, int height, BuildingType piece, BuildingType gateType,
+                               String prefix) {
         int x0 = x - STOCKADE_GAP - 1;
         int y0 = y - STOCKADE_GAP - 1;
         int x1 = x + width + STOCKADE_GAP;
@@ -342,8 +357,8 @@ public final class ChapterRules {
                 }
                 boolean gate = ty == y1 && tx == gateX;
                 stakes.add(gate
-                        ? new Building("gate", BuildingType.STOCKADE_GATE, tx, ty, 1, null)
-                        : new Building("stake-" + n++, BuildingType.STOCKADE, tx, ty, 1, null));
+                        ? new Building("gate", gateType, tx, ty, 1, null)
+                        : new Building(prefix + n++, piece, tx, ty, 1, null));
             }
         }
         return stakes;
@@ -401,7 +416,7 @@ public final class ChapterRules {
                 continue;
             }
             RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party,
-                    raidRules.speedPercent(rival), chapter.settings().asuraChampion());
+                    raidRules.speedPercent(rival), chapter.settings().asuraChampion(), rival.holds(Treasure.PARIJATA));
             rival = raidRules.applyToRaider(rival, planned.result(), now);
             player = raidRules.applyToDefender(player, planned.result(), now);
             raids.add(new RivalRaid(at, planned, false));

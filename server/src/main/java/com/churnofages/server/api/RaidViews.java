@@ -167,11 +167,12 @@ public final class RaidViews {
     public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
                              long lootGrain, long lootTimber, long lootTapas, List<LossView> raiderLosses,
                              List<LossView> defenderLosses, boolean championFell, int wallsBroken,
-                             long astraTapas) {
+                             long astraTapas, List<LossView> raiderReturned, List<LossView> defenderReturned) {
         static ResultView of(RaidResult r, Rules rules) {
             return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
-                    r.championFell(), r.wallsBroken().size(), r.astraTapas());
+                    r.championFell(), r.wallsBroken().size(), r.astraTapas(), losses(r.attackerReturned(), rules),
+                    losses(r.defenderReturned(), rules));
         }
     }
 

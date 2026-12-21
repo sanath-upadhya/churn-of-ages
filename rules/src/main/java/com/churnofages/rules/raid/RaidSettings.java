@@ -165,6 +165,10 @@ public record RaidSettings(
         // The gem's altar can't be harmed, like the dais; each seal stone: a placeholder.
         hitpoints.put(BuildingType.GEM_ALTAR, 1);
         hitpoints.put(BuildingType.SEAL_STONE, 600);
+        // The tree's altar has the shore altar's ward; its hedge is lighter than the stockade.
+        hitpoints.put(BuildingType.TREE_ALTAR, 1_200);
+        hitpoints.put(BuildingType.THORN_HEDGE, 400);
+        hitpoints.put(BuildingType.THORN_GATE, 600);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         return new RaidSettings(

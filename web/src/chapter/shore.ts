@@ -33,6 +33,13 @@ const STOCKADE: Shore = {
   raid: 'Raid the stockade',
 };
 
+const HEDGE: Shore = {
+  place: "the shore altar, inside the asuras' thorn hedge",
+  short: 'Thorn hedge',
+  goal: "Break through the thorn hedge, where rams help most, then break the altar's ward to claim the tree.",
+  raid: 'Raid the hedge',
+};
+
 const GEM: Shore = {
   place: 'the gem altar',
   short: 'Gem altar',
@@ -43,11 +50,12 @@ const GEM: Shore = {
 /**
  * Kamadhenu waits on the warded altar; the seven-headed horse stands on the dais, held by snares;
  * Airavata waits on the altar inside a stockade; the Kaustubha gem floats over its own altar,
- * bound by seal stones.
+ * bound by seal stones; the Parijata tree grows from its altar inside a thorn hedge.
  */
 export function shoreFor(treasureKey: string | null | undefined): Shore {
   if (treasureKey === 'UCHCHAIHSHRAVAS') return DAIS;
   if (treasureKey === 'KAUSTUBHA') return GEM;
+  if (treasureKey === 'PARIJATA') return HEDGE;
   if (treasureKey === 'AIRAVATA') return STOCKADE;
   return ALTAR;
 }

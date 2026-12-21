@@ -237,7 +237,7 @@ public final class ChapterViews {
     public record DefenseView(String id, Instant at, boolean held, boolean tookTreasure, int destructionPercent,
                               long lootGrain, long lootTimber, long lootTapas, List<RaidViews.LossView> yourLosses,
                               List<RaidViews.LossView> theirLosses, boolean seen, String champion, String astra,
-                              boolean championFell, int wallsBroken) {
+                              boolean championFell, int wallsBroken, List<RaidViews.LossView> yourReturned) {
         static DefenseView of(DefenseDocument d, Rules rules) {
             ResultDoc r = d.getResult();
             boolean led = d.isAsuraChampion() && d.getInputs() != null
@@ -249,7 +249,7 @@ public final class ChapterViews {
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.defenderLosses(), rules), losses(r.attackerLosses(), rules),
                     d.isSeen(), led ? settings.champion(asura).name() : null,
                     fired ? settings.astra(asura).name() : null, led && r.championFell(),
-                    r.wallsBroken() == null ? 0 : r.wallsBroken().size());
+                    r.wallsBroken() == null ? 0 : r.wallsBroken().size(), losses(r.defenderReturned(), rules));
         }
     }
 
