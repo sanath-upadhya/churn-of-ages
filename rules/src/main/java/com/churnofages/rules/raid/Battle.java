@@ -46,6 +46,9 @@ import java.util.function.Function;
  *   <li>Riders (Gandharva riders, night raiders) ride past defenders, fighting only one that
  *       is already within reach, and head for fields and timber yards first. Their first blow
  *       after a run of a few tiles is a charge that lands several seconds of damage at once.</li>
+ *   <li>Siege units (the Gaja ram) never fight troops. They go for the nearest standing wall
+ *       within a few tiles, else the nearest building, and hit walls and buildings several times
+ *       as hard as their usual damage. Defenders fight them like any raider.</li>
  *   <li>Buildings don't fight back yet; defensive buildings come later.</li>
  *   <li>On the horse's map the shore dais can't be harmed: raiders go for the snare stakes, and
  *       the raid is won only when every snare is cut.</li>
@@ -462,6 +465,10 @@ public final class Battle {
     }
 
     private void actRaider(Fighter f, double dt) {
+        if (!f.champion && settings.isSiege(f.unit)) {
+            actSiege(f, dt);
+            return;
+        }
         boolean rider = !f.champion && settings.isRider(f.unit);
         Fighter enemy = nearestFighter(Side.DEFENDER, f.x, f.y, rider ? f.reach : settings.attackerSight());
         if (enemy != null) {
@@ -482,6 +489,45 @@ public final class Battle {
         }
         double[] goal = target.closestPoint(f.x, f.y);
         moveToward(f, goal[0], goal[1], dt, target);
+    }
+
+    /**
+     * A siege unit ignores troops: it goes for the nearest standing wall within its sight, else the
+     * nearest building, and keeps at it until it falls.
+     */
+    private void actSiege(Fighter f, double dt) {
+        Structure target = f.target;
+        if (target == null || !target.standing()) {
+            Structure wall = nearestWall(f.x, f.y, settings.siegeSight());
+            target = wall != null ? wall : nearestStructure(f.x, f.y);
+            f.target = target;
+        }
+        if (target == null) {
+            return;
+        }
+        if (target.distanceTo(f.x, f.y) <= f.reach + EPSILON) {
+            hit(target, blow(f, dt) * settings.structureMultiplier(f.unit));
+            return;
+        }
+        double[] goal = target.closestPoint(f.x, f.y);
+        moveToward(f, goal[0], goal[1], dt, target);
+    }
+
+    /** The nearest standing wall within {@code within} tiles, or null. */
+    private Structure nearestWall(double x, double y, double within) {
+        Structure best = null;
+        double bestDistance = within + EPSILON;
+        for (Structure s : structures) {
+            if (!s.standing() || s.type != BuildingType.WALL) {
+                continue;
+            }
+            double d = s.distanceTo(x, y);
+            if (d < bestDistance) {
+                best = s;
+                bestDistance = d;
+            }
+        }
+        return best;
     }
 
     private void actDefender(Fighter f, double dt) {
@@ -521,7 +567,7 @@ public final class Battle {
             return;
         }
         if (f.side == Side.RAIDER && blocker.type == BuildingType.WALL) {
-            hit(blocker, f.dps * dt);
+            hit(blocker, f.dps * dt * settings.structureMultiplier(f.unit));
             return;
         }
         // Slide along the building: try the larger of the two moves on its own first. When the
@@ -549,7 +595,7 @@ public final class Battle {
             }
         }
         if (f.side == Side.RAIDER) {
-            hit(blocker, f.dps * dt);
+            hit(blocker, f.dps * dt * settings.structureMultiplier(f.unit));
         }
     }
 

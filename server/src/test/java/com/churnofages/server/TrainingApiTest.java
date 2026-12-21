@@ -131,7 +131,7 @@ class TrainingApiTest {
     void theCatalogListsUnitsAndBarracksLevels() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.training.units.length()").value(3))
+                .andExpect(jsonPath("$.training.units.length()").value(4))
                 .andExpect(jsonPath("$.training.units[2].type").value("GANDHARVA_RIDER"))
                 .andExpect(jsonPath("$.training.units[2].trainedAt").value("STABLE"))
                 .andExpect(jsonPath("$.training.units[2].housing").value(2))

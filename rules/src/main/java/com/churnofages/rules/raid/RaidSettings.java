@@ -32,6 +32,9 @@ import java.util.Map;
  * @param poisonDamagePerSecond what Halahala does to a troop standing on a poisoned tile, either side's
  * @param asuraChampion       Durjaya, the asura champion, from chapter three on
  * @param asuraAstra          his astra, the Vayavyastra
+ * @param siege               siege unit types, each with how many times its usual damage it deals
+ *                            to walls and buildings. They never fight troops, and go for walls first
+ * @param siegeSight          a siege unit goes for a standing wall this close before anything else
  */
 public record RaidSettings(
         long tickMillis,
@@ -54,9 +57,25 @@ public record RaidSettings(
         Map<UnitType, Double> lootBonus,
         double poisonDamagePerSecond,
         ChampionSpec asuraChampion,
-        AstraSpec asuraAstra) {
+        AstraSpec asuraAstra,
+        Map<UnitType, Double> siege,
+        double siegeSight) {
+
+    /** Settings with no siege units. */
+    public RaidSettings(long tickMillis, int durationTicks, int maxDropPerInput, double dropZoneDepth,
+                        double attackerSight, double defenderSight, double meleeReach, Map<UnitType, Double> speed,
+                        ChampionSpec champion, AstraSpec astra, Map<BuildingType, Integer> buildingHitpoints,
+                        double hitpointsPerLevel, double lootShare, int victoryPercent, Set<UnitType> riders,
+                        double chargeDistance, double chargeBlowSeconds, Map<UnitType, Double> lootBonus,
+                        double poisonDamagePerSecond, ChampionSpec asuraChampion, AstraSpec asuraAstra) {
+        this(tickMillis, durationTicks, maxDropPerInput, dropZoneDepth, attackerSight, defenderSight, meleeReach, speed,
+                champion, astra, buildingHitpoints, hitpointsPerLevel, lootShare, victoryPercent, riders,
+                chargeDistance, chargeBlowSeconds, lootBonus, poisonDamagePerSecond, asuraChampion, asuraAstra,
+                Map.of(), 0);
+    }
 
     public RaidSettings {
+        siege = Map.copyOf(siege);
         lootBonus = Map.copyOf(lootBonus);
         riders = riders.isEmpty() ? Set.of() : Set.copyOf(riders);
         speed = Map.copyOf(speed);
@@ -126,6 +145,7 @@ public record RaidSettings(
         speed.put(UnitType.DAITYA_SLINGER, 1.2);
         speed.put(UnitType.GANDHARVA_RIDER, 2.0);
         speed.put(UnitType.NIGHT_RAIDER, 2.1);
+        speed.put(UnitType.GAJA_RAM, 0.6);
         Map<BuildingType, Integer> hitpoints = new EnumMap<>(BuildingType.class);
         hitpoints.put(BuildingType.SABHA, 1_500);
         hitpoints.put(BuildingType.FIELDS, 400);
@@ -140,6 +160,7 @@ public record RaidSettings(
         hitpoints.put(BuildingType.DAIS, 1);
         hitpoints.put(BuildingType.SNARE, 500);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
+        hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         return new RaidSettings(
                 100,
                 1_800,
@@ -165,7 +186,19 @@ public record RaidSettings(
                 new ChampionSpec("Durjaya", "The asura champion. Leads the asuras' raids and guards their Sabha, and carries the Vayavyastra.",
                         650, 22, 1, 1.0),
                 new AstraSpec("Vayavyastra", "A gust of divine wind that strikes every deva and building in a circle and throws the devas back.",
-                        2.5, 120, 80, 1.0));
+                        2.5, 120, 80, 1.0),
+                Map.of(UnitType.GAJA_RAM, 4.0),
+                6.0);
+    }
+
+    /** Whether this unit is a siege unit: it breaks walls and buildings, and never fights troops. */
+    public boolean isSiege(UnitType type) {
+        return type != null && siege.containsKey(type);
+    }
+
+    /** How many times its usual damage this unit deals to walls and buildings: 1 for any but siege units. */
+    public double structureMultiplier(UnitType type) {
+        return type == null ? 1 : siege.getOrDefault(type, 1.0);
     }
 
     public boolean isRider(UnitType type) {

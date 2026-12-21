@@ -2,6 +2,7 @@ package com.churnofages.server.api;
 
 import com.churnofages.rules.TrainingStatus;
 import com.churnofages.rules.catalog.BarracksLevelSpec;
+import com.churnofages.rules.catalog.SiegeLevelSpec;
 import com.churnofages.rules.catalog.StableLevelSpec;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
@@ -78,11 +79,12 @@ public final class Views {
 
     /**
      * Trained units, the training queue (barracks and stable batches together) and the limits.
-     * {@code queueSlots} is the barracks queue's; the stable's are {@code stableSlots}.
+     * {@code queueSlots} is the barracks queue's; the stable's are {@code stableSlots}, the siege
+     * workshop's {@code siegeSlots}.
      */
     public record ArmyView(Map<UnitType, Integer> units, List<BatchView> queue, int barracksLevel, int armySpace,
                            int armyUsed, int queueSlots, int stableLevel, int riderCap, int ridersUsed,
-                           int stableSlots) {
+                           int stableSlots, int siegeLevel, int siegeCap, int siegeUsed, int siegeSlots) {
         static ArmyView of(Camp camp, TrainingStatus status) {
             // Only the camp's own side's units: a deva camp never has asura units, and the other way round.
             Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
@@ -93,7 +95,8 @@ public final class Views {
             }
             return new ArmyView(units, camp.army().queue().stream().map(BatchView::of).toList(),
                     status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots(),
-                    status.stableLevel(), status.riderCap(), status.ridersUsed(), status.stableSlots());
+                    status.stableLevel(), status.riderCap(), status.ridersUsed(), status.stableSlots(),
+                    status.siegeLevel(), status.siegeCap(), status.siegeUsed(), status.siegeSlots());
         }
     }
 
@@ -151,11 +154,11 @@ public final class Views {
     }
 
     public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels,
-                                      List<StableLevelSpec> stableLevels) {
-        /** The units one side trains, with the barracks and stable levels. */
+                                      List<StableLevelSpec> stableLevels, List<SiegeLevelSpec> siegeLevels) {
+        /** The units one side trains, with the barracks, stable and siege workshop levels. */
         static TrainingCatalogView of(UnitCatalog catalog, Faction faction) {
             return new TrainingCatalogView(catalog.forFaction(faction).stream().map(UnitSpecView::of).toList(),
-                    catalog.barracksLevels(), catalog.stableLevels());
+                    catalog.barracksLevels(), catalog.stableLevels(), catalog.siegeLevels());
         }
     }
 

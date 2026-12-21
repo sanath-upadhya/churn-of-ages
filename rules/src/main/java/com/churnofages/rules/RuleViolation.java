@@ -25,6 +25,8 @@ public final class RuleViolation extends RuntimeException {
         POISONED,
         NO_POISON,
         NOT_POISONED,
+        NO_WORKSHOP,
+        WORKSHOP_FULL,
         NOT_STRAIGHT,
         NOTHING_TO_RAISE,
         BUILDING_BUSY

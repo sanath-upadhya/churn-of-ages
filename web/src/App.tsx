@@ -347,7 +347,7 @@ export function App() {
                       setMoving(null);
                     }}
                   />
-                  {(selected.type === 'BARRACKS' || selected.type === 'STABLE') && (
+                  {(selected.type === 'BARRACKS' || selected.type === 'STABLE' || selected.type === 'SIEGE_WORKSHOP') && (
                     <BarracksPanel
                       camp={state.camp}
                       building={selected.type}
