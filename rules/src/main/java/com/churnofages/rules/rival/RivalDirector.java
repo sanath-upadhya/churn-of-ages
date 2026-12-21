@@ -14,7 +14,10 @@ import com.churnofages.rules.churn.ChurnRules;
 import com.churnofages.rules.churn.ChurnViolation;
 import com.churnofages.rules.churn.Shift;
 import com.churnofages.rules.command.Command;
+import com.churnofages.rules.command.MoveBuilding;
 import com.churnofages.rules.command.PlaceBuilding;
+import com.churnofages.rules.command.PlaceWallRun;
+import com.churnofages.rules.command.RaiseWalls;
 import com.churnofages.rules.command.TrainUnits;
 import com.churnofages.rules.command.UpgradeBuilding;
 import com.churnofages.rules.event.GameEvent;
@@ -29,7 +32,9 @@ import com.churnofages.rules.model.UnitType;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
@@ -47,6 +52,11 @@ import java.util.random.RandomGenerator;
  *   <li><b>Train:</b> it keeps its army filled to {@link RivalPacing#armyFillShare()} of its
  *       space, mixing in daitya slingers once its barracks unlocks them, and night raiders from
  *       its stable ({@link RivalPacing#raiderShare()}).</li>
+ *   <li><b>Ring of walls:</b> from chapter four its build order includes a ring of walls around
+ *       its Sabha and other main buildings ({@link RingPlanner}). When it reaches that step with no
+ *       walls yet and its camp too spread out to ring, it moves its buildings once into a tighter
+ *       layout, the way a player would. Then it lays the ring a straight run at a time, and later
+ *       raises every wall together.</li>
  *   <li><b>Sprint:</b> close to the chapter's treasure ({@link RivalPacing#sprintWindow()}) it
  *       pulls at {@link RivalPacing#sprintMatch()} of the player's pull, ignoring its lead cap,
  *       to win the first raid window.</li>
@@ -64,10 +74,16 @@ public final class RivalDirector {
 
     private final Rules rules;
     private final ChurnRules churnRules;
+    private final RingPlanner ring;
 
     public RivalDirector(Rules rules, ChurnRules churnRules) {
         this.rules = rules;
         this.churnRules = churnRules;
+        this.ring = new RingPlanner(rules.catalog());
+    }
+
+    public RingPlanner ringPlanner() {
+        return ring;
     }
 
     /**
@@ -155,6 +171,12 @@ public final class RivalDirector {
     /** The first build step not yet done, or empty when the whole order is done. */
     public Optional<BuildStep> nextStep(Camp camp, RivalPacing pacing) {
         for (BuildStep step : pacing.buildOrder()) {
+            if (step.isRing()) {
+                if (!ringDone(camp, step.level())) {
+                    return Optional.of(step);
+                }
+                continue;
+            }
             List<Building> ofType = ofType(camp, step.type());
             if (ofType.size() < step.copy() || ofType.get(step.copy() - 1).targetLevel() < step.level()) {
                 return Optional.of(step);
@@ -172,6 +194,9 @@ public final class RivalDirector {
             return null;
         }
         BuildStep step = next.get();
+        if (step.isRing()) {
+            return buildRing(camp, step.level(), pacing, now);
+        }
         BuildingSpec spec = rules.catalog().spec(step.type());
         List<Building> ofType = ofType(camp, step.type());
         Command command;
@@ -199,6 +224,176 @@ public final class RivalDirector {
             return null;
         }
         return applyOrSkip(camp, command, now, move);
+    }
+
+    /** Walls the Sabha allows in all, at its level now. */
+    private int wallsAllowed(Camp camp) {
+        return rules.catalog().spec(BuildingType.WALL).maxCount(camp.sabha().level());
+    }
+
+    /**
+     * Whether the ring is walled with every wall at {@code level} or higher. A ring that can't be
+     * made at all (no layout fits, say because of the poison) counts as done, so the rival moves on.
+     */
+    boolean ringDone(Camp camp, int level) {
+        if (camp.count(BuildingType.WALL) == 0 && !ring.ready(camp, wallsAllowed(camp))
+                && ring.plan(camp, wallsAllowed(camp)).isEmpty()) {
+            return true;
+        }
+        Optional<RingPlanner.Ring> r = ring.ringOf(camp);
+        if (r.isEmpty()) {
+            return true;
+        }
+        Map<String, Building> walls = wallsByTile(camp);
+        for (int[] t : r.get().tiles()) {
+            Building wall = walls.get(t[0] + "," + t[1]);
+            if (wall == null || wall.targetLevel() < level) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Map<String, Building> wallsByTile(Camp camp) {
+        Map<String, Building> walls = new LinkedHashMap<>();
+        for (Building b : camp.buildings()) {
+            if (b.type() == BuildingType.WALL) {
+                walls.put(b.x() + "," + b.y(), b);
+            }
+        }
+        return walls;
+    }
+
+    /**
+     * One step toward the ring: moving buildings once to make room for it, laying the longest
+     * missing run it can pay for, or raising every wall to {@code level}.
+     */
+    private Planned buildRing(Camp camp, int level, RivalPacing pacing, Instant now) {
+        // Moves and the ring wait until nothing is being built, so every building can move.
+        if (camp.buildings().stream().anyMatch(Building::isUpgrading)) {
+            return null;
+        }
+        int allowed = wallsAllowed(camp);
+        if (camp.count(BuildingType.WALL) == 0 && !ring.ready(camp, allowed)) {
+            return rearrange(camp, allowed, now);
+        }
+        Optional<RingPlanner.Ring> found = ring.ringOf(camp);
+        if (found.isEmpty()) {
+            return null;
+        }
+        RingPlanner.Ring r = found.get();
+        Map<String, Building> walls = wallsByTile(camp);
+        List<int[]> runs = r.missingRuns((x, y) -> !walls.containsKey(x + "," + y));
+        BuildingSpec wall = rules.catalog().spec(BuildingType.WALL);
+        if (!runs.isEmpty()) {
+            int[] run = runs.getFirst();
+            int length = RingPlanner.Ring.runLength(run);
+            int left = allowed - (int) camp.count(BuildingType.WALL);
+            int count = Math.min(length, left);
+            while (count > 0 && !affordable(camp, wall.level(1).cost().times(count), pacing.grainReserve())) {
+                count--;
+            }
+            if (count < 1) {
+                return null;
+            }
+            int dx = Integer.signum(run[2] - run[0]);
+            int dy = Integer.signum(run[3] - run[1]);
+            Command command = new PlaceWallRun(run[0], run[1], run[0] + dx * (count - 1), run[1] + dy * (count - 1));
+            return applyOrSkip(camp, command, now, RivalMove.walls(now, count));
+        }
+        // Every tile is walled: raise the lowest walls together, one level at a time.
+        int lowest = walls.values().stream().mapToInt(Building::level).min().orElse(level);
+        if (lowest >= level || lowest + 1 > wall.maxLevel()) {
+            return null;
+        }
+        int count = (int) walls.values().stream().filter(b -> b.level() == lowest).count();
+        if (!affordable(camp, wall.level(lowest + 1).cost().times(count), pacing.grainReserve())) {
+            return null;
+        }
+        return applyOrSkip(camp, new RaiseWalls(lowest), now, RivalMove.raiseWalls(now, count, lowest + 1));
+    }
+
+    /**
+     * Moves buildings into the planner's tighter layout, one legal move at a time. A building
+     * whose new spot is still taken waits for the others; if none can move, the next one that
+     * hasn't yet stepped aside to a spare spot does so, which breaks any circle of buildings
+     * waiting on each other. Nothing changes if the moves can't all be made.
+     */
+    private Planned rearrange(Camp camp, int allowed, Instant now) {
+        Optional<RingPlanner.Plan> plan = ring.plan(camp, allowed);
+        if (plan.isEmpty() || plan.get().moves().isEmpty()) {
+            return null;
+        }
+        Map<String, int[]> pending = new LinkedHashMap<>(plan.get().moves());
+        Camp current = camp;
+        List<GameEvent> events = new ArrayList<>();
+        int moved = plan.get().moves().size();
+        java.util.Set<String> steppedAside = new java.util.HashSet<>();
+        for (int round = 0; round < 2 * moved + 2 && !pending.isEmpty(); round++) {
+            boolean progress = false;
+            for (var it = pending.entrySet().iterator(); it.hasNext(); ) {
+                var entry = it.next();
+                try {
+                    CommandResult result = rules.apply(current, new MoveBuilding(entry.getKey(), entry.getValue()[0],
+                            entry.getValue()[1]), now);
+                    current = result.camp();
+                    events.addAll(result.events());
+                    it.remove();
+                    progress = true;
+                } catch (RuleViolation e) {
+                    // Its spot is still taken; try again once others have moved.
+                }
+            }
+            if (!progress) {
+                var stuck = pending.entrySet().stream().filter(e -> !steppedAside.contains(e.getKey())).findFirst();
+                if (stuck.isEmpty()) {
+                    return null;
+                }
+                steppedAside.add(stuck.get().getKey());
+                Optional<int[]> aside = spareSpot(current, stuck.get().getKey(), plan.get());
+                if (aside.isEmpty()) {
+                    return null;
+                }
+                try {
+                    CommandResult result = rules.apply(current, new MoveBuilding(stuck.get().getKey(), aside.get()[0],
+                            aside.get()[1]), now);
+                    current = result.camp();
+                    events.addAll(result.events());
+                } catch (RuleViolation e) {
+                    return null;
+                }
+            }
+        }
+        if (!pending.isEmpty()) {
+            return null;
+        }
+        return new Planned(new CommandResult(current, events), RivalMove.rearrange(now, moved));
+    }
+
+    /** A free spot for a building to wait in, clear of every planned spot and the ring. */
+    private Optional<int[]> spareSpot(Camp camp, String id, RingPlanner.Plan plan) {
+        Building building = camp.building(id).orElseThrow();
+        BuildingSpec spec = rules.catalog().spec(building.type());
+        for (int y = 0; y + spec.height() <= camp.mapHeight(); y++) {
+            for (int x = 0; x + spec.width() <= camp.mapWidth(); x++) {
+                if (plan.ring().touches(x, y, spec.width(), spec.height()) || !free(camp, spec, x, y, 0)) {
+                    continue;
+                }
+                boolean clear = true;
+                for (var target : plan.moves().entrySet()) {
+                    BuildingSpec t = rules.catalog().spec(camp.building(target.getKey()).orElseThrow().type());
+                    int[] at = target.getValue();
+                    if (x < at[0] + t.width() && at[0] < x + spec.width() && y < at[1] + t.height() && at[1] < y + spec.height()) {
+                        clear = false;
+                        break;
+                    }
+                }
+                if (clear) {
+                    return Optional.of(new int[] {x, y});
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private Planned train(Camp camp, RivalPacing pacing, Instant now) {
@@ -268,6 +463,9 @@ public final class RivalDirector {
             return 0;
         }
         BuildStep step = next.get();
+        if (step.isRing()) {
+            return 0;
+        }
         BuildingSpec spec = rules.catalog().spec(step.type());
         List<Building> ofType = ofType(camp, step.type());
         int toLevel = ofType.size() < step.copy() ? 1 : ofType.get(step.copy() - 1).level() + 1;

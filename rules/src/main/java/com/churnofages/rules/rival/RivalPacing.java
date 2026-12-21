@@ -86,7 +86,8 @@ public record RivalPacing(
      * the chapter's treasure it pulls harder than the player (0.9x easy, 1.3x normal, 1.5x hard)
      * to win the first raid window. From chapter three it builds a ritual ground for tapas. It
      * doesn't sprint in chapter three, since the poison can't be claimed, and sprints again for
-     * Airavata in chapter four. Chapter one is unchanged.
+     * Airavata in chapter four. From chapter four it builds a siege workshop and then its ring of
+     * walls ({@link #CHAPTER_FOUR_STEPS}). Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
@@ -100,6 +101,9 @@ public record RivalPacing(
         order.addAll(CHAPTER_TWO_STEPS);
         if (chapter >= 3) {
             order.addAll(CHAPTER_THREE_STEPS.subList(1, CHAPTER_THREE_STEPS.size()));
+        }
+        if (chapter >= 4) {
+            order.addAll(CHAPTER_FOUR_STEPS);
         }
         // Nothing can be claimed from the poison in chapter three, so there is no window to sprint for.
         double sprint = chapter == 3 ? pullMatch : pullMatch + 0.3;
@@ -147,4 +151,15 @@ public record RivalPacing(
     public static final List<BuildStep> CHAPTER_THREE_STEPS = List.of(
             build(BuildingType.RITUAL_GROUND, 1),
             raise(BuildingType.RITUAL_GROUND, 1, 2));
+
+    /**
+     * Placeholder chapter-four steps: the siege workshop (its siege yard), then the ring of walls
+     * around its main buildings, the workshop's second level, and the ring raised to level 2. The
+     * ring comes after every building it goes around, so it doesn't have to grow later.
+     */
+    public static final List<BuildStep> CHAPTER_FOUR_STEPS = List.of(
+            build(BuildingType.SIEGE_WORKSHOP, 1),
+            BuildStep.ring(1),
+            raise(BuildingType.SIEGE_WORKSHOP, 1, 2),
+            BuildStep.ring(2));
 }
