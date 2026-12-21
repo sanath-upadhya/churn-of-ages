@@ -55,6 +55,12 @@ const EMBER = 0xe2582a;
 const STAKE_RING_RISE = 28;
 /** Where the ropes meet the horse: its chest, above the dais's middle. */
 const HORSE_CHEST_RISE = 40;
+/** How high over the gem altar's middle the gem floats, as in its drawing. */
+const GEM_RISE = 40;
+/** How high over a seal stone's tile the chain leaves its obelisk. */
+const SEAL_TOP_RISE = 30;
+/** The chains' iron, as on the seal stones' drawing. */
+const IRON = 0x9aa3aa;
 
 /**
  * Draws a live raid on the rival's camp in the same tilted 2.5D view as the player's own camp:
@@ -207,6 +213,32 @@ export class RaidScene extends Phaser.Scene {
     const walls = wallTiles(structures.filter((s) => !s.destroyed));
     for (const i of order) this.drawStructure(layer, structures[i], walls);
     this.drawSnareRopes(layer, structures);
+    this.drawSealChains(layer, structures);
+  }
+
+  /**
+   * On the gem's map, an iron chain from each standing seal stone to the gem floating over its
+   * altar. A broken stone's chain lies slack by its stump, in the stone's own drawing.
+   */
+  private drawSealChains(layer: Phaser.GameObjects.Container, structures: StructureView[]): void {
+    const altar = structures.find((s) => s.type === 'GEM_ALTAR');
+    if (!altar) return;
+    const centre = gridToScreen(this.grid, altar.x + altar.width / 2, altar.y + altar.height / 2);
+    const gem = { x: centre.x, y: centre.y - GEM_RISE };
+    const g = this.add.graphics();
+    layer.add(g);
+    for (const s of structures) {
+      if (s.type !== 'SEAL_STONE' || s.destroyed) continue;
+      const base = gridToScreen(this.grid, s.x + 0.5, s.y + 0.5);
+      const top = { x: base.x, y: base.y - SEAL_TOP_RISE };
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(top.x, top.y),
+        new Phaser.Math.Vector2((top.x + gem.x) / 2, (top.y + gem.y) / 2 + 10), new Phaser.Math.Vector2(gem.x, gem.y));
+      // Links: small rings along the curve, ink under iron.
+      for (const p of curve.getSpacedPoints(14).slice(1, -1)) {
+        g.lineStyle(2.6, INK, 1).strokeEllipse(p.x, p.y, 6.4, 3.6);
+        g.lineStyle(1.1, IRON, 1).strokeEllipse(p.x, p.y, 6.4, 3.6);
+      }
+    }
   }
 
   /**
@@ -235,6 +267,12 @@ export class RaidScene extends Phaser.Scene {
   }
 
   private drawStructure(layer: Phaser.GameObjects.Container, s: StructureView, walls: Set<string>): void {
+    if (s.destroyed && s.type === 'SEAL_STONE') {
+      // A broken seal: the snapped stump, its sigil dark, the chain slack on the ground.
+      const anchor = gridToScreen(this.grid, s.x, s.y);
+      layer.add(placeArt(this, 'seal-stone-broken', anchor.x, anchor.y));
+      return;
+    }
     if (s.destroyed && s.type === 'SNARE') {
       // A cut snare: the splintered stake with its rope lying frayed beside it.
       const anchor = gridToScreen(this.grid, s.x, s.y);

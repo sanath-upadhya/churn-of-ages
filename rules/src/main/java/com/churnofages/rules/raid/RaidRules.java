@@ -1,6 +1,7 @@
 package com.churnofages.rules.raid;
 
 import com.churnofages.rules.Rules;
+import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Army;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
@@ -81,7 +82,8 @@ public final class RaidRules {
      */
     public AstraPower astraPower(Camp raider) {
         ResourceStock tapas = raider.stock(Resource.TAPAS);
-        return AstraPower.forTapas(tapas == null ? 0 : (long) Math.floor(tapas.amount()));
+        return AstraPower.forTapas(tapas == null ? 0 : (long) Math.floor(tapas.amount()),
+                raider.holds(Treasure.KAUSTUBHA));
     }
 
     /** A new battle at tick 0. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSnareMap, shoreFor, snaresCut } from './shore.ts';
+import { isSealMap, isSnareMap, shoreFor, snaresCut } from './shore.ts';
 
 test('Kamadhenu waits on the altar and the horse on the dais', () => {
   assert.equal(shoreFor('KAMADHENU').short, 'Shore altar');
@@ -24,4 +24,19 @@ test("the horse's map is known by its snares", () => {
 
 test('it counts the snares cut', () => {
   assert.deepEqual(snaresCut(horseMap), { cut: 2, total: 3 });
+});
+
+const gemMap = [
+  { type: 'GEM_ALTAR', destroyed: false },
+  { type: 'SEAL_STONE', destroyed: true },
+  { type: 'SEAL_STONE', destroyed: false },
+  { type: 'SEAL_STONE', destroyed: false },
+];
+
+test("the gem's map is won by breaking its seal stones", () => {
+  assert.equal(isSealMap(gemMap), true);
+  assert.equal(isSnareMap(gemMap), true);
+  assert.equal(isSealMap(horseMap), false);
+  assert.deepEqual(snaresCut(gemMap), { cut: 1, total: 3 });
+  assert.equal(shoreFor('KAUSTUBHA').short, 'Gem altar');
 });

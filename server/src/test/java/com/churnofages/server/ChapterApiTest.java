@@ -578,7 +578,7 @@ class ChapterApiTest {
 
     @Test
     void inChapterFiveTheGemIsWonAtTheAltarAndLocksToYouWhenTheTreeRises() throws Exception {
-        armies(6, 4);
+        armies(9, 0);
         gemRises();
         mvc.perform(get("/api/chapter").with(player()))
                 .andExpect(jsonPath("$.chapter").value(5))
@@ -592,12 +592,25 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.side.locksWithKey").value("PARIJATA"))
                 .andExpect(jsonPath("$.side.locksAtPercent").value(75));
 
-        startRaid("{\"units\":{\"GUARDIAN\":6},\"target\":\"ALTAR\"}").andExpect(status().isOk());
-        dropSix();
-        input("{\"kind\":\"DROP_CHAMPION\",\"x\":0.5,\"y\":9}").andExpect(status().isOk());
+        // The gem floats on its own altar, bound by three seal stones.
+        startRaid("{\"units\":{\"GUARDIAN\":9},\"target\":\"ALTAR\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.structures[?(@.type == 'GEM_ALTAR')]", hasSize(1)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'SEAL_STONE')]", hasSize(3)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'ALTAR')]", hasSize(0)));
+        // One party from each side of the map, so every seal has troops on it.
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":23.5,\"y\":8}").andExpect(status().isOk());
+        input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":12,\"y\":15.5}").andExpect(status().isOk());
         clock.advance(Duration.ofMinutes(4));
         mvc.perform(get("/api/raids/current").with(player()))
                 .andExpect(jsonPath("$.raid.result.victory").value(true));
+        mvc.perform(post("/api/raids/current/dismiss").with(player()));
+        // Wearing the gem, Vira's extra blasts cost half and recharge twice as fast.
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.astras.gem").value(true))
+                .andExpect(jsonPath("$.astras.tapasPerExtra").value(40))
+                .andExpect(jsonPath("$.astras.rechargeSeconds").value(15));
         mvc.perform(get("/api/chapter").with(player()))
                 .andExpect(jsonPath("$.treasureKey").value("KAUSTUBHA"))
                 .andExpect(jsonPath("$.status").value("HELD_BY_YOU"))

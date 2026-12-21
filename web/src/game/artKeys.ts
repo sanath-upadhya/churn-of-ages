@@ -91,6 +91,10 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return `stockade-${wallRun(b.x, b.y, walls)}` as ArtKey;
     case 'STOCKADE_GATE':
       return 'stockade-gate';
+    case 'GEM_ALTAR':
+      return 'gem-altar';
+    case 'SEAL_STONE':
+      return 'seal-stone';
   }
 }
 
@@ -127,6 +131,11 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return `stockade-${wallRun(b.x, b.y, walls)}` as ArtKey;
     case 'STOCKADE_GATE':
       return 'stockade-gate';
+    // The gem's altar is shared like the others; the seal stones are the asuras' own.
+    case 'GEM_ALTAR':
+      return 'gem-altar';
+    case 'SEAL_STONE':
+      return 'seal-stone';
   }
 }
 
@@ -150,14 +159,22 @@ export function buildingArt(
   return faction === 'ASURA' ? asuraArt(b, walls) : devaArt(b, walls);
 }
 
+type FighterLook = { champion: boolean; type: string | null; name?: string; gem?: boolean };
+
 /** The drawing for a fighter on the raid map: the champion, or a troop by its type. */
-export function fighterArt(f: { champion: boolean; type: string | null; name?: string }): ArtKey {
+export function fighterArt(f: FighterLook): ArtKey {
   return `${fighterBase(f)}-idle` as ArtKey;
 }
 
-/** The first part of a fighter's drawing names: its poses add -idle, -walk1, -walk2, -attack. */
-export function fighterBase(f: { champion: boolean; type: string | null; name?: string }): string {
-  if (f.champion || f.type === null) return f.name === 'Durjaya' ? 'durjaya' : 'champion';
+/**
+ * The first part of a fighter's drawing names: its poses add -idle, -walk1, -walk2, -attack. A
+ * champion who wears the Kaustubha gem has drawings of their own, with the gem on the chest.
+ */
+export function fighterBase(f: FighterLook): string {
+  if (f.champion || f.type === null) {
+    const base = f.name === 'Durjaya' ? 'durjaya' : 'champion';
+    return f.gem ? `${base}-gem` : base;
+  }
   return `unit-${f.type}`;
 }
 
@@ -180,7 +197,8 @@ export function fighterFrame(base: string, mode: FighterMode, timeMs: number): A
     case 'fight':
       return `${base}-${Math.floor(timeMs / BLOW_FRAME_MS) % 2 === 0 ? 'attack' : 'idle'}` as ArtKey;
     case 'astra':
-      return (base === 'champion' || base === 'durjaya' ? `${base}-astra` : `${base}-attack`) as ArtKey;
+      return (base === 'champion' || base === 'durjaya' || base.endsWith('-gem')
+        ? `${base}-astra` : `${base}-attack`) as ArtKey;
     default:
       return `${base}-idle` as ArtKey;
   }

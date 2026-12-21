@@ -24,5 +24,12 @@ public enum BuildingType {
     /** A stake of the stockade round the shore altar on Airavata's raid map. Never built in a camp. */
     STOCKADE,
     /** The stockade's gate. */
-    STOCKADE_GATE
+    STOCKADE_GATE,
+    /**
+     * The shore altar on the Kaustubha gem's raid map (chapter five), where the gem floats bound by
+     * seal stones. It can't be harmed: breaking the seals frees the gem. Never built in a camp.
+     */
+    GEM_ALTAR,
+    /** An asura seal stone chained to the gem. Break all three to claim it. Never built in a camp. */
+    SEAL_STONE
 }

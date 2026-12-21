@@ -61,6 +61,8 @@ export interface FighterView {
   y: number;
   hp: number;
   maxHp: number;
+  /** True for a champion who wears the Kaustubha gem (chapter five). Older servers leave it out. */
+  gem?: boolean;
 }
 
 export interface StructureView {

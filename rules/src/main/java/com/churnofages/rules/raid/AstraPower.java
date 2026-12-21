@@ -9,8 +9,10 @@ package com.churnofages.rules.raid;
  * @param blasts         blasts allowed in the raid, the free one included; at least 1
  * @param rechargeTicks  battle steps between one blast and the next
  * @param tapasPerExtra  tapas paid for each blast after the first
+ * @param gem            whether the champion wears the Kaustubha gem, which is what makes the
+ *                       recharge and the cost lower; the raid map draws it on the champion
  */
-public record AstraPower(int blasts, int rechargeTicks, long tapasPerExtra) {
+public record AstraPower(int blasts, int rechargeTicks, long tapasPerExtra, boolean gem) {
 
     /** One free blast, as every raid had before chapter five. */
     public static final AstraPower ONE = new AstraPower(1, 0, 0);
@@ -26,6 +28,23 @@ public record AstraPower(int blasts, int rechargeTicks, long tapasPerExtra) {
 
     /** Placeholder: 30 seconds between blasts, at 100 ms a battle step. */
     public static final int RECHARGE_TICKS = 300;
+
+    /**
+     * What a camp may fire for its tapas, worn with the Kaustubha gem or not. The gem halves the
+     * recharge and the tapas each extra blast costs (placeholders to tune).
+     */
+    public static AstraPower forTapas(long tapas, boolean gem) {
+        if (!gem) {
+            return forTapas(tapas);
+        }
+        AstraPower p = forTapas(tapas, RECHARGE_TICKS / 2, TAPAS_PER_EXTRA / 2);
+        return new AstraPower(p.blasts(), p.rechargeTicks(), p.tapasPerExtra(), true);
+    }
+
+    /** Blasts, recharge and cost, without the gem. */
+    public AstraPower(int blasts, int rechargeTicks, long tapasPerExtra) {
+        this(blasts, rechargeTicks, tapasPerExtra, false);
+    }
 
     public AstraPower {
         if (blasts < 1 || rechargeTicks < 0 || tapasPerExtra < 0) {

@@ -107,3 +107,10 @@ test('fighters step while they move and swing while they fight', () => {
   assert.equal(fighterFrame('unit-NIGHT_RAIDER', 'astra', 0), 'unit-NIGHT_RAIDER-attack');
   assert.equal(fighterFrame('unit-SKY_ARCHER', 'idle', 999), 'unit-SKY_ARCHER-idle');
 });
+
+test('a champion who wears the Kaustubha gem has drawings with it', () => {
+  assert.equal(fighterArt({ champion: true, type: null, name: 'Vira', gem: true }), 'champion-gem-idle');
+  assert.equal(fighterArt({ champion: true, type: null, name: 'Durjaya', gem: true }), 'durjaya-gem-idle');
+  assert.equal(fighterFrame('champion-gem', 'astra', 0), 'champion-gem-astra');
+  assert.equal(fighterArt({ champion: false, type: 'GUARDIAN', gem: true }), 'unit-GUARDIAN-idle');
+});
