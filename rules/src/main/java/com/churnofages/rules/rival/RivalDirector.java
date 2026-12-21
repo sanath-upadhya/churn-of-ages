@@ -163,9 +163,24 @@ public final class RivalDirector {
         return (int) Math.max(0, Math.min(Math.min(wanted, slots), affordable));
     }
 
-    /** Whether the meter is close enough to the chapter's treasure for the rival to sprint. */
+    /**
+     * Whether the meter is close enough to the next treasure for the rival to sprint. That is the
+     * chapter's treasure, or, in a chapter with a side treasure such as chapter five's gem, the side
+     * treasure first.
+     */
     public boolean sprinting(Churn churn, RivalPacing pacing) {
-        return pacing.sprintWindow() > 0 && !churn.atLimit() && churn.progress() >= churn.limit() - pacing.sprintWindow();
+        return pacing.sprintWindow() > 0 && !churn.atLimit() && churn.progress() >= nextTarget(churn) - pacing.sprintWindow();
+    }
+
+    /** Meter points of the next treasure still to rise below the meter's limit, or the limit itself. */
+    static double nextTarget(Churn churn) {
+        for (com.churnofages.rules.churn.Treasure t : com.churnofages.rules.churn.Treasure.values()) {
+            boolean risen = churn.risen().stream().anyMatch(r -> r.treasure() == t);
+            if (!risen && t.points() > churn.progress() && t.points() < churn.limit()) {
+                return t.points();
+            }
+        }
+        return churn.limit();
     }
 
     private ChurnResult rope(Camp camp, Churn churn, RivalPacing pacing, Instant now) {

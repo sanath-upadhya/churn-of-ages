@@ -74,11 +74,67 @@ public final class ChapterRules {
      */
     public Advance advance(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
                            Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
+        return advance(chapter, state, churn, rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay, false);
+    }
+
+    /**
+     * As {@link #advance(ChapterSpec, TreasureState, Churn, Camp, long, Camp, Instant, boolean)}, and
+     * with {@code rivalMayKeep} the rival can keep the chapter's treasure too: if it holds it to the
+     * end of a hold, the chapter ends with the treasure the rival's for good. Chapter five allows
+     * that once the player has kept its side treasure, since the player needs to keep only one.
+     */
+    public Advance advance(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
+                           Camp playerCamp, Instant now, boolean altarRaidUnderWay, boolean rivalMayKeep) {
         Treasure treasure = chapter.treasure();
         if (chapter.endsOnEvent()) {
             return advanceEvent(treasure, state, churn, rivalCamp);
         }
-        ChapterSettings settings = chapter.settings();
+        return advanceTreasure(treasure, chapter.settings(), chapter.number(), true, rivalMayKeep, state, churn,
+                rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay);
+    }
+
+    /**
+     * The side treasure of a chapter that has one, such as the Kaustubha gem in chapter five, up to
+     * {@code now}: it rises, waits at the altar, is claimed, held and raided for like any treasure,
+     * but with no hold timer. When the chapter's own treasure rises, the side treasure locks to
+     * whoever holds it at that moment, for good. A chapter with no side treasure, or one whose side
+     * treasure has locked, is left alone.
+     */
+    public Advance advanceSide(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
+                               Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
+        if (chapter.sideTreasure() == null || state.won()) {
+            return new Advance(state, rivalCamp, List.of(), false);
+        }
+        Treasure side = chapter.sideTreasure();
+        Instant locksAt = churn.risen().stream().filter(r -> r.treasure() == chapter.treasure())
+                .map(RisenTreasure::roseAt).findFirst().orElse(null);
+        boolean locks = locksAt != null && !locksAt.isAfter(now);
+        Instant until = locks ? locksAt : now;
+        Advance a = advanceTreasure(side, chapter.settings(), SIDE_SEEDS + chapter.number(), false, false, state, churn,
+                rivalCamp, rivalSeed, playerCamp, until, altarRaidUnderWay && !locks);
+        if (!locks || !a.state().risen()) {
+            return a;
+        }
+        TreasureState locked = a.state().lockedAt(locksAt);
+        Camp rival = a.rivalCamp();
+        if (rival.holds(side) != locked.rivalHolds()) {
+            rival = rules.withTreasures(rival, withOrWithout(rival.treasures(), side, locked.rivalHolds()), now);
+        }
+        return new Advance(locked, rival, a.raids(), true);
+    }
+
+    /** Side treasures' rival raids get seeds of their own, apart from the chapter treasure's. */
+    private static final int SIDE_SEEDS = 100;
+
+    /**
+     * One treasure's story up to {@code now}: it rising, the player's altar window closing, the
+     * rival's raids for it while the player holds it, and, when {@code timed}, the player's hold
+     * timer running out. With {@code rivalMayKeep}, the rival holding it to the end of a hold keeps
+     * it too.
+     */
+    private Advance advanceTreasure(Treasure treasure, ChapterSettings settings, int seedChapter, boolean timed,
+                                    boolean rivalMayKeep, TreasureState state, Churn churn, Camp rivalCamp,
+                                    long rivalSeed, Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
         TreasureState s = state;
         if (!s.risen()) {
             Optional<RisenTreasure> risen = churn.risen().stream()
@@ -100,12 +156,19 @@ public final class ChapterRules {
                 s = s.takenBy(Holder.RIVAL, s.windowEndsAt());
                 continue;
             }
+            if (s.holder() == Holder.RIVAL) {
+                Instant keeps = rivalMayKeep ? s.rivalKeepsAt(settings.holdToWin()) : null;
+                if (keeps != null && !keeps.isAfter(now)) {
+                    s = s.lockedAt(keeps);
+                }
+                break;
+            }
             if (s.holder() != Holder.PLAYER) {
                 break;
             }
             Instant raidAt = s.nextRivalRaidAt();
-            Instant holdEnds = s.holdEndsAt();
-            if (!holdEnds.isAfter(raidAt)) {
+            Instant holdEnds = timed ? s.holdEndsAt() : null;
+            if (holdEnds != null && !holdEnds.isAfter(raidAt)) {
                 if (holdEnds.isAfter(now)) {
                     break;
                 }
@@ -121,8 +184,8 @@ public final class ChapterRules {
                 s = s.rivalWaits(raidAt.plus(settings.rivalRaidInterval()));
                 continue;
             }
-            RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, chapter.number(), s.rivalRaidsLaunched()), player, party,
-                    raidRules.speedPercent(rival), chapter.settings().asuraChampion());
+            RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, seedChapter, s.rivalRaidsLaunched()), player, party,
+                    raidRules.speedPercent(rival), settings.asuraChampion());
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -178,11 +241,20 @@ public final class ChapterRules {
      * @param onAltar whether the raid was on the altar (else on the rival's camp)
      */
     public TreasureState claim(ChapterSpec chapter, TreasureState state, boolean onAltar, Instant at) {
+        return claim(chapter, chapter.treasure(), state, onAltar, at);
+    }
+
+    /**
+     * As {@link #claim(ChapterSpec, TreasureState, boolean, Instant)}, for one of the chapter's
+     * treasures: its own, or its side treasure, which has no hold timer.
+     */
+    public TreasureState claim(ChapterSpec chapter, Treasure treasure, TreasureState state, boolean onAltar, Instant at) {
         if (chapter.endsOnEvent() || !state.risen() || state.won()) {
             return state;
         }
         boolean claims = onAltar ? state.holder() == Holder.ALTAR : state.holder() == Holder.RIVAL;
-        return claims ? state.claimedByPlayer(at, chapter.settings()) : state;
+        boolean timed = treasure != chapter.sideTreasure();
+        return claims ? state.claimedByPlayer(at, chapter.settings(), timed) : state;
     }
 
     /**
@@ -287,7 +359,7 @@ public final class ChapterRules {
                     playerCamp, List.of());
         }
         ChapterSettings settings = chapter.settings();
-        TreasureState treasure = progress.state(chapter.treasure());
+        TreasureState treasure = progress.state(chapter.active(progress));
         Instant next = progress.nextLootRaidAt();
         int launched = progress.lootRaidsLaunched();
         Camp rival = rivalCamp;

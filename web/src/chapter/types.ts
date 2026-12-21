@@ -71,6 +71,33 @@ export interface ChapterView {
   completed: CompletedView[];
   /** Halahala, the poison, in chapter three; null until it rises. */
   poison: PoisonView | null;
+  /**
+   * The chapter's side treasure, such as chapter five's Kaustubha gem; null or missing in a chapter
+   * without one. While it is fought over, the fields above are its own and it has no hold timer.
+   */
+  side?: SideView | null;
+  /**
+   * While the asuras hold the chapter's treasure and may keep it (in chapter five, once you keep the
+   * gem): when they keep it and the chapter ends. Null otherwise.
+   */
+  rivalKeepsAt?: string | null;
+}
+
+/** Where a chapter's side treasure stands. KEPT_BY_YOU / KEPT_BY_RIVAL once it has locked. */
+export type SideStatus = 'NOT_RISEN' | 'AT_ALTAR' | 'HELD_BY_YOU' | 'HELD_BY_RIVAL' | 'KEPT_BY_YOU' | 'KEPT_BY_RIVAL';
+
+/** A treasure that rises earlier in the chapter and locks to its holder when the chapter's own rises. */
+export interface SideView {
+  treasureKey: string;
+  treasure: string;
+  status: SideStatus;
+  /** Whether it is the treasure being fought over now. */
+  active: boolean;
+  risesAtPercent: number;
+  /** The chapter's own treasure, which locks it when it rises. */
+  locksWithKey: string;
+  locksWith: string;
+  locksAtPercent: number;
 }
 
 /** The poison: the tiles it covers in each camp and how far it is contained. */
@@ -133,4 +160,8 @@ export interface CompletedView {
   wallBonusPercent?: number;
   /** Whether it is yours to keep: for an event, whether you keep what it leaves behind. */
   yours: boolean;
+  /** The chapter's side treasure, if it had one, and whether you kept it. */
+  sideTreasureKey?: string | null;
+  sideTreasure?: string | null;
+  sideYours?: boolean | null;
 }

@@ -565,6 +565,64 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.poison.events[0].at").exists());
     }
 
+    /** Chapter five, with the Kaustubha gem risen now and the first raid window going to the player. */
+    private void gemRises() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        doc.setChapter(5);
+        doc.setChurn(new ChurnDoc(7000, 7500, c.asOf(), c.sides(),
+                List.of(new RisenDoc(Treasure.KAUSTUBHA, clock.instant(), 900, 600, Faction.DEVA))));
+        campaigns.save(doc);
+    }
+
+    @Test
+    void inChapterFiveTheGemIsWonAtTheAltarAndLocksToYouWhenTheTreeRises() throws Exception {
+        armies(6, 4);
+        gemRises();
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(5))
+                .andExpect(jsonPath("$.treasureKey").value("KAUSTUBHA"))
+                .andExpect(jsonPath("$.status").value("AT_ALTAR"))
+                .andExpect(jsonPath("$.altarOpen").value(true))
+                .andExpect(jsonPath("$.side.treasureKey").value("KAUSTUBHA"))
+                .andExpect(jsonPath("$.side.status").value("AT_ALTAR"))
+                .andExpect(jsonPath("$.side.active").value(true))
+                .andExpect(jsonPath("$.side.risesAtPercent").value(70))
+                .andExpect(jsonPath("$.side.locksWithKey").value("PARIJATA"))
+                .andExpect(jsonPath("$.side.locksAtPercent").value(75));
+
+        startRaid("{\"units\":{\"GUARDIAN\":6},\"target\":\"ALTAR\"}").andExpect(status().isOk());
+        dropSix();
+        input("{\"kind\":\"DROP_CHAMPION\",\"x\":0.5,\"y\":9}").andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player()))
+                .andExpect(jsonPath("$.raid.result.victory").value(true));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.treasureKey").value("KAUSTUBHA"))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"))
+                .andExpect(jsonPath("$.holdEndsAt").isEmpty())
+                .andExpect(jsonPath("$.side.status").value("HELD_BY_YOU"));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures", hasItem("KAUSTUBHA")));
+
+        // The tree rises at 75%: the gem locks to the player for good, and the tree is fought over next.
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        List<RisenDoc> risen = new java.util.ArrayList<>(c.risen());
+        risen.add(new RisenDoc(Treasure.PARIJATA, clock.instant(), 900, 600, Faction.DEVA));
+        doc.setChurn(new ChurnDoc(7500, c.limit(), c.asOf(), c.sides(), risen));
+        campaigns.save(doc);
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(5))
+                .andExpect(jsonPath("$.treasureKey").value("PARIJATA"))
+                .andExpect(jsonPath("$.status").value("AT_ALTAR"))
+                .andExpect(jsonPath("$.side.status").value("KEPT_BY_YOU"))
+                .andExpect(jsonPath("$.side.active").value(false));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures", hasItem("KAUSTUBHA")));
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

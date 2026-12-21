@@ -18,6 +18,7 @@ import asura_art as S  # noqa: E402
 import chapter_two_art as X  # noqa: E402
 import chapter_three_art as Y  # noqa: E402
 import chapter_four_art as Z  # noqa: E402
+import chapter_five_art as F  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
@@ -164,6 +165,8 @@ def main():
         fh.write(Z.airavata_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-4-stockade.svg'), 'w') as fh:
         fh.write(Z.stockade_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chapter-5.svg'), 'w') as fh:
+        fh.write(F.rising_panel() + '\n')
 
     px, py = A.rope_plaque_centre()
     lines = [

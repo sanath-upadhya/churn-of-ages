@@ -77,9 +77,22 @@ public class ChapterService {
             ChapterSpec chapter = chapters.chapter(progress.chapter());
             Churn churn = rules.churnFor(chapter, campaign.churn());
             Camp rivalCamp = rules.campFor(chapter, campaign.rival().camp());
-            Advance a = rules.advance(chapter, progress.state(chapter.treasure()), churn, rivalCamp,
-                    campaign.rival().seed(), player, now, altarRaid);
-            ChapterProgress next = progress.with(chapter.treasure(), a.state());
+            // A side treasure, such as chapter five's gem, first: it locks when the chapter's own rises.
+            boolean sideActive = chapter.active(progress) != chapter.treasure();
+            Advance side = rules.advanceSide(chapter, chapter.side().map(progress::state).orElse(TreasureState.NOT_RISEN),
+                    churn, rivalCamp, campaign.rival().seed(), player, now, altarRaid && sideActive);
+            ChapterProgress afterSide = chapter.side().map(t -> progress.with(t, side.state())).orElse(progress);
+            Camp playerForMain = player;
+            for (RivalRaid raid : side.raids()) {
+                playerForMain = raidRules.applyToDefender(playerForMain, raid.planned().result(), now);
+            }
+            // The player needs to keep only one of a chapter's two treasures, so once they keep the
+            // side treasure the rival may keep the chapter's own.
+            boolean rivalMayKeep = chapter.side().map(afterSide::state)
+                    .map(t -> t.won() && t.playerHolds()).orElse(false);
+            Advance a = rules.advance(chapter, afterSide.state(chapter.treasure()), churn, side.rivalCamp(),
+                    campaign.rival().seed(), playerForMain, now, altarRaid && !sideActive, rivalMayKeep);
+            ChapterProgress next = afterSide.with(chapter.treasure(), a.state());
             Camp rivalAfter = a.rivalCamp();
             ChapterSpec current = chapter;
             Optional<ChapterSpec> following = a.state().won() ? chapters.next(chapter) : Optional.empty();
@@ -122,16 +135,17 @@ public class ChapterService {
                 }
             }
             // Then the rival's raids for loot, against the player's camp as the treasure raids left it.
-            Camp playerAfter = player;
+            Camp playerAfter = playerForMain;
             for (RivalRaid raid : a.raids()) {
                 playerAfter = raidRules.applyToDefender(playerAfter, raid.planned().result(), now);
             }
             LootRaids loot = rules.lootRaids(current, next, rivalAfter, campaign.rival().seed(), playerAfter, now);
             next = loot.progress();
             rivalAfter = loot.rivalCamp();
-            List<RivalRaid> raids = new ArrayList<>(a.raids());
+            List<RivalRaid> raids = new ArrayList<>(side.raids());
+            raids.addAll(a.raids());
             raids.addAll(loot.raids());
-            boolean changed = a.changed() || !next.equals(progress) || churn != campaign.churn()
+            boolean changed = side.changed() || a.changed() || !next.equals(progress) || churn != campaign.churn()
                     || rivalAfter != campaign.rival().camp();
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
                     new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads));
@@ -164,7 +178,7 @@ public class ChapterService {
                 return rules.campFor(chapter, withTreasuresHeld(after, worked.progress(), now));
             });
         }
-        return new ChapterSnapshot(chapter, worked.progress().state(chapter.treasure()), worked.now(),
+        return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
                 rules.guards(chapter, worked.rivalCamp()), altarRaid, worked.progress(), chapters,
                 poisonRules.settings());
     }
@@ -179,20 +193,22 @@ public class ChapterService {
     public boolean raidWon(String playerId, boolean onAltar, Instant at) {
         // Bring the chapter up to date first: the treasure may have risen since anyone last looked.
         ChapterSpec chapter = state(playerId).chapter();
-        Treasure treasure = chapter.treasure();
-        boolean claimed = churnService.changeCampaign(playerId, (campaign, now) -> {
+        Treasure claimed = churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
+            // The side treasure while it is still being fought over, then the chapter's own.
+            Treasure treasure = chapter.active(progress);
             TreasureState before = progress.state(treasure);
-            TreasureState after = rules.claim(chapter, before, onAltar, at);
+            TreasureState after = rules.claim(chapter, treasure, before, onAltar, at);
             boolean changed = after != before;
             Camp rivalCamp = changed ? rules.withTreasure(campaign.rival().camp(), treasure, false, now)
                     : campaign.rival().camp();
-            return new Outcome<>(campaign.rival().withCamp(rivalCamp), progress.with(treasure, after), changed, changed);
+            return new Outcome<>(campaign.rival().withCamp(rivalCamp), progress.with(treasure, after), changed,
+                    changed ? treasure : null);
         });
-        if (claimed) {
-            campService.change(playerId, (camp, now) -> rules.withTreasure(camp, treasure, true, now));
+        if (claimed != null) {
+            campService.change(playerId, (camp, now) -> rules.withTreasure(camp, claimed, true, now));
         }
-        return claimed;
+        return claimed != null;
     }
 
     /**
@@ -293,6 +309,26 @@ public class ChapterService {
         /** The chapters won so far, oldest first. */
         public List<ChapterSpec> won() {
             return chapters.all().stream().filter(c -> progress.state(c.treasure()).won()).toList();
+        }
+
+        /** The treasure being fought over now: a chapter's side treasure until it locks, then its own. */
+        public Treasure active() {
+            return chapter.active(progress);
+        }
+
+        /**
+         * While the rival holds the chapter's treasure and may keep it (in chapter five, once you
+         * have kept the gem): when it keeps it, ending the chapter, unless you take it first.
+         */
+        public Instant rivalKeepsAt() {
+            if (chapter.sideTreasure() == null || active() != chapter.treasure()) {
+                return null;
+            }
+            TreasureState side = progress.state(chapter.sideTreasure());
+            if (!side.won() || !side.playerHolds()) {
+                return null;
+            }
+            return state.rivalKeepsAt(chapter.settings().holdToWin());
         }
     }
 }

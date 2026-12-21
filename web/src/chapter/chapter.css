@@ -16,6 +16,7 @@
 .kamadhenu-status button, .kamadhenu-defense button { flex: none; }
 .kamadhenu-defense { border-left-color: var(--indigo); }
 .kamadhenu-defense.lost { border-left-color: var(--red); }
+.kamadhenu-side { margin: 0; padding: 6px 14px; font-size: 14px; border-left: 4px solid var(--ochre); background: var(--paper); }
 .kamadhenu-defense h3 { margin: 0; font-size: 15px; }
 .kamadhenu-defense-actions { display: flex; align-items: center; gap: 10px; }
 
