@@ -5,8 +5,9 @@ package com.churnofages.rules.churn;
  * starting values, in meter points (100 points = 1%).
  */
 public enum Treasure {
-    // Kamadhenu's +25% grain and the horse's +20% raid speed are placeholders. The later
-    // treasures' bonuses come with their chapters.
+    // Kamadhenu's +25% grain and the horse's +20% raid speed are placeholders. Airavata's
+    // stronger walls come with his raid in chapter four; the later treasures' bonuses come
+    // with their chapters.
     KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
     UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
     // The poison is an event: nobody claims it. The side that did more to contain it keeps

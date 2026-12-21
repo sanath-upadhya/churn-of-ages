@@ -297,6 +297,13 @@ class RivalTest {
     }
 
     @Test
+    void inChapterFourTheRivalSprintsForAiravataAgain() {
+        RivalPacing four = normal.forChapter(4);
+        assertEquals(normal.pullMatch() + 0.3, four.sprintMatch(), DELTA);
+        assertTrue(four.buildOrder().stream().anyMatch(st -> st.type() == BuildingType.RITUAL_GROUND));
+    }
+
+    @Test
     void inChapterTwoTheRivalTrainsNightRaidersAtItsStable() {
         RivalDirector.Turn turn = director.takeTurn(chapterTwoCamp(), churnRules.newChurn(T0).withLimit(3_000),
                 normal.forChapter(2), T0, new SplittableRandom(SEED));
