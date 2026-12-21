@@ -102,8 +102,11 @@ public class ChapterService {
                     rivalAfter = rules.withPoison(rivalAfter, step.rivalTiles(), step.at());
                 }
                 spreads = poison == null ? withRising(before, spread.steps()) : spread.steps();
+                // Note each of the player's fields and timber yards the poison has just reached.
+                Poison spreadPoison = rules.noteReached(spread.poison(),
+                        poison == null ? List.of() : before.playerTiles(), spreads, player);
                 // The rival makes the offerings it owes, and cleanses under its fields.
-                ChapterRules.RivalContainment rc = rules.rivalContains(poisonRules, spread.poison(), rivalAfter,
+                ChapterRules.RivalContainment rc = rules.rivalContains(poisonRules, spreadPoison, rivalAfter,
                         poisonRules.settings().match(campaign.rival().difficulty()), now);
                 rivalAfter = rc.rivalCamp();
                 rivalAfter = rules.withPoison(rivalAfter, Set.copyOf(rc.poison().rivalTiles()), now);

@@ -54,7 +54,12 @@ public final class ChapterMapper {
             return null;
         }
         return new Poison(d.roseAt(), d.nextSpreadAt(), d.spreads(), tiles(d.playerTiles()), tiles(d.rivalTiles()),
-                d.playerOffered(), d.rivalOffered(), d.containedAt());
+                d.playerOffered(), d.rivalOffered(), d.containedAt(),
+                d.events() == null ? List.of() : d.events().stream()
+                        .map(e -> new com.churnofages.rules.chapter.PoisonEvent(e.at(),
+                                com.churnofages.rules.chapter.PoisonEvent.Kind.valueOf(e.kind()), e.count(),
+                                e.building() == null ? null : com.churnofages.rules.model.BuildingType.valueOf(e.building())))
+                        .toList());
     }
 
     static PoisonDoc toDoc(Poison p) {
@@ -62,7 +67,11 @@ public final class ChapterMapper {
             return null;
         }
         return new PoisonDoc(p.roseAt(), p.nextSpreadAt(), p.spreads(), pairs(p.playerTiles()), pairs(p.rivalTiles()),
-                p.playerOffered(), p.rivalOffered(), p.containedAt());
+                p.playerOffered(), p.rivalOffered(), p.containedAt(),
+                p.events().isEmpty() ? null : p.events().stream()
+                        .map(e -> new CampaignDocument.PoisonEventDoc(e.at(), e.kind().name(), e.count(),
+                                e.building() == null ? null : e.building().name()))
+                        .toList());
     }
 
     public static List<Tile> tiles(List<List<Integer>> pairs) {

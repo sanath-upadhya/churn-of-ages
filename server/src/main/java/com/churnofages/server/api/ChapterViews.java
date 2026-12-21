@@ -113,7 +113,8 @@ public final class ChapterViews {
      */
     public record PoisonView(Instant roseAt, int yourTiles, int rivalTiles, Instant nextSpreadAt, int yourOffered,
                              int rivalOffered, int goal, int percent, int slowAtPercent, Instant containedAt,
-                             CostView offering, int maxOffering, CostView cleansing, int blessingPercent) {
+                             CostView offering, int maxOffering, CostView cleansing, int blessingPercent,
+                             List<PoisonEventView> events) {
         static PoisonView of(com.churnofages.rules.chapter.Poison p, com.churnofages.rules.chapter.PoisonSettings s) {
             if (p == null) {
                 return null;
@@ -121,7 +122,19 @@ public final class ChapterViews {
             return new PoisonView(p.roseAt(), p.playerTiles().size(), p.rivalTiles().size(), p.nextSpreadAt(),
                     p.playerOffered(), p.rivalOffered(), s.goal(), s.percent(p.offered()), s.slowAtPercent(),
                     p.containedAt(), CostView.of(s.offering()), s.maxOffering(), CostView.of(s.cleansing()),
-                    com.churnofages.rules.churn.Treasure.HALAHALA.pullBonusPercent());
+                    com.churnofages.rules.churn.Treasure.HALAHALA.pullBonusPercent(),
+                    p.events().reversed().stream().map(PoisonEventView::of).toList());
+        }
+    }
+
+    /**
+     * Something that happened while the poison was out, newest first: RIVAL_OFFERED ({@code count}
+     * offerings), RIVAL_CLEANSED, or REACHED_YOUR_BUILDING ({@code building} names it).
+     */
+    public record PoisonEventView(Instant at, String kind, int count, String building) {
+        static PoisonEventView of(com.churnofages.rules.chapter.PoisonEvent e) {
+            return new PoisonEventView(e.at(), e.kind().name(), e.count(),
+                    e.building() == null ? null : e.building().name());
         }
     }
 

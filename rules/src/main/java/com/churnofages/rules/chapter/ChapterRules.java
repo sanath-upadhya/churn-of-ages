@@ -322,16 +322,50 @@ public final class ChapterRules {
             made++;
         }
         if (made > 0) {
-            p = poisonRules.offer(p, false, made, now);
+            p = poisonRules.offer(p, false, made, now).withEvents(List.of(PoisonEvent.rivalOffered(now, made)));
         }
         if (!p.contained() && rules.canAfford(rival, s.cleansing())) {
             Optional<com.churnofages.rules.model.Tile> under = tileUnderProducer(rival, p.rivalTiles());
             if (under.isPresent()) {
                 rival = rules.pay(rival, s.cleansing(), now);
-                p = poisonRules.cleanse(p, false, under.get());
+                p = poisonRules.cleanse(p, false, under.get()).withEvents(List.of(PoisonEvent.rivalCleansed(now)));
             }
         }
         return new RivalContainment(p, rival, made);
+    }
+
+    /**
+     * The poison with a note for each of the player's fields and timber yards that a spread reached:
+     * one that stood clear before the spread and has a poisoned tile after it.
+     *
+     * @param before the player's poisoned tiles before these spreads
+     */
+    public Poison noteReached(Poison poison, java.util.Collection<com.churnofages.rules.model.Tile> before,
+                              List<PoisonRules.Step> steps, Camp player) {
+        List<PoisonEvent> events = new java.util.ArrayList<>();
+        java.util.Set<com.churnofages.rules.model.Tile> was = java.util.Set.copyOf(before);
+        for (PoisonRules.Step step : steps) {
+            for (Building b : player.buildings()) {
+                if (b.type() != BuildingType.FIELDS && b.type() != BuildingType.TIMBER_YARD) {
+                    continue;
+                }
+                if (!under(b, was) && under(b, step.playerTiles())) {
+                    events.add(PoisonEvent.reached(step.at(), b.type()));
+                }
+            }
+            was = step.playerTiles();
+        }
+        return poison.withEvents(events);
+    }
+
+    private boolean under(Building b, java.util.Set<com.churnofages.rules.model.Tile> tiles) {
+        var spec = rules.catalog().spec(b.type());
+        for (com.churnofages.rules.model.Tile t : tiles) {
+            if (t.x() >= b.x() && t.x() < b.x() + spec.width() && t.y() >= b.y() && t.y() < b.y() + spec.height()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A poisoned tile under one of the camp's fields or timber yards, if any, oldest building first. */

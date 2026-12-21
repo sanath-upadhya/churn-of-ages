@@ -332,6 +332,7 @@ export function App() {
                       nowMs={nowMs}
                       busy={story.busy || busy}
                       picking={picking}
+                      defenses={chapter?.defenses ?? []}
                       onOffer={(count) => void story.offer(count)}
                       onPick={(on) => {
                         setPicking(on);

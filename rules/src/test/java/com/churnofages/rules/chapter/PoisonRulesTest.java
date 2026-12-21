@@ -241,4 +241,42 @@ class PoisonRulesTest {
         assertTrue(theirs.rivalHolds());
         assertEquals(15, com.churnofages.rules.churn.Treasure.HALAHALA.pullBonusPercent());
     }
+
+    // ---------------------------------------------------------------- what happened
+
+    @Test
+    void theRivalsOfferingsAndCleansingAreNotedForThePlayer() {
+        Instant hour = ROSE.plus(Duration.ofMinutes(61));
+        List<Building> b = new ArrayList<>(rival.buildings());
+        b.add(new Building("f", BuildingType.FIELDS, 0, 6, 1, null));
+        Camp farmed = withStores(rival.withBuildings(b), 500, 50);
+        ChapterRules.RivalContainment rc = chapter.rivalContains(poison, poison.rise(ROSE, player, farmed), farmed, 1.0, hour);
+        assertEquals(List.of(PoisonEvent.rivalOffered(hour, 3), PoisonEvent.rivalCleansed(hour)), rc.poison().events());
+        // Stored poisons keep only the newest few.
+        Poison many = rc.poison();
+        for (int i = 0; i < Poison.KEPT_EVENTS + 3; i++) {
+            many = many.withEvents(List.of(PoisonEvent.rivalOffered(hour.plusSeconds(i), 1)));
+        }
+        assertEquals(Poison.KEPT_EVENTS, many.events().size());
+        assertEquals(hour.plusSeconds(Poison.KEPT_EVENTS + 2), many.events().getLast().at());
+    }
+
+    @Test
+    void thePoisonReachingYourFieldsIsNotedOnceForEachField() {
+        List<Building> b = new ArrayList<>(player.buildings());
+        b.add(new Building("near", BuildingType.FIELDS, 0, 11, 1, null));
+        b.add(new Building("far", BuildingType.TIMBER_YARD, 30, 20, 1, null));
+        Camp farmed = player.withBuildings(b);
+        Poison risen = poison.rise(ROSE, farmed, rival);
+        Instant t1 = ROSE.plus(Duration.ofMinutes(4));
+        Instant t2 = ROSE.plus(Duration.ofMinutes(8));
+        java.util.Set<Tile> first = new HashSet<>(risen.playerTiles());
+        first.add(new Tile(0, 11));
+        java.util.Set<Tile> second = new HashSet<>(first);
+        second.add(new Tile(1, 11));
+        List<PoisonRules.Step> steps = List.of(new PoisonRules.Step(t1, first, Set.of()),
+                new PoisonRules.Step(t2, second, Set.of()));
+        Poison noted = chapter.noteReached(risen, risen.playerTiles(), steps, farmed);
+        assertEquals(List.of(PoisonEvent.reached(t1, BuildingType.FIELDS)), noted.events());
+    }
 }
