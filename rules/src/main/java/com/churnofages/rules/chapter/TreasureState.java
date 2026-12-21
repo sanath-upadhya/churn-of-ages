@@ -96,6 +96,11 @@ public record TreasureState(
                 rivalRaidsLaunched, rivalRaidsThisHold, wonAt);
     }
 
+    /** An event ended at {@code at}, with {@code keeper} keeping what it leaves behind (null for nobody). */
+    TreasureState endedAt(Instant at, Holder keeper) {
+        return new TreasureState(roseAt, keeper, false, null, null, null, null, 0, 0, at);
+    }
+
     TreasureState wonAt(Instant at) {
         return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, null,
                 rivalRaidsLaunched, rivalRaidsThisHold, at);

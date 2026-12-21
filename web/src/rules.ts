@@ -18,9 +18,13 @@ export function countOf(camp: CampView, type: BuildingType): number {
   return camp.buildings.filter((b) => b.type === type).length;
 }
 
-export function canAfford(camp: CampView, cost: { grain: number; timber: number }, nowMs: number): boolean {
+export function canAfford(
+  camp: CampView,
+  cost: { grain: number; timber: number; tapas?: number },
+  nowMs: number,
+): boolean {
   const have = (r: ResourceName) => Math.floor(projectedAmount(camp, r, nowMs));
-  return have('GRAIN') >= cost.grain && have('TIMBER') >= cost.timber;
+  return have('GRAIN') >= cost.grain && have('TIMBER') >= cost.timber && have('TAPAS') >= (cost.tapas ?? 0);
 }
 
 export function builderFree(camp: CampView, nowMs: number): boolean {

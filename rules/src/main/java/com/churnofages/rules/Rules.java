@@ -223,6 +223,26 @@ public final class Rules {
         }
     }
 
+    /**
+     * Settles the camp to {@code now} and pays {@code cost} from its stores, for things paid for
+     * outside the camp's own commands, such as offerings to contain the poison.
+     *
+     * @throws RuleViolation if the camp can't afford it
+     */
+    public Camp pay(Camp camp, Cost cost, Instant now) {
+        return spend(settle(camp, now).camp(), cost);
+    }
+
+    /** Whether the camp, as it stands, can afford {@code cost}. */
+    public boolean canAfford(Camp camp, Cost cost) {
+        for (Resource resource : Resource.values()) {
+            if (Math.floor(camp.stock(resource).amount()) < cost.of(resource)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static Camp spend(Camp camp, Cost cost) {
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);
         for (Resource resource : Resource.values()) {

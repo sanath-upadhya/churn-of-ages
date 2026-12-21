@@ -123,6 +123,8 @@ def main():
         fh.write(X.story_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-3.svg'), 'w') as fh:
         fh.write(Y.poison_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chapter-3-end.svg'), 'w') as fh:
+        fh.write(Y.drinking_panel() + '\n')
 
     px, py = A.rope_plaque_centre()
     lines = [

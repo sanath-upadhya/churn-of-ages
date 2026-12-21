@@ -7,27 +7,40 @@ package com.churnofages.rules.churn;
 public enum Treasure {
     // Kamadhenu's +25% grain and the horse's +20% raid speed are placeholders. The later
     // treasures' bonuses come with their chapters.
-    KAMADHENU("Kamadhenu", 1_500, false, 25, 0),
-    UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20),
-    HALAHALA("Halahala", 4_500, true, 0, 0),
-    AIRAVATA("Airavata", 5_500, false, 0, 0),
-    KAUSTUBHA("Kaustubha gem", 7_000, false, 0, 0),
-    PARIJATA("Parijata tree", 7_500, false, 0, 0),
-    KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0),
-    AMRITA("Amrita", 10_000, true, 0, 0);
+    KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
+    UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
+    // The poison is an event: nobody claims it. The side that did more to contain it keeps
+    // Neelakantha's blessing, held like a treasure: its rope workers pull 15% harder for good.
+    HALAHALA("Halahala", 4_500, true, 0, 0, 15),
+    AIRAVATA("Airavata", 5_500, false, 0, 0, 0),
+    KAUSTUBHA("Kaustubha gem", 7_000, false, 0, 0, 0),
+    PARIJATA("Parijata tree", 7_500, false, 0, 0, 0),
+    KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0, 0),
+    AMRITA("Amrita", 10_000, true, 0, 0, 0);
 
     private final String displayName;
     private final long points;
     private final boolean event;
     private final int grainBonusPercent;
     private final int raidSpeedPercent;
+    private final int pullBonusPercent;
 
-    Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent) {
+    Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
+             int pullBonusPercent) {
         this.displayName = displayName;
         this.points = points;
         this.event = event;
         this.grainBonusPercent = grainBonusPercent;
         this.raidSpeedPercent = raidSpeedPercent;
+        this.pullBonusPercent = pullBonusPercent;
+    }
+
+    /**
+     * How much harder the holder's rope workers pull, in percent. Only Halahala has one: the side
+     * that did more to contain the poison holds Neelakantha's blessing.
+     */
+    public int pullBonusPercent() {
+        return pullBonusPercent;
     }
 
     /** How much faster the holder's troops and champion move in their raids, in percent. */

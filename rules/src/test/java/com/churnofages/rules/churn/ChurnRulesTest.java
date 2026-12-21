@@ -309,4 +309,12 @@ class ChurnRulesTest {
         }
         return churn;
     }
+
+    @Test
+    void neelakanthasBlessingMakesTheHoldersWorkersPullHarder() {
+        Camp camp = rules.newCamp(com.churnofages.rules.model.Faction.DEVA, T0);
+        double plain = churnRules.pullPerWorker(camp);
+        Camp blessed = camp.withTreasures(java.util.Set.of(com.churnofages.rules.churn.Treasure.HALAHALA));
+        assertEquals(plain * 1.15, churnRules.pullPerWorker(blessed), 1e-9);
+    }
 }

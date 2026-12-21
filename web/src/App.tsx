@@ -16,6 +16,7 @@ import { useRaid } from './raid/useRaid';
 import type { RaidTarget } from './raid/types';
 import { useChapter } from './chapter/useChapter';
 import { KamadhenuBanner } from './chapter/KamadhenuBanner';
+import { PoisonPanel } from './chapter/PoisonPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
   ChapterOpening, EventRising, hasOpening, hasRising, markOpeningSeen, markRisingSeen, openingSeen, risingSeen,
@@ -35,6 +36,8 @@ export function App() {
   const [events, setEvents] = useState<EventView[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placing, setPlacing] = useState<BuildingType | null>(null);
+  // Picking a poisoned tile of the camp to cleanse, in chapter three.
+  const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
@@ -119,17 +122,6 @@ export function App() {
     [accept],
   );
 
-  const onTileClick = useCallback(
-    async (x: number, y: number) => {
-      if (!placing || busy) return;
-      const type = placing;
-      if (await run(() => api.placeBuilding(type, x, y))) {
-        setPlacing(null);
-      }
-    },
-    [placing, busy, run],
-  );
-
   const ropePostLevel = Math.max(0, ...(state?.camp.buildings ?? []).filter((b) => b.type === 'ROPE_POST').map((b) => b.level));
   const rope = useChurn({ onState: accept, onError: setMessage, nowMs, ropePostLevel });
 
@@ -149,10 +141,11 @@ export function App() {
             nowMs,
             selectedId,
             placing: placing ? specs.get(placing) ?? null : null,
+            picking,
             ropeShift: ropeWorkers === null || ropeSlots === null ? null : { workers: ropeWorkers, slots: ropeSlots },
           }
         : null,
-    [state, catalog, specs, nowMs, selectedId, placing, ropeWorkers, ropeSlots],
+    [state, catalog, specs, nowMs, selectedId, placing, picking, ropeWorkers, ropeSlots],
   );
 
   const raid = useRaid({ onError: setMessage, onBackToCamp: refresh });
@@ -160,8 +153,34 @@ export function App() {
   const [replay, setReplay] = useState<DefenseView | null>(null);
   const [cardsSeen, setCardsSeen] = useState(0);
   const raidActive = raid.raid?.status === 'ACTIVE';
-  const story = useChapter({ onCampChanged: refresh, paused: raidActive || replay !== null });
+  const story = useChapter({ onCampChanged: refresh, paused: raidActive || replay !== null, onError: setMessage });
   const chapter = story.chapter;
+  const poison = chapter?.status === 'EVENT' && chapter.poison && !chapter.poison.containedAt ? chapter.poison : null;
+  const cleanse = story.cleanse;
+
+  const onTileClick = useCallback(
+    async (x: number, y: number) => {
+      if (busy) return;
+      if (picking) {
+        if (!state?.camp.poisoned.some((t) => t.x === x && t.y === y)) {
+          setMessage('The poison doesn\u2019t cover that tile.');
+          return;
+        }
+        if (await cleanse(x, y)) setPicking(false);
+        return;
+      }
+      if (!placing) return;
+      const type = placing;
+      if (await run(() => api.placeBuilding(type, x, y))) {
+        setPlacing(null);
+      }
+    },
+    [placing, picking, busy, run, cleanse, state],
+  );
+  // Nothing left to cleanse once the poison is gone.
+  useEffect(() => {
+    if (!poison && picking) setPicking(false);
+  }, [poison, picking]);
 
   // A raid that just ended may have claimed the treasure: look again so its result card can say so.
   const raidStatus = raid.raid?.status;
@@ -277,7 +296,10 @@ export function App() {
                   setSelectedId(id);
                   setPlacing(null);
                 }}
-                onCancelPlacing={() => setPlacing(null)}
+                onCancelPlacing={() => {
+                  setPlacing(null);
+                  setPicking(false);
+                }}
               />
             </div>
             <aside className="side">
@@ -301,6 +323,20 @@ export function App() {
                       busy={busy}
                       onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
                       onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                    />
+                  )}
+                  {selected.type === 'RITUAL_GROUND' && selected.level > 0 && poison && (
+                    <PoisonPanel
+                      poison={poison}
+                      camp={state.camp}
+                      nowMs={nowMs}
+                      busy={story.busy || busy}
+                      picking={picking}
+                      onOffer={(count) => void story.offer(count)}
+                      onPick={(on) => {
+                        setPicking(on);
+                        if (on) setPlacing(null);
+                      }}
                     />
                   )}
                 </>
@@ -347,6 +383,7 @@ export function App() {
         <ChapterComplete
           completed={completeCard}
           nextTitle={chapter.chapter > completeCard.chapter ? chapter.title : null}
+          poison={chapter.chapter === completeCard.chapter ? chapter.poison : null}
           onClose={() => {
             markCompleteCardSeen(completeCard.chapter);
             setCardsSeen((n) => n + 1);

@@ -7,7 +7,6 @@ import com.churnofages.rules.TrainingStatus;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.UnitSpec;
 import com.churnofages.rules.churn.Churn;
-import com.churnofages.rules.churn.ChurnCatalog;
 import com.churnofages.rules.churn.ChurnCommand.StartShift;
 import com.churnofages.rules.churn.ChurnEvent;
 import com.churnofages.rules.churn.ChurnResult;
@@ -122,8 +121,7 @@ public final class RivalDirector {
         if (slots < 1 || churn.atLimit() || churn.side(Faction.ASURA).shift() != null) {
             return 0;
         }
-        ChurnCatalog catalog = churnRules.catalog();
-        double perWorker = catalog.pullPerWorkerPerHour(Faction.ASURA);
+        double perWorker = churnRules.pullPerWorker(camp);
         Shift playerShift = churn.side(Faction.DEVA).shift();
         double playerPullNow = playerShift != null && playerShift.isPullingAt(now) ? playerShift.pullPerHour() : 0;
         double lead = churn.side(Faction.ASURA).totalPull() - churn.side(Faction.DEVA).totalPull();
@@ -133,7 +131,7 @@ public final class RivalDirector {
         int wanted = lead > pacing.leadCap() && !sprinting
                 ? pacing.minWorkers()
                 : Math.max(pacing.minWorkers(), (int) Math.ceil(playerPullNow * match / perWorker - 1e-9));
-        long affordable = (long) Math.floor(camp.stock(Resource.GRAIN).amount()) / Math.max(1, catalog.grainPerWorker());
+        long affordable = (long) Math.floor(camp.stock(Resource.GRAIN).amount()) / Math.max(1, churnRules.catalog().grainPerWorker());
         return (int) Math.max(0, Math.min(Math.min(wanted, slots), affordable));
     }
 

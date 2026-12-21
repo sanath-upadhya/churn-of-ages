@@ -156,10 +156,18 @@ public final class ChapterRules {
      * that ends on a treasure, or an event that hasn't risen or has already ended, is left alone.
      */
     public TreasureState endEvent(ChapterSpec chapter, TreasureState state, Instant at) {
+        return endEvent(chapter, state, at, null);
+    }
+
+    /**
+     * The chapter's event ended at {@code at}, and {@code keeper} keeps what it leaves behind, as
+     * the side that did more to contain the poison keeps Neelakantha's blessing. Null for nobody.
+     */
+    public TreasureState endEvent(ChapterSpec chapter, TreasureState state, Instant at, Holder keeper) {
         if (!chapter.endsOnEvent() || !state.risen() || state.won()) {
             return state;
         }
-        return state.wonAt(at);
+        return state.endedAt(at, keeper);
     }
 
     /**
@@ -291,6 +299,68 @@ public final class ChapterRules {
     public Churn churnFor(ChapterSpec chapter, Churn churn) {
         double limit = chapter.treasure().points();
         return churn.limit() >= limit ? churn : churn.withLimit(limit);
+    }
+
+    /**
+     * The rival's part in containing the poison, at {@code now}: it makes the offerings it owes,
+     * paying for as many as its stores allow, and cleanses one poisoned tile under one of its
+     * fields or timber yards if it can afford to.
+     */
+    public RivalContainment rivalContains(PoisonRules poisonRules, Poison poison, Camp rivalCamp, double match,
+                                          Instant now) {
+        PoisonSettings s = poisonRules.settings();
+        PoisonRules.Owed owed = poisonRules.rivalOwes(poison, match, now);
+        Camp rival = rivalCamp;
+        Poison p = poison;
+        int made = 0;
+        for (int i = 0; i < owed.total(); i++) {
+            if (rules.canAfford(rival, s.offering())) {
+                rival = rules.pay(rival, s.offering(), now);
+            } else if (i >= owed.paced()) {
+                break;
+            }
+            made++;
+        }
+        if (made > 0) {
+            p = poisonRules.offer(p, false, made, now);
+        }
+        if (!p.contained() && rules.canAfford(rival, s.cleansing())) {
+            Optional<com.churnofages.rules.model.Tile> under = tileUnderProducer(rival, p.rivalTiles());
+            if (under.isPresent()) {
+                rival = rules.pay(rival, s.cleansing(), now);
+                p = poisonRules.cleanse(p, false, under.get());
+            }
+        }
+        return new RivalContainment(p, rival, made);
+    }
+
+    /** A poisoned tile under one of the camp's fields or timber yards, if any, oldest building first. */
+    private Optional<com.churnofages.rules.model.Tile> tileUnderProducer(Camp camp, List<com.churnofages.rules.model.Tile> tiles) {
+        for (Building b : camp.buildings()) {
+            if (b.type() != BuildingType.FIELDS && b.type() != BuildingType.TIMBER_YARD) {
+                continue;
+            }
+            var spec = rules.catalog().spec(b.type());
+            for (com.churnofages.rules.model.Tile t : tiles) {
+                if (t.x() >= b.x() && t.x() < b.x() + spec.width() && t.y() >= b.y() && t.y() < b.y() + spec.height()) {
+                    return Optional.of(t);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** What {@link #rivalContains} worked out: the poison and the rival's camp after, and the offerings made. */
+    public record RivalContainment(Poison poison, Camp rivalCamp, int offerings) {
+    }
+
+    /**
+     * The camp settled to {@code now} with {@code cost} paid from its stores.
+     *
+     * @throws com.churnofages.rules.RuleViolation if it can't afford it
+     */
+    public Camp pay(Camp camp, com.churnofages.rules.model.Cost cost, Instant now) {
+        return rules.pay(camp, cost, now);
     }
 
     /** The camp with these tiles poisoned from {@code at}, its production rates to match. */

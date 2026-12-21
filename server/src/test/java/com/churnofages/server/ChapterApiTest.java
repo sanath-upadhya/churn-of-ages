@@ -4,6 +4,8 @@ import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Army;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.Resource;
+import com.churnofages.rules.model.ResourceStock;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.server.camp.CampRepository;
 import com.churnofages.server.camp.CampService;
@@ -33,8 +35,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -419,6 +423,79 @@ class ChapterApiTest {
                         .content("{\"type\":\"PLACE_BUILDING\",\"payload\":{\"buildingType\":\"WALL\",\"x\":0,\"y\":7}}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("POISONED"));
+    }
+
+    /** The player's camp with these stores of grain and tapas from now. */
+    private void stores(double grain, double tapas) {
+        campService.change(PLAYER, (camp, now) -> {
+            Map<Resource, ResourceStock> r = new java.util.EnumMap<>(camp.resources());
+            r.put(Resource.GRAIN, new ResourceStock(grain, camp.stock(Resource.GRAIN).ratePerHour(), now));
+            r.put(Resource.TAPAS, new ResourceStock(tapas, camp.stock(Resource.TAPAS).ratePerHour(), now));
+            return camp.withResources(r);
+        });
+    }
+
+    private ResultActions offer(int count) throws Exception {
+        return mvc.perform(post("/api/chapter/offer").with(player()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"count\":" + count + "}"));
+    }
+
+    private ResultActions cleanse(int x, int y) throws Exception {
+        return mvc.perform(post("/api/chapter/cleanse").with(player()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"x\":" + x + ",\"y\":" + y + "}"));
+    }
+
+    @Test
+    void offeringsAndCleansingNeedThePoisonAndArePaidInGrainAndTapas() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        offer(1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_POISON"));
+
+        poisonRises();
+        offer(1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_ENOUGH_RESOURCES"));
+        stores(1_000, 100);
+        offer(6).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BAD_COUNT"));
+        offer(2).andExpect(status().isOk())
+                .andExpect(jsonPath("$.poison.yourOffered").value(2))
+                .andExpect(jsonPath("$.poison.percent").value(2))
+                .andExpect(jsonPath("$.poison.offering.tapas").value(10))
+                .andExpect(jsonPath("$.poison.maxOffering").value(5));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.resources.GRAIN.amount").value(900.0))
+                .andExpect(jsonPath("$.camp.resources.TAPAS.amount").value(80.0));
+
+        cleanse(5, 5).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_POISONED"));
+        cleanse(0, 7).andExpect(status().isOk()).andExpect(jsonPath("$.poison.yourTiles").value(5));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.poisoned.length()").value(5))
+                .andExpect(jsonPath("$.camp.resources.TAPAS.amount").value(65.0));
+        // A cleansed tile takes buildings again.
+        mvc.perform(post("/api/commands").with(player()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"PLACE_BUILDING\",\"payload\":{\"buildingType\":\"WALL\",\"x\":0,\"y\":7}}"))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    @Test
+    void containingThePoisonWinsChapterThreeAndTheBiggerGiverKeepsTheBlessing() throws Exception {
+        poisonRises();
+        stores(10_000, 1_000);
+        for (int i = 0; i < 19; i++) {
+            offer(5).andExpect(status().isOk());
+        }
+        offer(5).andExpect(status().isOk())
+                .andExpect(jsonPath("$.poison.percent").value(100))
+                .andExpect(jsonPath("$.poison.containedAt").exists())
+                .andExpect(jsonPath("$.poison.yourTiles").value(0))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'HALAHALA')].event").value(true))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'HALAHALA')].yours").value(true))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'HALAHALA')].pullBonusPercent").value(15));
+        offer(1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_POISON"));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.poisoned.length()").value(0))
+                .andExpect(jsonPath("$.camp.treasures", hasItem("HALAHALA")));
+        mvc.perform(get("/api/rival").with(player())).andExpect(status().isOk());
+        var rival = campaigns.findByPlayerId(PLAYER).orElseThrow().getRival().camp();
+        assertTrue(rival.poisoned() == null || rival.poisoned().isEmpty(), "the poison is gone from their camp");
+        assertTrue(rival.treasures() == null || !rival.treasures().contains(Treasure.HALAHALA));
     }
 
     private void dropSix() throws Exception {

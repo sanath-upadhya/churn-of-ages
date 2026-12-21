@@ -80,6 +80,21 @@ export interface PoisonView {
   /** Containment from which it spreads half as often. */
   slowAtPercent: number;
   containedAt: string | null;
+  /** What one offering costs; each adds a point to containment and to your share. */
+  offering: CostView;
+  /** The most offerings at a time. */
+  maxOffering: number;
+  /** What cleansing one tile of your camp costs. */
+  cleansing: CostView;
+  /** How much harder the keeper's rope workers pull once it is contained. */
+  blessingPercent: number;
+}
+
+/** What something costs in grain, timber and tapas. */
+export interface CostView {
+  grain: number;
+  timber: number;
+  tapas: number;
 }
 
 /** A chapter you have won: its treasure is yours for good, or its event is over. */
@@ -92,4 +107,8 @@ export interface CompletedView {
   wonAt: string | null;
   grainBonusPercent: number;
   raidSpeedPercent: number;
+  /** How much harder its keeper's rope workers pull. */
+  pullBonusPercent: number;
+  /** Whether it is yours to keep: for an event, whether you keep what it leaves behind. */
+  yours: boolean;
 }

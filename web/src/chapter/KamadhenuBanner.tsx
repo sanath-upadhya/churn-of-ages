@@ -89,6 +89,8 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
       );
     case 'EVENT': {
       const p = chapter.poison;
+      const offered = p ? p.yourOffered + p.rivalOffered : 0;
+      const yourShare = offered > 0 && p ? Math.round((100 * p.yourOffered) / offered) : null;
       return (
         <div className="kamadhenu-status poison">
           <div>
@@ -100,19 +102,40 @@ function Status({ chapter, nowMs, onAim }: { chapter: ChapterView; nowMs: number
               {p?.nextSpreadAt && secondsUntil(p.nextSpreadAt, nowMs) > 0
                 ? `It spreads again in ${left(p.nextSpreadAt)}.`
                 : 'It spreads again at any moment.'}{' '}
-              The meter waits here until the poison is contained.
+              Make offerings at your ritual ground to contain it.
             </p>
+            {p && (
+              <div className="containment">
+                <span className="containment-label">Containment</span>
+                <span className="containment-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                  aria-valuenow={p.percent} aria-label="Containment">
+                  <span className="containment-fill" style={{ width: `${p.percent}%` }} />
+                  <span className="containment-text">{p.percent}% contained</span>
+                </span>
+                <span className="containment-share">
+                  {yourShare === null
+                    ? `The side that gives more earns Neelakantha\u2019s blessing: rope workers pull ${p.blessingPercent}% harder.`
+                    : `Your share ${yourShare}%, asuras ${100 - yourShare}%. The bigger share earns Neelakantha\u2019s blessing.`}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       );
     }
     case 'WON':
       if (chapter.event) {
+        const done = chapter.completed.find((c) => c.chapter === chapter.chapter);
         return (
           <div className="kamadhenu-status yours">
             <div>
               <h2>The poison is contained</h2>
-              <p>Chapter {chapterWord(chapter.chapter)} is complete.</p>
+              <p>
+                Chapter {chapterWord(chapter.chapter)} is complete.
+                {done && done.pullBonusPercent > 0 && (done.yours
+                  ? ` Neelakantha\u2019s blessing is yours: your rope workers pull ${done.pullBonusPercent}% harder.`
+                  : ' The asuras gave more, so the blessing is theirs.')}
+              </p>
             </div>
           </div>
         );

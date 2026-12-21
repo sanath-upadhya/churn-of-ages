@@ -111,6 +111,66 @@ public final class PoisonRules {
         return next;
     }
 
+    // ---------------------------------------------------------------- containment
+
+    /**
+     * {@code count} offerings, each adding a containment point, from the player or the rival. When
+     * the two sides together reach the goal the poison is contained at {@code at}: it clears from
+     * both camps and stops spreading. Paying for them is the caller's part.
+     *
+     * @throws IllegalStateException if the poison is already contained
+     */
+    public Poison offer(Poison poison, boolean byPlayer, int count, Instant at) {
+        if (poison.contained()) {
+            throw new IllegalStateException("The poison is already contained");
+        }
+        if (count < 1) {
+            return poison;
+        }
+        int player = poison.playerOffered() + (byPlayer ? count : 0);
+        int rival = poison.rivalOffered() + (byPlayer ? 0 : count);
+        return poison.withOfferings(player, rival, player + rival >= settings.goal() ? at : null);
+    }
+
+    /**
+     * The poison with this tile of one camp cleansed. It stays clear until the poison spreads back
+     * to it. A tile it doesn't cover is left alone.
+     */
+    public Poison cleanse(Poison poison, boolean playerCamp, Tile tile) {
+        List<Tile> tiles = playerCamp ? poison.playerTiles() : poison.rivalTiles();
+        if (!tiles.contains(tile)) {
+            return poison;
+        }
+        List<Tile> left = tiles.stream().filter(t -> !t.equals(tile)).toList();
+        return playerCamp ? poison.withPlayerTiles(left) : poison.withRivalTiles(left);
+    }
+
+    /**
+     * How many offerings the rival owes at {@code now}: enough to match the player's at its
+     * difficulty's share, and at least one for every {@link PoisonSettings#rivalPace()} since the
+     * poison rose. The second part is {@code paced}: those it makes even when it can't pay for
+     * them, so the poison always ends.
+     */
+    public Owed rivalOwes(Poison poison, double match, Instant now) {
+        if (poison.contained()) {
+            return new Owed(0, 0);
+        }
+        long since = Math.max(0, java.time.Duration.between(poison.roseAt(), now).toMillis());
+        int paced = (int) (since / settings.rivalPace().toMillis());
+        int matched = (int) Math.floor(poison.playerOffered() * match + 1e-9);
+        int room = settings.goal() - poison.offered();
+        int total = Math.min(room, Math.max(0, Math.max(paced, matched) - poison.rivalOffered()));
+        int pacedOwed = Math.min(total, Math.max(0, paced - poison.rivalOffered()));
+        return new Owed(total, pacedOwed);
+    }
+
+    /**
+     * Offerings the rival owes: {@code total} in all, of which {@code paced} it makes even
+     * without the grain and tapas to pay for them.
+     */
+    public record Owed(int total, int paced) {
+    }
+
     /**
      * What {@link #spread} worked out: the poison after its spreads, and each spread with the
      * tiles it left poisoned in each camp, so a camp can be settled up to each one in turn.

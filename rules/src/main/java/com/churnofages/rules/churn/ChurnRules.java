@@ -142,11 +142,20 @@ public final class ChurnRules {
         resources.put(Resource.GRAIN, new ResourceStock(grain.amount() - cost, grain.ratePerHour(), grain.asOf()));
         Camp paid = camp.withResources(resources);
 
-        double pullPerHour = command.workers() * catalog.pullPerWorkerPerHour(command.side());
+        double pullPerHour = command.workers() * pullPerWorker(camp);
         Instant endsAt = now.plus(catalog.shiftLength());
         Shift shift = new Shift(command.workers(), pullPerHour, now, endsAt);
         events.add(new ShiftStarted(now, command.side(), command.workers(), endsAt));
         return new ChurnResult(churn.withSide(command.side(), side.withShift(shift)), paid, events);
+    }
+
+    /**
+     * How much one of this camp's workers pulls an hour: its side's rate, raised by Neelakantha's
+     * blessing if the camp holds it.
+     */
+    public double pullPerWorker(Camp camp) {
+        int bonus = camp.treasures().stream().mapToInt(Treasure::pullBonusPercent).sum();
+        return catalog.pullPerWorkerPerHour(camp.faction()) * (100 + bonus) / 100.0;
     }
 
     private ChurnResult recall(Churn churn, Camp camp, RecallWorkers command, Instant now, List<ChurnEvent> events) {
