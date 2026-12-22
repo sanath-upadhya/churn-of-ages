@@ -29,3 +29,9 @@ test('Thangka draws the deva camp buildings from chapters two to seven', () => {
     assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
   }
 });
+
+test('Thangka draws the asura camp, the raid pieces and the panel pictures', () => {
+  for (const file of ['asura-sabha-0.svg', 'stockade-gate.svg', 'fire-brazier.svg', 'raid-warning.svg', 'svarbhanu-disguised.svg']) {
+    assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
+  }
+});
