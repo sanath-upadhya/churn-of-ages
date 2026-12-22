@@ -171,6 +171,17 @@ public record TreasureState(
         return heldSince.isAfter(earliest) ? heldSince : earliest;
     }
 
+    /** The player called Mohini at {@code at}. */
+    TreasureState mohiniCalled(Instant at) {
+        return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, nextRivalRaidAt,
+                rivalRaidsLaunched, rivalRaidsThisHold, wonAt, finale.mohini(at));
+    }
+
+    /** Whether Mohini's spell holds at {@code now}: called within its time, and the rival still holding the amrita. */
+    public boolean spellOn(Instant now) {
+        return holder == Holder.RIVAL && wonAt == null && finale.spellOn(now);
+    }
+
     /** Svarbhanu came at {@code at}. Caught, nothing else changes; missed, he takes the amrita to the rival. */
     TreasureState svarbhanu(boolean caught, Instant at) {
         if (caught) {

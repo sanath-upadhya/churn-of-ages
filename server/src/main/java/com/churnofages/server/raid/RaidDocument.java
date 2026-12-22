@@ -48,6 +48,9 @@ public class RaidDocument {
     private Boolean asuraChampion;
     /** Whether the raider held the Parijata tree when the raid began (chapter five); null if not. */
     private Boolean raiderTree;
+
+    /** In the finale: how many of the rival's troops sat out under Mohini's spell; null for none. */
+    private Integer spellbound;
     /** The champion's astra blasts and what extra ones cost. Missing on raids from before chapter five: one free blast. */
     private AstraDoc astra;
     /** The raider's forge levels (chapter six); null for none. */
@@ -111,6 +114,8 @@ public class RaidDocument {
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
     public boolean isRaiderTree() { return raiderTree != null && raiderTree; }
     public void setRaiderTree(Boolean raiderTree) { this.raiderTree = raiderTree; }
+    public int getSpellbound() { return spellbound == null ? 0 : spellbound; }
+    public void setSpellbound(Integer spellbound) { this.spellbound = spellbound; }
     public com.churnofages.server.camp.CampDocument.ForgeDoc getRaiderForge() { return raiderForge; }
     public void setRaiderForge(com.churnofages.server.camp.CampDocument.ForgeDoc raiderForge) { this.raiderForge = raiderForge; }
 

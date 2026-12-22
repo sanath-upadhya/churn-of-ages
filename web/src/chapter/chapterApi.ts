@@ -16,6 +16,7 @@ export const chapterApi = {
     request<ChapterView>(`/api/defenses/${encodeURIComponent(defenseId)}/seen`, { method: 'POST' }),
   offer: (count: number) =>
     request<ChapterView>('/api/chapter/offer', { method: 'POST', body: JSON.stringify({ count }) }),
+  mohini: () => request<ChapterView>('/api/chapter/mohini', { method: 'POST' }),
   cleanse: (x: number, y: number) =>
     request<ChapterView>('/api/chapter/cleanse', { method: 'POST', body: JSON.stringify({ x, y }) }),
 };

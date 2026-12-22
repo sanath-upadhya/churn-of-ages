@@ -84,6 +84,13 @@ public class ChapterController {
         return ChapterView.of(chapterService.offer(player, count), defenseService.recent(player), rules);
     }
 
+    /** The finale: calls Mohini while the asuras hold the amrita, for tapas, once. */
+    @PostMapping("/api/chapter/mohini")
+    public ChapterView mohini(Authentication signedIn) {
+        String player = signedIn.getName();
+        return ChapterView.of(chapterService.callMohini(player), defenseService.recent(player), rules);
+    }
+
     @PostMapping("/api/chapter/cleanse")
     public ChapterView cleanse(Authentication signedIn, @RequestBody CleanseRequest request) {
         if (request == null || request.x() == null || request.y() == null) {

@@ -12,12 +12,38 @@ import java.time.Instant;
  * their pavilion. The player's watchtower sees through him if its level is at least the
  * difficulty's {@link #disguiseStrength}; if not, he walks off with the amrita, with no battle.
  *
+ * <p>Mohini's ruse is the player's: once in the finale, while the rival holds the amrita, they can
+ * call her for {@link #MOHINI_TAPAS} tapas. For {@link #MOHINI_SPELL} after, or until the rival loses
+ * the amrita, half of each kind of its troops and Durjaya sit spellbound when the player raids its camp.
+ *
  * @param disguise   what became of Svarbhanu's disguise so far
  * @param disguiseAt when he came; null until he does
+ * @param mohiniAt   when the player called Mohini; null until they do
  */
-public record FinaleMoves(Disguise disguise, Instant disguiseAt) {
+public record FinaleMoves(Disguise disguise, Instant disguiseAt, Instant mohiniAt) {
 
-    public static final FinaleMoves NONE = new FinaleMoves(Disguise.NOT_YET, null);
+    public static final FinaleMoves NONE = new FinaleMoves(Disguise.NOT_YET, null, null);
+
+    /** What calling Mohini costs, in tapas. A placeholder to tune. */
+    public static final long MOHINI_TAPAS = 100;
+
+    /** How long Mohini's spell lasts. A placeholder to tune. */
+    public static final Duration MOHINI_SPELL = Duration.ofMinutes(10);
+
+    /** Before Mohini's ruse, the moves were only Svarbhanu's. */
+    public FinaleMoves(Disguise disguise, Instant disguiseAt) {
+        this(disguise, disguiseAt, null);
+    }
+
+    /** When Mohini's spell ends, if she was called; it may end earlier, when the rival loses the amrita. */
+    public Instant spellEndsAt() {
+        return mohiniAt == null ? null : mohiniAt.plus(MOHINI_SPELL);
+    }
+
+    /** Whether Mohini's spell holds at {@code now}, on the clock alone. */
+    public boolean spellOn(Instant now) {
+        return mohiniAt != null && !now.isBefore(mohiniAt) && now.isBefore(spellEndsAt());
+    }
 
     /** How much of the countdown is left when Svarbhanu comes, at the earliest. A placeholder to tune. */
     public static final Duration DISGUISE_COMES_WITH = Duration.ofMinutes(15);
@@ -48,6 +74,10 @@ public record FinaleMoves(Disguise disguise, Instant disguiseAt) {
     }
 
     FinaleMoves disguised(Disguise outcome, Instant at) {
-        return new FinaleMoves(outcome, at);
+        return new FinaleMoves(outcome, at, mohiniAt);
+    }
+
+    FinaleMoves mohini(Instant at) {
+        return new FinaleMoves(disguise, disguiseAt, at);
     }
 }

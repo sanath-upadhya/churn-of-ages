@@ -182,6 +182,15 @@ public class RaidService {
         }
         Camp defender = altar ? chapterService.altarCamp(chapter, snapshot.rival().camp(), now)
                 : snapshot.rival().camp();
+        // In the finale, while Mohini's spell holds, half the rival's troops and Durjaya sit spellbound.
+        boolean spell = !altar && chapterService.spellOn(chapter, now);
+        int spellbound = 0;
+        if (spell) {
+            Camp awake = chapterService.rules().spellbound(defender);
+            spellbound = defender.army().units().values().stream().mapToInt(Integer::intValue).sum()
+                    - awake.army().units().values().stream().mapToInt(Integer::intValue).sum();
+            defender = awake;
+        }
 
         RaidDocument doc = new RaidDocument();
         doc.setPlayerId(playerId);
@@ -196,7 +205,9 @@ public class RaidService {
         // From chapter three Durjaya guards the asura Sabha when you raid their camp, and in the
         // finale the amrita's altar too.
         boolean guardsAltar = chapter.chapter().settings().hasCountdown();
-        doc.setAsuraChampion((!altar || guardsAltar) && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
+        doc.setAsuraChampion(!spell && (!altar || guardsAltar) && chapter.chapter().settings().asuraChampion()
+                ? Boolean.TRUE : null);
+        doc.setSpellbound(spell ? spellbound : null);
         // From chapter five, tapas buys the champion extra astra blasts, paid when the raid ends.
         doc.setAstra(RaidMapper.toDoc(chapter.chapter().number() >= AstraPower.FROM_CHAPTER
                 ? rules.astraPower(raider) : AstraPower.ONE));

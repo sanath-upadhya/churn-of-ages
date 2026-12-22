@@ -821,6 +821,37 @@ class ChapterApiTest {
         org.junit.jupiter.api.Assertions.assertEquals("MISSED", after.getTreasures().get("AMRITA").finale().disguise());
     }
 
+    @Test
+    void callingMohiniSpellbindsHalfTheRivalsTroopsAndDurjayaForARaidOnTheirCamp() throws Exception {
+        finaleAt("RIVAL");
+        armies(10, 8);
+        stores(1_000, 300);
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.mohini.canCall").value(true))
+                .andExpect(jsonPath("$.mohini.tapas").value(100));
+        mvc.perform(post("/api/chapter/mohini").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mohini.canCall").value(false))
+                .andExpect(jsonPath("$.mohini.spellOn").value(true))
+                .andExpect(jsonPath("$.mohini.calledAt").isNotEmpty());
+        mvc.perform(post("/api/chapter/mohini").with(player()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MOHINI_USED"));
+        startRaid("{\"units\":{\"GUARDIAN\":6}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spellbound").value(org.hamcrest.Matchers.greaterThanOrEqualTo(4)))
+                .andExpect(jsonPath("$.fighters[?(@.id == 'guard-champion')]", hasSize(0)));
+    }
+
+    @Test
+    void mohiniCanOnlyBeCalledWhileTheAsurasHoldTheAmrita() throws Exception {
+        finaleAt("PLAYER");
+        stores(1_000, 300);
+        mvc.perform(post("/api/chapter/mohini").with(player()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_MOHINI"));
+    }
+
     /** The finale with the amrita risen 59 minutes ago, held by {@code holder}: a minute of countdown left. */
     private void finaleAt(String holder) throws Exception {
         mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
@@ -837,7 +868,7 @@ class ChapterApiTest {
                         now.minus(Duration.ofMinutes(50)), player ? rose.plus(Duration.ofMinutes(60)) : null,
                         player ? now.plus(Duration.ofMinutes(30)) : null, 0, 0, null,
                         // Svarbhanu already came and was caught, so only the countdown is left.
-                        player ? new CampaignDocument.FinaleDoc("CAUGHT", rose.plus(Duration.ofMinutes(45))) : null)));
+                        player ? new CampaignDocument.FinaleDoc("CAUGHT", rose.plus(Duration.ofMinutes(45)), null) : null)));
         campaigns.save(doc);
     }
 

@@ -254,6 +254,37 @@ public class ChapterService {
     }
 
     /**
+     * The player calls Mohini in the finale, while the asuras hold the amrita: paid from their tapas,
+     * once. For the next 10 minutes, raids on the rival's camp meet half its troops and no Durjaya.
+     *
+     * @throws RuleViolation if it isn't the finale, the asuras don't hold the amrita, Mohini was
+     *                       already called, or the camp lacks the tapas
+     */
+    public ChapterSnapshot callMohini(String playerId) {
+        ChapterSnapshot before = state(playerId);
+        ChapterSpec chapter = before.chapter();
+        rules.callMohini(chapter, before.progress().state(chapter.treasure()), before.serverTime());
+        campService.change(playerId, (camp, now) -> rules.pay(camp,
+                new com.churnofages.rules.model.Cost(0, 0, com.churnofages.rules.chapter.FinaleMoves.MOHINI_TAPAS), now));
+        churnService.changeCampaign(playerId, (campaign, now) -> {
+            ChapterProgress progress = campaign.chapter();
+            TreasureState s = progress.state(chapter.treasure());
+            if (s.finale().mohiniAt() != null || !s.rivalHolds() || s.won()) {
+                return new Outcome<>(campaign.rival(), progress, false, false);
+            }
+            return new Outcome<>(campaign.rival(), progress.with(chapter.treasure(), rules.callMohini(chapter, s, now)),
+                    true, true);
+        });
+        return state(playerId);
+    }
+
+    /** Whether Mohini's spell holds now on the rival's camp: the finale, the asuras holding the amrita. */
+    public boolean spellOn(ChapterSnapshot snapshot, Instant now) {
+        return snapshot.chapter().settings().hasCountdown()
+                && snapshot.progress().state(snapshot.chapter().treasure()).spellOn(now);
+    }
+
+    /**
      * The player cleanses one poisoned tile of their camp, paid from its grain and tapas. It stays
      * clear until the poison spreads back to it.
      *

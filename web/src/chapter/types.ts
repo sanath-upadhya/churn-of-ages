@@ -101,6 +101,18 @@ export interface ChapterView {
   outcome?: 'WON' | 'LOST' | null;
   /** In the finale: Svarbhanu's disguise and the watchtower level that sees through him. Null otherwise. */
   svarbhanu?: SvarbhanuView | null;
+  /** In the finale: Mohini's ruse, which spellbinds half the asura guards for a while. Null otherwise. */
+  mohini?: MohiniView | null;
+}
+
+/** Mohini's ruse in the finale: once, for tapas, while the asuras hold the amrita. */
+export interface MohiniView {
+  canCall: boolean;
+  calledAt: string | null;
+  spellEndsAt: string | null;
+  spellOn: boolean;
+  tapas: number;
+  spellMinutes: number;
 }
 
 /** Svarbhanu's disguise in the finale. */

@@ -127,6 +127,12 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
               <dd>-{raid.poisonDamagePerSecond ?? 0} hp a second</dd>
             </div>
           )}
+          {(raid.spellbound ?? 0) > 0 && (
+            <div title="Mohini's dance holds these asura guards, and Durjaya, out of the fight">
+              <dt>Spellbound</dt>
+              <dd>{raid.spellbound} guards</dd>
+            </div>
+          )}
           {raid.raiderSpeedPercent > 0 && (
             <div>
               <dt>Horse</dt>

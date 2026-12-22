@@ -20,6 +20,7 @@ import { PoisonPanel } from './chapter/PoisonPanel';
 import { AstrasPanel } from './chapter/AstrasPanel';
 import { RaidWarningBar } from './chapter/RaidWarningBar';
 import { CountdownBar } from './chapter/CountdownBar';
+import { MohiniPanel } from './chapter/MohiniPanel';
 import { WatchtowerPanel } from './chapter/WatchtowerPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
@@ -307,6 +308,15 @@ export function App() {
         <>
           {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
           {chapter && <CountdownBar chapter={chapter} nowMs={nowMs} />}
+          {chapter && (
+            <MohiniPanel
+              chapter={chapter}
+              tapas={state.camp.resources.TAPAS?.amount ?? 0}
+              nowMs={nowMs}
+              busy={story.busy || busy}
+              onCall={() => void story.callMohini()}
+            />
+          )}
           {chapter?.raidWarning && <RaidWarningBar warning={chapter.raidWarning} nowMs={nowMs} />}
           {chapter && (
             <KamadhenuBanner
