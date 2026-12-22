@@ -1,0 +1,19 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { artPath } from './artStyles.ts';
+import { STYLE_FILES } from './artStyleFiles.ts';
+import { mapPalette } from './mapPalette.ts';
+
+test('Thangka paints a meadow ground, a lapis sea with pale waves and blue-green cliffs', () => {
+  const p = mapPalette('thangka');
+  assert.equal(p.ground, 0x86b47c);
+  assert.equal(p.sea, 0x1f4a9a);
+  assert.equal(p.seaCss, '#1f4a9a');
+  assert.equal(p.wave, 0xcfe0f5);
+  assert.equal(p.cliff, 0x4f7ea6);
+});
+
+test('Thangka uses its own drawings for the camp it has drawn', () => {
+  assert.equal(artPath('thangka', 'sabha-0.svg', STYLE_FILES), 'art/thangka/sabha-0.svg');
+  assert.equal(artPath('thangka', 'barracks-0.svg', STYLE_FILES), 'art/thangka/barracks-0.svg');
+});
