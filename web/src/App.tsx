@@ -19,6 +19,7 @@ import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { PoisonPanel } from './chapter/PoisonPanel';
 import { AstrasPanel } from './chapter/AstrasPanel';
 import { RaidWarningBar } from './chapter/RaidWarningBar';
+import { CountdownBar } from './chapter/CountdownBar';
 import { WatchtowerPanel } from './chapter/WatchtowerPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
@@ -301,6 +302,7 @@ export function App() {
       ) : (
         <>
           {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
+          {chapter && <CountdownBar chapter={chapter} nowMs={nowMs} />}
           {chapter?.raidWarning && <RaidWarningBar warning={chapter.raidWarning} nowMs={nowMs} />}
           {chapter && (
             <KamadhenuBanner

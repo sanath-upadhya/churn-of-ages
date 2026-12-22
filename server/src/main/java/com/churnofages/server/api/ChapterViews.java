@@ -40,6 +40,9 @@ public final class ChapterViews {
      * @param rivalKeepsAt while the rival holds the chapter's treasure and may keep it (in chapter five,
      *                     once you keep the gem): when it keeps it and the chapter ends; null otherwise
      * @param astras       from chapter five: what tapas buys the champion in a raid; null before
+     * @param countdownEndsAt in the finale, once the amrita has risen: when its countdown ends; null otherwise
+     * @param outcome      once the finale is over: WON if the player held the amrita when the countdown
+     *                     ended, LOST if the rival did; null until then
      */
     public record ChapterView(
             Instant serverTime,
@@ -70,7 +73,9 @@ public final class ChapterViews {
             Instant rivalKeepsAt,
             AstrasView astras,
             RaidWarningView raidWarning,
-            int buildTimeCutPercent) {
+            int buildTimeCutPercent,
+            Instant countdownEndsAt,
+            String outcome) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -96,7 +101,16 @@ public final class ChapterViews {
                     PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
                     SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter,
                             snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
-                    RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent());
+                    RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent(),
+                    sideActive ? null : s.countdownEndsAt(chapter.settings()), outcome(chapter, s));
+        }
+
+        /** The campaign's result once the finale's countdown has ended; null before. */
+        static String outcome(ChapterSpec chapter, TreasureState s) {
+            if (!chapter.settings().hasCountdown() || !s.won()) {
+                return null;
+            }
+            return s.playerHolds() ? "WON" : "LOST";
         }
 
         static String status(TreasureState s) {

@@ -87,9 +87,14 @@ public record TreasureState(
      * treasure rises.
      */
     TreasureState claimedByPlayer(Instant at, ChapterSettings settings, boolean timed) {
+        Instant holdEnds = !timed ? null : settings.hasCountdown() ? countdownEndsAt(settings) : at.plus(settings.holdToWin());
         return new TreasureState(roseAt, Holder.PLAYER, playerWindow, windowEndsAt, at,
-                timed ? at.plus(settings.holdToWin()) : null, at.plus(settings.firstRivalRaid()), rivalRaidsLaunched,
-                0, null);
+                holdEnds, at.plus(settings.firstRivalRaid()), rivalRaidsLaunched, 0, null);
+    }
+
+    /** In the finale: when the countdown that started with the treasure rising ends; null in other chapters. */
+    public Instant countdownEndsAt(ChapterSettings settings) {
+        return settings.hasCountdown() && roseAt != null ? roseAt.plus(settings.countdown()) : null;
     }
 
     /**
