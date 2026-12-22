@@ -93,6 +93,32 @@ class ChaptersTest {
     }
 
     @Test
+    void chapterSixEndsOnTheKalpavrikshaHeldToTheEnd() {
+        Chapters chapters = Chapters.standard();
+        ChapterSpec six = chapters.next(chapters.chapter(5)).orElseThrow();
+        assertEquals(6, six.number());
+        assertEquals("The wish-granting tree", six.title());
+        assertEquals(Treasure.KALPAVRIKSHA, six.treasure());
+        assertTrue(six.side().isEmpty());
+        assertFalse(six.endsOnEvent());
+        assertEquals(2, six.builders());
+        assertTrue(six.settings().asuraChampion());
+        assertFalse(six.settings().stockade());
+        assertEquals(java.time.Duration.ofMinutes(45), six.settings().holdToWin());
+        assertEquals(java.time.Duration.ofMinutes(25), six.settings().lootRaidInterval());
+        assertEquals(six, chapters.endingOn(Treasure.KALPAVRIKSHA).orElseThrow());
+        assertTrue(chapters.next(six).isEmpty(), "the amrita finale isn't built yet");
+    }
+
+    @Test
+    void enteringChapterSixRunsTheMeterOnToTheKalpavriksha() {
+        Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
+        ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));
+        var churn = new ChurnRules(ChurnCatalog.standard()).newChurn(Instant.parse("2026-12-22T00:00:00Z"));
+        assertEquals(9_000, chapterRules.churnFor(Chapters.standard().chapter(6), churn).limit());
+    }
+
+    @Test
     void enteringChapterThreeRunsTheMeterOnToThePoison() {
         Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
         ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));

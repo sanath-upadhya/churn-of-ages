@@ -51,6 +51,16 @@ const OPENINGS: Record<number, Opening> = {
     ],
     news: 'Pull harder than the asuras before 70% to get the first raid window on the gem.',
   },
+  6: {
+    art: 'story-chapter-6.svg',
+    alt: 'A broad tree hung with pearls and gem fruit rises on a foam island in the ocean of milk under a gold sun, with Mount Mandara behind it, as devas and asuras watch from both shores.',
+    lines: [
+      'The churning goes on, and the Kalpavriksha, the wish-granting tree, will rise at 90%.',
+      'It is the last treasure before the amrita, so this is the time to build up your camp.',
+      'Whoever holds the tree to the end of the hold keeps it.',
+    ],
+    news: 'Pull harder than the asuras before 90% to get the first raid window on the tree.',
+  },
 };
 
 interface Props {
@@ -126,6 +136,17 @@ const RISINGS: Record<string, Opening & { title: string }> = {
       'You need to keep at least one of the two to finish the chapter.',
     ],
     news: 'The side that pulled more on the rope since the gem has the first raid window.',
+  },
+  KALPAVRIKSHA: {
+    title: 'The Kalpavriksha has risen',
+    art: 'story-chapter-6.svg',
+    alt: 'A broad tree hung with pearls and gem fruit stands on a foam island in the ocean of milk.',
+    lines: [
+      'The Kalpavriksha, the wish-granting tree, waits on the shore altar.',
+      'Whoever holds it for 45 minutes keeps it.',
+      'After this, only the amrita is left to rise.',
+    ],
+    news: 'The side that pulled more on the rope since the Parijata tree has the first raid window.',
   },
 };
 

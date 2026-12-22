@@ -297,6 +297,13 @@ class RivalTest {
     }
 
     @Test
+    void inChapterSixTheRivalSprintsForTheKalpavriksha() {
+        RivalPacing six = normal.forChapter(6);
+        assertEquals(normal.pullMatch() + 0.3, six.sprintMatch(), DELTA);
+        assertTrue(six.buildOrder().stream().anyMatch(st -> st.type() == BuildingType.SIEGE_WORKSHOP));
+    }
+
+    @Test
     void inChapterFourTheRivalSprintsForAiravataAgain() {
         RivalPacing four = normal.forChapter(4);
         assertEquals(normal.pullMatch() + 0.3, four.sprintMatch(), DELTA);
