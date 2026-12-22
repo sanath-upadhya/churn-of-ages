@@ -119,7 +119,9 @@ exporters run it). The map's own colours (sea, ground, grid, cliffs) come from
 `web/src/game/mapPalette.ts`, one palette per style. A style shows in the picker only once it is
 marked ready, and a test then fails if it is missing any camp or raid drawing.
 
-Warli, the second style, is drawn in `tools/art/warli/` and exported with:
+Warli, the second style, is ready: it has every camp and raid drawing, and players can pick it
+from the user menu. Only the story cards still fall back to Pattachitra. It is drawn in
+`tools/art/warli/` and exported with:
 
 ```bash
 python3 tools/art/export_warli.py

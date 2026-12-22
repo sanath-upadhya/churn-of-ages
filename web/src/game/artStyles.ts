@@ -8,7 +8,7 @@
  */
 export const ART_STYLES = [
   { id: 'pattachitra', name: 'Pattachitra', ready: true },
-  { id: 'warli', name: 'Warli', ready: false },
+  { id: 'warli', name: 'Warli', ready: true },
   { id: 'gond', name: 'Gond', ready: false },
   { id: 'mysore', name: 'Mysore painting', ready: false },
 ] as const;
