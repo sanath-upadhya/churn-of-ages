@@ -10,3 +10,8 @@ test('Pattachitra keeps the ocean of milk and sand ground', () => {
 test('a style without its own map colours uses Pattachitra\'s', () => {
   if (!MAP_PALETTES.mysore) assert.deepEqual(mapPalette('mysore'), mapPalette('pattachitra'));
 });
+
+test('Warli paints the ground red-brown with white edges', () => {
+  assert.equal(mapPalette('warli').ground, 0x8e3b1f);
+  assert.equal(mapPalette('warli').outline, 0xf6eedc);
+});

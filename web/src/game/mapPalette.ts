@@ -33,9 +33,25 @@ const PATTACHITRA: MapPalette = {
   labelCss: '#2b3a67',
 };
 
+/** Warli: red-brown earth for the ground, a muddy sea with rice-paste waves, white edges. */
+const WARLI: MapPalette = {
+  sea: 0xc08a5c,
+  seaCss: '#c08a5c',
+  wave: 0xf2e2c8,
+  waveAlpha: 0.8,
+  ground: 0x8e3b1f,
+  gridLine: 0x7d3219,
+  gridAlpha: 0.9,
+  cliff: 0x6b2a14,
+  cliffDark: 0x4f1e0e,
+  outline: 0xf6eedc,
+  labelCss: '#4f1e0e',
+};
+
 /** Each style's map colours. A style without its own uses Pattachitra's. */
 export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
   pattachitra: PATTACHITRA,
+  warli: WARLI,
 };
 
 export function mapPalette(style: ArtStyleId): MapPalette {

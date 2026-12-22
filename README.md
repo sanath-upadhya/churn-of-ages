@@ -119,6 +119,16 @@ exporters run it). The map's own colours (sea, ground, grid, cliffs) come from
 `web/src/game/mapPalette.ts`, one palette per style. A style shows in the picker only once it is
 marked ready, and a test then fails if it is missing any camp or raid drawing.
 
+Warli, the second style, is drawn in `tools/art/warli/` and exported with:
+
+```bash
+python3 tools/art/export_warli.py
+```
+
+Each Warli file copies the viewBox and pixel size of its Pattachitra twin, so it lands on the
+same footprint and anchor. The rope post keeps its count disc where the game writes the number
+(`ROPE_PLAQUE`).
+
 It also exports animation frames. The camp map plays these (`web/src/game/animation.ts`):
 the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field
 starting at its own point so they don't grow in step; the Sabha's flag (`sabha-0` to `-2`)
