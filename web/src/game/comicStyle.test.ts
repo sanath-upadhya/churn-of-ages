@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { artPath } from './artStyles.ts';
+import { ART_STYLES, artPath } from './artStyles.ts';
 import { STYLE_FILES } from './artStyleFiles.ts';
 import { mapPalette } from './mapPalette.ts';
 
@@ -44,4 +44,11 @@ test('comic book draws the asura camp and every raid-only piece', () => {
     'raid-warning.svg', 'amrita-pot.svg', 'svarbhanu-disguised.svg']) {
     assert.ok(comic.includes(file), `${file} has a comic book drawing`);
   }
+});
+
+test('comic book is ready in the picker and has its own 14 story cards', () => {
+  assert.equal(ART_STYLES.find((s) => s.id === 'comic')?.ready, true);
+  const cards = comic.filter((f) => f.startsWith('story-'));
+  assert.equal(cards.length, 14);
+  assert.equal(artPath('comic', 'story-chapter-2.svg', STYLE_FILES), 'art/comic/story-chapter-2.svg');
 });
