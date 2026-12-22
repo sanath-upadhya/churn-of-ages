@@ -17,3 +17,9 @@ test('Thangka uses its own drawings for the camp it has drawn', () => {
   assert.equal(artPath('thangka', 'sabha-0.svg', STYLE_FILES), 'art/thangka/sabha-0.svg');
   assert.equal(artPath('thangka', 'barracks-0.svg', STYLE_FILES), 'art/thangka/barracks-0.svg');
 });
+
+test('Thangka draws every fighter frame', () => {
+  for (const file of ['unit-GUARDIAN-idle.svg', 'unit-DANAVA_WARRIOR-attack.svg', 'champion-astra.svg', 'durjaya-gem-idle.svg']) {
+    assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
+  }
+});
