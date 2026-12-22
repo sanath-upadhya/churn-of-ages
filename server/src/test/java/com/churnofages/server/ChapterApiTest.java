@@ -740,6 +740,35 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.buildings[?(@.type == 'WATCHTOWER')].levels[1].warningSeconds").value(240));
     }
 
+    @Test
+    void keepingTheKalpavrikshaStartsTheFinaleAndTheMeterRunsToTheAmrita() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        campService.change(PLAYER, (camp, now) -> camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, 60))));
+        // Chapter six, the tree risen and a minute from kept by the player.
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        Instant now = clock.instant();
+        doc.setChapter(6);
+        doc.setChurn(new ChurnDoc(9000, 9000, c.asOf(), c.sides(), List.of(
+                new RisenDoc(Treasure.KALPAVRIKSHA, now.minus(Duration.ofMinutes(50)), 900, 600, Faction.DEVA))));
+        doc.setTreasures(Map.of(
+                "KALPAVRIKSHA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofMinutes(50)), "PLAYER", true, null,
+                        now.minus(Duration.ofMinutes(44)), now.plus(Duration.ofMinutes(1)), now.plus(Duration.ofMinutes(30)),
+                        0, 0, null)));
+        campaigns.save(doc);
+
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(7))
+                .andExpect(jsonPath("$.title").value("The amrita"))
+                .andExpect(jsonPath("$.treasureKey").value("AMRITA"))
+                .andExpect(jsonPath("$.event").value(false))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'KALPAVRIKSHA')]", hasSize(1)));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.limit").value(10000.0));
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

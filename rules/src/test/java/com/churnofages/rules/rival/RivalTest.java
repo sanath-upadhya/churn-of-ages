@@ -13,6 +13,7 @@ import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.ForgeLine;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.rival.RivalMove.Kind;
 import org.junit.jupiter.api.Test;
@@ -294,6 +295,17 @@ class RivalTest {
         assertEquals(BuildingType.RITUAL_GROUND, three.buildOrder().get(afterChapterOne).type());
         assertEquals(new BuildStep(BuildingType.RITUAL_GROUND, 1, 2), three.buildOrder().getLast());
         assertEquals(normal.pullMatch(), three.sprintMatch(), DELTA);
+    }
+
+    @Test
+    void inTheFinaleTheRivalSprintsForTheAmritaAndHardForgesArmourThree() {
+        RivalPacing seven = normal.forChapter(7);
+        assertEquals(normal.pullMatch() + 0.3, seven.sprintMatch(), DELTA);
+        assertEquals(RivalPacing.NORMAL_FORGE, seven.forgeOrder());
+        RivalPacing hard = RivalPacing.standard(Difficulty.HARD).forChapter(7);
+        assertEquals(6, hard.forgeOrder().size());
+        assertEquals(ForgeLine.ARMOR, hard.forgeOrder().getLast());
+        assertEquals(RivalPacing.HARD_FORGE, RivalPacing.standard(Difficulty.HARD).forChapter(6).forgeOrder());
     }
 
     @Test

@@ -103,7 +103,8 @@ public record RivalPacing(
      * Airavata in chapter four. From chapter four it builds a siege workshop and then its ring of
      * walls ({@link #CHAPTER_FOUR_STEPS}). From chapter six it digs ore and builds a forge
      * ({@link #CHAPTER_SIX_STEPS}), then forges its lines in {@link #forgeOrder()}. It sprints before
-     * every later treasure too, the Kalpavriksha in chapter six included. Chapter one is unchanged.
+     * every later treasure too, the Kalpavriksha in chapter six and the amrita in the finale included.
+     * In the finale (chapter seven) hard also forges armour 3. Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
@@ -126,8 +127,13 @@ public record RivalPacing(
         }
         // Nothing can be claimed from the poison in chapter three, so there is no window to sprint for.
         double sprint = chapter == 3 ? pullMatch : pullMatch + 0.3;
+        List<ForgeLine> forge = forgeOrder;
+        if (chapter >= 7 && forgeOrder.equals(HARD_FORGE)) {
+            forge = new ArrayList<>(forgeOrder);
+            forge.add(ForgeLine.ARMOR);
+        }
         return new RivalPacing(turnInterval, turnJitter, order, armyFillShare, minDefenseShare, slingerShare, maxBatch,
-                grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint, forgeOrder);
+                grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint, forge);
     }
 
     /**
