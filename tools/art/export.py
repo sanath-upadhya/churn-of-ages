@@ -207,6 +207,8 @@ def main():
         fh.write(K.kalpa_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-7.svg'), 'w') as fh:
         fh.write(N.dhanvantari_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-svarbhanu.svg'), 'w') as fh:
+        fh.write(N.eclipse_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chandra.svg'), 'w') as fh:
         fh.write(N.beat_panel('chandra', cid='p7f') + '\n')
     with open(os.path.join(OUT_DIR, 'story-lakshmi.svg'), 'w') as fh:
@@ -214,6 +216,7 @@ def main():
     # The conch on the watchtower's raid warning bar; the page shows it as an image, not on the map.
     write_svg('raid-warning', K.warning_bell(1.0), (-12, -16, 44, 32))
     write_svg('amrita-pot', N.amrita_pot(1.0, glow=False), (-14, -34, 28, 36))
+    write_svg('svarbhanu-disguised', N.svarbhanu('disguised'), (-75, -90, 150, 100))
 
     px, py = A.rope_plaque_centre()
     lines = [

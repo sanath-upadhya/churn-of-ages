@@ -15,6 +15,7 @@ import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.raid.Battle;
 import com.churnofages.rules.raid.RaidSetup;
+import com.churnofages.rules.rival.Difficulty;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.UnitType;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -158,5 +160,71 @@ class FinaleTest {
         Battle battle = raidRules.start(new RaidSetup(3, map, Map.of(UnitType.GUARDIAN, 5), 0, true));
         assertTrue(battle.fighters().stream().anyMatch(f -> f.id().equals(Battle.GUARD_CHAMPION_ID)),
                 "Durjaya stands guard at the altar");
+    }
+
+    private Camp withTower(Camp camp, int level) {
+        List<Building> buildings = new ArrayList<>(camp.buildings());
+        buildings.add(new Building("tower", BuildingType.WATCHTOWER, 2, 2, level, null));
+        return camp.withBuildings(buildings);
+    }
+
+    private TreasureState heldFrom(Instant claimed) {
+        TreasureState risen = advance(TreasureState.NOT_RISEN, Faction.DEVA, rival(0), player(0), ROSE, false).state();
+        return chapter.claim(seven, risen, true, claimed);
+    }
+
+    private Advance withDifficulty(TreasureState s, Camp player, Instant now, Difficulty difficulty) {
+        return chapter.advance(seven, s, churnRisen(Faction.DEVA), rival(0), SEED, player, now, false, false, difficulty);
+    }
+
+    @Test
+    void svarbhanuComesWithFifteenMinutesLeftAndANormalWatchtowerAtLevelTwoCatchesHim() {
+        TreasureState held = heldFrom(ROSE.plus(Duration.ofMinutes(5)));
+        Instant comes = ENDS.minus(Duration.ofMinutes(15));
+        assertEquals(comes, held.disguiseDueAt(seven.settings()));
+        Advance before = withDifficulty(held, withTower(player(0), 2), comes.minusSeconds(1), Difficulty.NORMAL);
+        assertEquals(FinaleMoves.Disguise.NOT_YET, before.state().finale().disguise());
+        Advance caught = withDifficulty(held, withTower(player(0), 2), comes.plusSeconds(1), Difficulty.NORMAL);
+        assertEquals(FinaleMoves.Disguise.CAUGHT, caught.state().finale().disguise());
+        assertEquals(comes, caught.state().finale().disguiseAt());
+        assertTrue(caught.state().playerHolds());
+        // He comes only once.
+        assertNull(caught.state().disguiseDueAt(seven.settings()));
+        Advance later = withDifficulty(caught.state(), player(0), ENDS.plusSeconds(1), Difficulty.NORMAL);
+        assertTrue(later.state().won());
+        assertTrue(later.state().playerHolds());
+    }
+
+    @Test
+    void aWatchtowerTooLowForTheDifficultyLetsHimWalkOffWithTheAmrita() {
+        TreasureState held = heldFrom(ROSE.plus(Duration.ofMinutes(5)));
+        Instant comes = ENDS.minus(Duration.ofMinutes(15));
+        Advance missed = withDifficulty(held, withTower(player(0), 2), comes.plusSeconds(1), Difficulty.HARD);
+        assertEquals(FinaleMoves.Disguise.MISSED, missed.state().finale().disguise());
+        assertEquals(Holder.RIVAL, missed.state().holder());
+        assertEquals(comes, missed.state().heldSince());
+        assertTrue(missed.raids().isEmpty(), "no battle");
+        assertTrue(missed.rivalCamp().holds(Treasure.AMRITA));
+        // With no tower at all he gets past on easy too.
+        Advance none = withDifficulty(held, player(0), comes.plusSeconds(1), Difficulty.EASY);
+        assertEquals(FinaleMoves.Disguise.MISSED, none.state().finale().disguise());
+        // Taking it back keeps the record that he came.
+        TreasureState back = chapter.claim(seven, missed.state(), false, comes.plus(Duration.ofMinutes(3)));
+        assertTrue(back.playerHolds());
+        assertEquals(FinaleMoves.Disguise.MISSED, back.finale().disguise());
+        assertNull(back.disguiseDueAt(seven.settings()));
+    }
+
+    @Test
+    void takingTheAmritaLateBringsHimAtOnceAndOnlyInTheFinale() {
+        Instant claimed = ENDS.minus(Duration.ofMinutes(5));
+        TreasureState held = heldFrom(claimed);
+        assertEquals(claimed, held.disguiseDueAt(seven.settings()));
+        assertEquals(1, FinaleMoves.disguiseStrength(Difficulty.EASY));
+        assertEquals(2, FinaleMoves.disguiseStrength(Difficulty.NORMAL));
+        assertEquals(3, FinaleMoves.disguiseStrength(Difficulty.HARD));
+        // Without a difficulty (other callers) he never comes.
+        Advance plain = advance(held, Faction.DEVA, rival(0), player(0), claimed.plusSeconds(10), false);
+        assertEquals(FinaleMoves.Disguise.NOT_YET, plain.state().finale().disguise());
     }
 }

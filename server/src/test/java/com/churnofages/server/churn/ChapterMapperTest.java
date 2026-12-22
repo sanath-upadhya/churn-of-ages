@@ -17,7 +17,7 @@ class ChapterMapperTest {
 
     private static final Instant T0 = Instant.parse("2026-12-19T12:00:00Z");
     private static final TreasureDoc WON = new TreasureDoc(T0, "PLAYER", true, T0.plusSeconds(900), T0.plusSeconds(600),
-            T0.plusSeconds(2400), null, 2, 2, T0.plusSeconds(2400));
+            T0.plusSeconds(2400), null, 2, 2, T0.plusSeconds(2400), null);
 
     @Test
     void aCampaignFromBeforeChaptersIsInChapterOneWithItsKamadhenu() {

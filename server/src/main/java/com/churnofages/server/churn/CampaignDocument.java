@@ -98,10 +98,18 @@ public class CampaignDocument {
                                List<Treasure> treasures, List<List<Integer>> poisoned) {
     }
 
-    /** See {@code TreasureState} in the rules for what each field means. {@code holder} is null before it rises. */
+    /**
+     * See {@code TreasureState} in the rules for what each field means. {@code holder} is null before it
+     * rises. {@code finale} holds the finale's one-time moves on the amrita; null for every other treasure.
+     */
     public record TreasureDoc(Instant roseAt, String holder, boolean playerWindow, Instant windowEndsAt,
                                Instant heldSince, Instant holdEndsAt, Instant nextRivalRaidAt, int rivalRaidsLaunched,
-                               int rivalRaidsThisHold, Instant wonAt) {
+                               int rivalRaidsThisHold, Instant wonAt, FinaleDoc finale) {
+
+    }
+
+    /** See {@code FinaleMoves} in the rules. {@code disguise} is NOT_YET, CAUGHT or MISSED. */
+    public record FinaleDoc(String disguise, Instant disguiseAt) {
     }
 
     public record MoveDoc(Instant at, RivalMove.Kind kind, BuildingType building, Integer level, UnitType unit,

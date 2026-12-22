@@ -43,6 +43,8 @@ public final class ChapterViews {
      * @param countdownEndsAt in the finale, once the amrita has risen: when its countdown ends; null otherwise
      * @param outcome      once the finale is over: WON if the player held the amrita when the countdown
      *                     ended, LOST if the rival did; null until then
+     * @param svarbhanu    in the finale: Svarbhanu's disguise, what became of it and the watchtower
+     *                     level that sees through him; null in other chapters
      */
     public record ChapterView(
             Instant serverTime,
@@ -75,7 +77,8 @@ public final class ChapterViews {
             RaidWarningView raidWarning,
             int buildTimeCutPercent,
             Instant countdownEndsAt,
-            String outcome) {
+            String outcome,
+            SvarbhanuView svarbhanu) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -102,7 +105,8 @@ public final class ChapterViews {
                     SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter,
                             snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
                     RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent(),
-                    sideActive ? null : s.countdownEndsAt(chapter.settings()), outcome(chapter, s));
+                    sideActive ? null : s.countdownEndsAt(chapter.settings()), outcome(chapter, s),
+                    SvarbhanuView.of(chapter, s, snapshot));
         }
 
         /** The campaign's result once the finale's countdown has ended; null before. */
@@ -132,6 +136,22 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * Svarbhanu's disguise in the finale. {@code status} is NOT_YET, CAUGHT (your watchtower saw
+     * through him) or MISSED (he took the amrita); {@code at} is when he came; {@code needLevel} is the
+     * watchtower level that sees through him at this difficulty and {@code towerLevel} your highest.
+     */
+    public record SvarbhanuView(String status, Instant at, int needLevel, int towerLevel, String difficulty) {
+        static SvarbhanuView of(ChapterSpec chapter, TreasureState s, ChapterSnapshot snapshot) {
+            if (!chapter.settings().hasCountdown() || snapshot.difficulty() == null) {
+                return null;
+            }
+            return new SvarbhanuView(s.finale().disguise().name(), s.finale().disguiseAt(),
+                    com.churnofages.rules.chapter.FinaleMoves.disguiseStrength(snapshot.difficulty()),
+                    snapshot.towerLevel(), snapshot.difficulty().name());
+        }
     }
 
     /**

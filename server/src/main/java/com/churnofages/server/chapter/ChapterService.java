@@ -98,7 +98,8 @@ public class ChapterService {
             boolean treasureRaid = altarRaid || (chapter.settings().hasCountdown() && activeRaid.isPresent()
                     && afterSide.state(chapter.treasure()).rivalHolds());
             Advance a = rules.advance(chapter, afterSide.state(chapter.treasure()), churn, side.rivalCamp(),
-                    campaign.rival().seed(), playerForMain, now, treasureRaid && !sideActive, rivalMayKeep);
+                    campaign.rival().seed(), playerForMain, now, treasureRaid && !sideActive, rivalMayKeep,
+                    campaign.rival().difficulty());
             ChapterProgress next = afterSide.with(chapter.treasure(), a.state());
             Camp rivalAfter = a.rivalCamp();
             ChapterSpec current = chapter;
@@ -157,7 +158,8 @@ public class ChapterService {
             // What the player's watchtower sees coming, against the camps as the raids left them.
             RaidWarning warning = rules.raidWarning(current, next, rivalAfter, loot.playerCamp(), now);
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
-                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads, warning));
+                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads, warning,
+                            campaign.rival().difficulty()));
         });
         Advance a = worked.advance();
         ChapterSpec chapter = worked.chapter();
@@ -190,7 +192,8 @@ public class ChapterService {
         return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
                 rules.guards(chapter, chapter.active(worked.progress()), worked.progress(), worked.rivalCamp()), altarRaid,
                 worked.progress(), chapters,
-                poisonRules.settings(), worked.warning());
+                poisonRules.settings(), worked.warning(), worked.difficulty(),
+                com.churnofages.rules.catalog.Watchtower.level(player));
     }
 
     /**
@@ -296,7 +299,8 @@ public class ChapterService {
     }
 
     private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, List<RivalRaid> raids,
-                          Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads, RaidWarning warning) {
+                          Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads, RaidWarning warning,
+                          com.churnofages.rules.rival.Difficulty difficulty) {
     }
 
     /** The poison's first tiles as a step of their own, at the moment it rose, before its spreads. */
@@ -310,12 +314,14 @@ public class ChapterService {
     /**
      * Where the current chapter's treasure stands at {@code serverTime}, who guards the altar,
      * whether the player is raiding the altar right now, and the whole campaign's progress, for
-     * the chapters already won, and the raid the player's watchtower sees coming, if any.
+     * the chapters already won, and the raid the player's watchtower sees coming, if any. In the
+     * finale, the rival's difficulty and the player's watchtower level say whether Svarbhanu is caught.
      */
     public record ChapterSnapshot(ChapterSpec chapter, TreasureState state, Instant serverTime,
                                   Map<UnitType, Integer> guards, boolean altarRaidUnderWay, ChapterProgress progress,
                                   Chapters chapters, com.churnofages.rules.chapter.PoisonSettings poisonSettings,
-                                  RaidWarning raidWarning) {
+                                  RaidWarning raidWarning, com.churnofages.rules.rival.Difficulty difficulty,
+                                  int towerLevel) {
 
         /** The chapters won so far, oldest first. */
         public List<ChapterSpec> won() {

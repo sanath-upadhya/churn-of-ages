@@ -99,6 +99,19 @@ export interface ChapterView {
   countdownEndsAt?: string | null;
   /** Once the finale is over: WON if you held the amrita when the countdown ended, LOST if the asuras did. */
   outcome?: 'WON' | 'LOST' | null;
+  /** In the finale: Svarbhanu's disguise and the watchtower level that sees through him. Null otherwise. */
+  svarbhanu?: SvarbhanuView | null;
+}
+
+/** Svarbhanu's disguise in the finale. */
+export interface SvarbhanuView {
+  status: 'NOT_YET' | 'CAUGHT' | 'MISSED';
+  at: string | null;
+  /** The watchtower level that sees through him at this difficulty. */
+  needLevel: number;
+  /** Your highest finished watchtower's level; 0 for none. */
+  towerLevel: number;
+  difficulty: string;
 }
 
 /**
