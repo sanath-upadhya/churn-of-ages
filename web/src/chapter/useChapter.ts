@@ -101,5 +101,11 @@ export function useChapter({ onCampChanged, paused, onError }: Options) {
 
   const callMohini = useCallback(() => spend(() => chapterApi.mohini()), [spend]);
 
-  return { chapter, refresh, markSeen, offer, cleanse, callMohini, busy };
+  const retryFinale = useCallback(() => spend(() => chapterApi.retry()), [spend]);
+  const newCampaign = useCallback(
+    (difficulty: 'EASY' | 'NORMAL' | 'HARD') => spend(() => chapterApi.newCampaign(difficulty)),
+    [spend],
+  );
+
+  return { chapter, refresh, markSeen, offer, cleanse, callMohini, retryFinale, newCampaign, busy };
 }

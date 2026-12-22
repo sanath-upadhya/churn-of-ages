@@ -34,6 +34,8 @@ public final class RuleViolation extends RuntimeException {
         FORGE_BUSY,
         FORGE_TOO_LOW,
         NO_MOHINI,
+        NO_RETRY,
+        FINALE_NOT_OVER,
         MOHINI_USED
     }
 

@@ -17,6 +17,9 @@ export const chapterApi = {
   offer: (count: number) =>
     request<ChapterView>('/api/chapter/offer', { method: 'POST', body: JSON.stringify({ count }) }),
   mohini: () => request<ChapterView>('/api/chapter/mohini', { method: 'POST' }),
+  retry: () => request<ChapterView>('/api/chapter/retry', { method: 'POST' }),
+  newCampaign: (difficulty: 'EASY' | 'NORMAL' | 'HARD') =>
+    request<ChapterView>('/api/campaign/new', { method: 'POST', body: JSON.stringify({ difficulty }) }),
   cleanse: (x: number, y: number) =>
     request<ChapterView>('/api/chapter/cleanse', { method: 'POST', body: JSON.stringify({ x, y }) }),
 };

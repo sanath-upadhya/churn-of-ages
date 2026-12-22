@@ -50,8 +50,38 @@ public class ChapterController {
     @GetMapping("/api/chapter")
     public ChapterView chapter(Authentication signedIn) {
         String player = signedIn.getName();
-        var snapshot = chapterService.state(player);
-        return ChapterView.of(snapshot, defenseService.recent(player), rules);
+        return view(player, chapterService.state(player));
+    }
+
+    /** The chapter view with the campaign's summary, which only the finished finale has. */
+    private ChapterView view(String player, ChapterService.ChapterSnapshot snapshot) {
+        return ChapterView.of(snapshot, defenseService.recent(player), rules, chapterService.summary(player, snapshot));
+    }
+
+    /** After the asuras win the finale: tries it again with the camp as it is, the meter back at 90%. */
+    @PostMapping("/api/chapter/retry")
+    public ChapterView retry(Authentication signedIn) {
+        String player = signedIn.getName();
+        return view(player, chapterService.retryFinale(player));
+    }
+
+    /** Once the finale is over: starts a new campaign, with a fresh camp, against a rival on the chosen difficulty. */
+    @PostMapping("/api/campaign/new")
+    public ChapterView newCampaign(Authentication signedIn, @RequestBody NewCampaignRequest request) {
+        if (request == null || request.difficulty() == null) {
+            throw new BadRequest("Pick a difficulty: EASY, NORMAL or HARD");
+        }
+        com.churnofages.rules.rival.Difficulty difficulty;
+        try {
+            difficulty = com.churnofages.rules.rival.Difficulty.valueOf(request.difficulty());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequest("Pick a difficulty: EASY, NORMAL or HARD");
+        }
+        String player = signedIn.getName();
+        return view(player, chapterService.startOver(player, difficulty));
+    }
+
+    public record NewCampaignRequest(String difficulty) {
     }
 
     @GetMapping("/api/defenses/{id}/replay")

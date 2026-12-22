@@ -21,6 +21,7 @@ import { AstrasPanel } from './chapter/AstrasPanel';
 import { RaidWarningBar } from './chapter/RaidWarningBar';
 import { CountdownBar } from './chapter/CountdownBar';
 import { MohiniPanel } from './chapter/MohiniPanel';
+import { FinaleEnd, FinaleOverBar, finaleEndSeen, forgetSeenCards, markFinaleEndSeen } from './chapter/FinaleEnd';
 import { WatchtowerPanel } from './chapter/WatchtowerPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
@@ -168,6 +169,7 @@ export function App() {
   const [raidTarget, setRaidTarget] = useState<RaidTarget>('CAMP');
   const [replay, setReplay] = useState<DefenseView | null>(null);
   const [cardsSeen, setCardsSeen] = useState(0);
+  const [endOpen, setEndOpen] = useState(false);
   const raidActive = raid.raid?.status === 'ACTIVE';
   const story = useChapter({ onCampChanged: refresh, paused: raidActive || replay !== null, onError: setMessage });
   const chapter = story.chapter;
@@ -221,7 +223,9 @@ export function App() {
   // The newest won chapter whose card this browser hasn't shown, then the next chapter's opening.
   // cardsSeen only makes these read again once a card is closed.
   const completeCard = useMemo(
-    () => [...(chapter?.completed ?? [])].reverse().find((c) => !completeCardSeen(c.chapter)) ?? null,
+    // The finale's own ending has its card, below.
+    () => [...(chapter?.completed ?? [])].reverse()
+      .find((c) => c.treasureKey !== 'AMRITA' && !completeCardSeen(c.chapter)) ?? null,
     [chapter?.completed, cardsSeen],
   );
   const showOpening = useMemo(
@@ -242,6 +246,11 @@ export function App() {
   // In the finale, once, the card for Svarbhanu's visit: caught or gone with the amrita.
   const svarbhanu = chapter?.svarbhanu && chapter.svarbhanu.status !== 'NOT_YET' && !completeCard && !showOpening
     && !showRising && !beat && !svarbhanuSeen(chapter.svarbhanu) ? chapter.svarbhanu : null;
+
+  // Once the finale is over: how it went, and a new campaign or another try.
+  const summary = chapter?.summary ?? null;
+  const showEnd = !!summary && !completeCard && !showOpening && !showRising && !beat && !svarbhanu
+    && (endOpen || !finaleEndSeen(summary));
 
   const finished = raid.raid;
   const claimed =
@@ -308,6 +317,7 @@ export function App() {
         <>
           {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
           {chapter && <CountdownBar chapter={chapter} nowMs={nowMs} />}
+          {chapter?.summary && !showEnd && <FinaleOverBar summary={chapter.summary} onOpen={() => setEndOpen(true)} />}
           {chapter && (
             <MohiniPanel
               chapter={chapter}
@@ -509,6 +519,34 @@ export function App() {
           onClose={() => {
             markSvarbhanuSeen(svarbhanu);
             setCardsSeen((n) => n + 1);
+          }}
+        />
+      )}
+      {showEnd && summary && (
+        <FinaleEnd
+          summary={summary}
+          busy={story.busy}
+          onStay={() => {
+            markFinaleEndSeen(summary);
+            setEndOpen(false);
+            setCardsSeen((n) => n + 1);
+          }}
+          onRetry={() => {
+            void story.retryFinale().then((ok) => {
+              if (!ok) return;
+              markFinaleEndSeen(summary);
+              forgetSeenCards(true);
+              setEndOpen(false);
+              setCardsSeen((n) => n + 1);
+            });
+          }}
+          onNewCampaign={(difficulty) => {
+            void story.newCampaign(difficulty).then((ok) => {
+              if (!ok) return;
+              forgetSeenCards(false);
+              setEndOpen(false);
+              setCardsSeen((n) => n + 1);
+            });
           }}
         />
       )}

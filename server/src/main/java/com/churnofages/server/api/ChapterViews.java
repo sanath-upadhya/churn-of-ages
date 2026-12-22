@@ -5,6 +5,7 @@ import com.churnofages.rules.chapter.ChapterSpec;
 import com.churnofages.rules.chapter.TreasureState;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.UnitType;
+import com.churnofages.server.chapter.ChapterService;
 import com.churnofages.server.chapter.ChapterService.ChapterSnapshot;
 import com.churnofages.server.raid.DefenseDocument;
 import com.churnofages.server.raid.RaidDocument.ResultDoc;
@@ -81,9 +82,15 @@ public final class ChapterViews {
             Instant countdownEndsAt,
             String outcome,
             SvarbhanuView svarbhanu,
-            MohiniView mohini) {
+            MohiniView mohini,
+            SummaryView summary) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
+            return of(snapshot, defenses, rules, null);
+        }
+
+        static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules,
+                              ChapterService.FinaleSummary summary) {
             ChapterSpec chapter = snapshot.chapter();
             TreasureState s = snapshot.state();
             Treasure treasure = snapshot.active();
@@ -109,7 +116,7 @@ public final class ChapterViews {
                             snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
                     RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent(),
                     sideActive ? null : s.countdownEndsAt(chapter.settings()), outcome(chapter, s),
-                    SvarbhanuView.of(chapter, s, snapshot), MohiniView.of(chapter, s, now));
+                    SvarbhanuView.of(chapter, s, snapshot), MohiniView.of(chapter, s, now), SummaryView.of(summary));
         }
 
         /** The campaign's result once the finale's countdown has ended; null before. */
@@ -146,6 +153,23 @@ public final class ChapterViews {
      * hasn't been called; {@code calledAt} and {@code spellEndsAt} once she has; {@code spellOn}
      * while her spell holds; {@code tapas} is what she costs and {@code spellMinutes} how long it lasts.
      */
+    /**
+     * How the campaign went, once the finale is over. {@code startedAt} is null on campaigns saved
+     * before that was kept. {@code svarbhanu} is CAUGHT, MISSED or NOT_YET.
+     */
+    public record SummaryView(String outcome, String difficulty, Instant startedAt, Instant endedAt, int treasuresKept,
+                              int treasuresRisen, long raidsWon, long raidsFought, long raidsHeldOff,
+                              long raidsDefended, String svarbhanu) {
+        static SummaryView of(ChapterService.FinaleSummary s) {
+            if (s == null) {
+                return null;
+            }
+            return new SummaryView(s.outcome(), s.difficulty() == null ? null : s.difficulty().name(), s.startedAt(),
+                    s.endedAt(), s.treasuresKept(), s.treasuresRisen(), s.raidsWon(), s.raidsFought(), s.raidsHeldOff(),
+                    s.raidsDefended(), s.svarbhanu());
+        }
+    }
+
     public record MohiniView(boolean canCall, Instant calledAt, Instant spellEndsAt, boolean spellOn, long tapas,
                              long spellMinutes) {
         static MohiniView of(ChapterSpec chapter, TreasureState s, Instant now) {

@@ -20,6 +20,7 @@ import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.raid.RaidViolation;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.Outcome;
@@ -278,6 +279,96 @@ public class ChapterService {
         return state(playerId);
     }
 
+    /**
+     * The asuras won the finale and the player tries it again: the meter goes back to 90% and the
+     * countdown, Svarbhanu and Mohini start afresh, with both camps as they are.
+     *
+     * @throws RuleViolation unless the asuras won the finale
+     * @throws RaidViolation while one of the player's raids is under way
+     */
+    public ChapterSnapshot retryFinale(String playerId) {
+        noRaidUnderWay(playerId);
+        state(playerId);
+        churnService.changeCampaign(playerId, (campaign, now) -> {
+            ChapterSpec chapter = chapters.chapter(campaign.chapter().chapter());
+            ChapterRules.Retry retry = rules.retryFinale(chapter, campaign.chapter(), campaign.churn(),
+                    campaign.rival().camp(), now);
+            return new Outcome<>(retry.churn(), campaign.rival().withCamp(retry.rivalCamp()), retry.progress(), true,
+                    true);
+        });
+        return state(playerId);
+    }
+
+    /**
+     * Once the finale is over, won or lost, the player starts a new campaign against a rival on
+     * {@code difficulty}: a fresh camp, the meter at zero and chapter one.
+     *
+     * @throws RuleViolation unless the finale is over
+     * @throws RaidViolation while one of the player's raids is under way
+     */
+    public ChapterSnapshot startOver(String playerId, com.churnofages.rules.rival.Difficulty difficulty) {
+        noRaidUnderWay(playerId);
+        ChapterSnapshot before = state(playerId);
+        if (ChapterSnapshot.outcome(before) == null) {
+            throw new RuleViolation(RuleViolation.Reason.FINALE_NOT_OVER,
+                    "You can start a new campaign once the finale is over");
+        }
+        churnService.startOver(playerId, difficulty);
+        campService.startOver(playerId);
+        // Results of the last campaign's raids that were never dismissed don't carry over.
+        List<RaidDocument> unseen = raids.findByPlayerIdAndStatusAndSeenFalseOrderByStartedAtDesc(playerId,
+                RaidDocument.Status.FINISHED);
+        unseen.forEach(d -> d.setSeen(true));
+        raids.saveAll(unseen);
+        return state(playerId);
+    }
+
+    /**
+     * How the campaign went, once the finale is over: null before. Raids count from the campaign's
+     * start, so a new campaign starts its tally from zero.
+     */
+    public FinaleSummary summary(String playerId, ChapterSnapshot snapshot) {
+        String outcome = ChapterSnapshot.outcome(snapshot);
+        if (outcome == null) {
+            return null;
+        }
+        Instant since = churnService.startedAt(playerId).orElse(Instant.EPOCH);
+        int risen = 0;
+        int kept = 0;
+        for (Map.Entry<Treasure, TreasureState> e : snapshot.progress().treasures().entrySet()) {
+            Treasure t = e.getKey();
+            if (t == snapshot.chapter().treasure() || t.isEvent() || !e.getValue().risen()) {
+                continue;
+            }
+            risen++;
+            if (e.getValue().playerHolds()) {
+                kept++;
+            }
+        }
+        DefenseService.Tally defended = defenses.tally(playerId);
+        TreasureState amrita = snapshot.progress().state(snapshot.chapter().treasure());
+        return new FinaleSummary(outcome, snapshot.difficulty(), since.equals(Instant.EPOCH) ? null : since,
+                amrita.wonAt(), kept, risen,
+                raids.countByPlayerIdAndStartedAtGreaterThanEqualAndResultVictoryTrue(playerId, since),
+                raids.countByPlayerIdAndStartedAtGreaterThanEqualAndResultIsNotNull(playerId, since),
+                defended.heldOff(), defended.raids(), amrita.finale().disguise().name());
+    }
+
+    /**
+     * How a finished campaign went. {@code startedAt} is null on campaigns saved before that was
+     * kept; {@code svarbhanu} is CAUGHT, MISSED or NOT_YET.
+     */
+    public record FinaleSummary(String outcome, com.churnofages.rules.rival.Difficulty difficulty, Instant startedAt,
+                                Instant endedAt, int treasuresKept, int treasuresRisen, long raidsWon,
+                                long raidsFought, long raidsHeldOff, long raidsDefended, String svarbhanu) {
+    }
+
+    private void noRaidUnderWay(String playerId) {
+        if (raids.findByActiveFor(playerId).isPresent()) {
+            throw new RaidViolation(RaidViolation.Reason.RAID_UNDER_WAY, "Finish the raid under way first");
+        }
+    }
+
     /** Whether Mohini's spell holds now on the rival's camp: the finale, the asuras holding the amrita. */
     public boolean spellOn(ChapterSnapshot snapshot, Instant now) {
         return snapshot.chapter().settings().hasCountdown()
@@ -353,6 +444,15 @@ public class ChapterService {
                                   Chapters chapters, com.churnofages.rules.chapter.PoisonSettings poisonSettings,
                                   RaidWarning raidWarning, com.churnofages.rules.rival.Difficulty difficulty,
                                   int towerLevel) {
+
+        /** WON or LOST once the finale's countdown has ended; null before, and in every other chapter. */
+        public static String outcome(ChapterSnapshot s) {
+            TreasureState amrita = s.progress().state(s.chapter().treasure());
+            if (!s.chapter().settings().hasCountdown() || !amrita.won()) {
+                return null;
+            }
+            return amrita.playerHolds() ? "WON" : "LOST";
+        }
 
         /** The chapters won so far, oldest first. */
         public List<ChapterSpec> won() {
