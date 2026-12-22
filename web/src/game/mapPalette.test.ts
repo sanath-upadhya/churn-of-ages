@@ -15,3 +15,8 @@ test('Warli paints the ground red-brown with white edges', () => {
   assert.equal(mapPalette('warli').ground, 0x8e3b1f);
   assert.equal(mapPalette('warli').outline, 0xf6eedc);
 });
+
+test('Gond paints the ground spring green with ink edges', () => {
+  assert.equal(mapPalette('gond').ground, 0xbfd57e);
+  assert.equal(mapPalette('gond').outline, 0x1d1a17);
+});
