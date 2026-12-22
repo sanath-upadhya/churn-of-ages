@@ -22,3 +22,11 @@ test('comic book draws the chapter-one camp and its builders in its own style', 
     assert.equal(artPath('comic', file, STYLE_FILES), `art/comic/${file}`);
   }
 });
+
+test('comic book draws every fighter, both champions, Airavata and the astras', () => {
+  for (const file of ['unit-GUARDIAN-idle.svg', 'unit-SKY_ARCHER-attack.svg', 'unit-DANAVA_WARRIOR-walk1.svg',
+    'unit-GANDHARVA_RIDER-attack.svg', 'unit-GAJA_RAM-idle.svg', 'champion-astra.svg', 'champion-gem-idle.svg',
+    'durjaya-astra.svg', 'airavata-trumpet.svg', 'blast-2.svg', 'gust-0.svg', 'flying-stone-1.svg']) {
+    assert.ok(comic.includes(file), `${file} has a comic book drawing`);
+  }
+});
