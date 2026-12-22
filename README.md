@@ -297,6 +297,20 @@ rope post, so the shared meter moves for both sides.
 
 The web app shows this in a separate "Asura rival" panel beside the camp; the map is unchanged.
 
+## Player settings
+
+A player's own choices about how the game looks, saved on their account in the
+`player_settings` collection so they follow the player to any computer.
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/settings` | `{ "artStyle": "pattachitra" }`. A player who never chose gets Pattachitra. |
+| `PUT /api/settings` | `{ "artStyle": "warli" }` saves the art style (`pattachitra`, `warli`, `gond` or `mysore`) and returns it. Anything else is a `400`. |
+
+The user menu shows an Art style section once more than one style is ready
+(`web/src/game/artStyles.ts`). Picking a style redraws the camp map at once; a raid under way
+keeps its look until it ends.
+
 ## Raids
 
 From the rival panel, pick how many trained guardians and sky archers to take and start a

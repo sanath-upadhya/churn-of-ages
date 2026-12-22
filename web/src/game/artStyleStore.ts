@@ -20,10 +20,14 @@ function savedStyle(): ArtStyleId {
 
 interface ArtStyleState {
   style: ArtStyleId;
-  setStyle(style: ArtStyleId): void;
+  /** Switches to a style; anything unknown or not ready yet becomes Pattachitra. */
+  setStyle(style: string): void;
 }
 
-/** The art style the game draws in now. */
+/**
+ * The art style the game draws in now. The camp map redraws when it changes; a raid already
+ * under way keeps the style it started in.
+ */
 export const useArtStyle = create<ArtStyleState>((set) => ({
   style: savedStyle(),
   setStyle(style) {
