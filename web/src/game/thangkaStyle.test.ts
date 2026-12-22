@@ -23,3 +23,9 @@ test('Thangka draws every fighter frame', () => {
     assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
   }
 });
+
+test('Thangka draws the deva camp buildings from chapters two to seven', () => {
+  for (const file of ['stable.svg', 'siege-workshop.svg', 'forge.svg', 'watchtower.svg', 'camp-amrita.svg']) {
+    assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
+  }
+});
