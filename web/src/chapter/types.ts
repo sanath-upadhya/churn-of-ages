@@ -91,6 +91,8 @@ export interface ChapterView {
   rivalKeepsAt?: string | null;
   /** From chapter five: what tapas buys your champion in a raid. Null before. */
   astras?: AstrasView | null;
+  /** How much shorter its holder's builds, upgrades, wall raises and forge jobs are: the Kalpavriksha's 25. */
+  buildTimeCutPercent?: number;
   /** The rival's next raid, when your watchtower sees it coming; null otherwise. */
   raidWarning?: RaidWarningView | null;
 }
@@ -190,6 +192,8 @@ export interface CompletedView {
   pullBonusPercent: number;
   /** How many more hit points its keeper's walls have. */
   wallBonusPercent?: number;
+  /** How much shorter its keeper's builds, upgrades, wall raises and forge jobs are. */
+  buildTimeCutPercent?: number;
   /** Whether it is yours to keep: for an event, whether you keep what it leaves behind. */
   yours: boolean;
   /** The chapter's side treasure, if it had one, and whether you kept it. */

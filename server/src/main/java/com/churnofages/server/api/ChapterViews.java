@@ -69,7 +69,8 @@ public final class ChapterViews {
             SideView side,
             Instant rivalKeepsAt,
             AstrasView astras,
-            RaidWarningView raidWarning) {
+            RaidWarningView raidWarning,
+            int buildTimeCutPercent) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -95,7 +96,7 @@ public final class ChapterViews {
                     PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
                     SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter,
                             snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
-                    RaidWarningView.of(snapshot.raidWarning()));
+                    RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent());
         }
 
         static String status(TreasureState s) {
@@ -231,7 +232,7 @@ public final class ChapterViews {
     public record CompletedView(int chapter, String title, String treasureKey, String treasure, boolean event,
                                 Instant wonAt, int grainBonusPercent, int raidSpeedPercent, int pullBonusPercent,
                                 int wallBonusPercent, boolean yours, String sideTreasureKey, String sideTreasure,
-                                Boolean sideYours) {
+                                Boolean sideYours, int buildTimeCutPercent) {
         static CompletedView of(ChapterSpec c, ChapterSnapshot snapshot) {
             TreasureState s = snapshot.progress().state(c.treasure());
             Treasure side = c.sideTreasure();
@@ -239,7 +240,8 @@ public final class ChapterViews {
                     s.wonAt(), c.treasure().grainBonusPercent(), c.treasure().raidSpeedPercent(),
                     c.treasure().pullBonusPercent(), c.treasure().wallBonusPercent(), s.playerHolds(),
                     side == null ? null : side.name(), side == null ? null : side.displayName(),
-                    side == null ? null : snapshot.progress().state(side).playerHolds());
+                    side == null ? null : snapshot.progress().state(side).playerHolds(),
+                    c.treasure().buildTimeCutPercent());
         }
     }
 

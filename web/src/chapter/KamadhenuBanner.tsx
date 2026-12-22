@@ -112,7 +112,8 @@ function TreasureStatus({ chapter, nowMs, onAim, hasRitualGround }: {
                 : <><strong>{left(chapter.holdEndsAt)}</strong> left to hold</>}
               {chapter.grainBonusPercent > 0 && ` · grain +${chapter.grainBonusPercent}% while you hold it`}
               {chapter.raidSpeedPercent > 0 && ` · your raiders move ${chapter.raidSpeedPercent}% faster while you hold it`}
-              {(chapter.wallBonusPercent ?? 0) > 0 && ` · your walls have ${chapter.wallBonusPercent}% more hit points while you hold him`}.
+              {(chapter.wallBonusPercent ?? 0) > 0 && ` · your walls have ${chapter.wallBonusPercent}% more hit points while you hold him`}
+              {(chapter.buildTimeCutPercent ?? 0) > 0 && ` · your builds and forge jobs take ${chapter.buildTimeCutPercent}% less time while you hold it`}.
               {chapter.nextRivalRaidAt && secondsUntil(chapter.nextRivalRaidAt, nowMs) > 0
                 ? ` The asuras may raid in ${left(chapter.nextRivalRaidAt)}.`
                 : ' The asuras may raid at any moment.'}
@@ -195,6 +196,7 @@ function TreasureStatus({ chapter, nowMs, onAim, hasRitualGround }: {
               {chapter.grainBonusPercent > 0 && ` Grain +${chapter.grainBonusPercent}% for good.`}
               {chapter.raidSpeedPercent > 0 && ` Your raiders move ${chapter.raidSpeedPercent}% faster for good.`}
               {(chapter.wallBonusPercent ?? 0) > 0 && ` Your walls have ${chapter.wallBonusPercent}% more hit points for good.`}
+              {(chapter.buildTimeCutPercent ?? 0) > 0 && ` Your builds, upgrades, wall raises and forge jobs take ${chapter.buildTimeCutPercent}% less time for good.`}
             </p>
           </div>
         </div>

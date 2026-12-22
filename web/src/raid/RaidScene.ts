@@ -267,6 +267,12 @@ export class RaidScene extends Phaser.Scene {
   }
 
   private drawStructure(layer: Phaser.GameObjects.Container, s: StructureView, walls: Set<string>): void {
+    if (s.destroyed && s.type === 'FIRE_BRAZIER') {
+      // A brazier put out: cold ash and a tipped bowl, its smoke thinning.
+      const anchor = gridToScreen(this.grid, s.x, s.y);
+      layer.add(placeArt(this, 'fire-brazier-out', anchor.x, anchor.y));
+      return;
+    }
     if (s.destroyed && s.type === 'SEAL_STONE') {
       // A broken seal: the snapped stump, its sigil dark, the chain slack on the ground.
       const anchor = gridToScreen(this.grid, s.x, s.y);

@@ -88,3 +88,12 @@ export function fits(
     return !(x < other.x + o.width && other.x < x + spec.width && y < other.y + o.height && other.y < y + spec.height);
   });
 }
+
+/**
+ * How long {@code seconds} of building or forging takes in this camp: the Kalpavriksha's holder
+ * builds, upgrades, raises walls and forges a quarter faster. Mirrors Rules.quicker on the server.
+ */
+export function quickerSeconds(seconds: number, cutPercent: number | undefined): number {
+  const cut = Math.min(cutPercent ?? 0, 90);
+  return cut > 0 ? Math.floor((seconds * (100 - cut)) / 100) : seconds;
+}

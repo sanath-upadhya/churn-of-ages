@@ -46,7 +46,7 @@ export function BuildMenu({ camp, catalog, nowMs, placing, onPlace }: Props) {
                 </div>
                 <p className="build-desc">{spec.description}</p>
                 <div className="build-foot">
-                  <Cost level={first} />
+                  <Cost level={first} cutPercent={camp.buildTimeCutPercent} />
                   <button
                     type="button"
                     disabled={!active && reason !== null}

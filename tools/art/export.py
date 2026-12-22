@@ -113,6 +113,12 @@ def main():
     art['asura-forge'] = building('asura-forge', K.forge(asura=True), 2, 2, 100)
     # The watchtower is the devas' own: the rival never builds one, so both sides draw it alike.
     art['watchtower'] = building('watchtower', K.watchtower(), 2, 2, 175)
+    # The Kalpavriksha's raid map: its altar, and the asura fire braziers round it, lit and put out;
+    # and the tree as it stands in the camp that holds it.
+    art['kalpa-altar'] = building('kalpa-altar', K.altar_with_kalpavriksha(), 2, 2, 150)
+    art['fire-brazier'] = building('fire-brazier', K.brazier('lit'), 1, 1, 70)
+    art['fire-brazier-out'] = building('fire-brazier-out', K.brazier('broken'), 1, 1, 70)
+    art['camp-kalpa'] = building('camp-kalpa', K.camp_kalpavriksha(), 2, 2, 140)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 

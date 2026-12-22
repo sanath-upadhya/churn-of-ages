@@ -5,9 +5,8 @@ package com.churnofages.rules.churn;
  * starting values, in meter points (100 points = 1%).
  */
 public enum Treasure {
-    // Kamadhenu's +25% grain, the horse's +20% raid speed and Airavata's +40% wall hit points are
-    // placeholders. The Kalpavriksha's faster builds come with its raid in chapter six; the
-    // amrita's finale comes with its own chapter.
+    // Kamadhenu's +25% grain, the horse's +20% raid speed, Airavata's +40% wall hit points and the
+    // Kalpavriksha's 25% shorter builds are placeholders. The amrita's finale comes with its own chapter.
     KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
     UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
     // The poison is an event: nobody claims it. The side that did more to contain it keeps
@@ -16,7 +15,7 @@ public enum Treasure {
     AIRAVATA("Airavata", 5_500, false, 0, 0, 0, 40),
     KAUSTUBHA("Kaustubha gem", 7_000, false, 0, 0, 0),
     PARIJATA("Parijata tree", 7_500, false, 0, 0, 0),
-    KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0, 0),
+    KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0, 0, 0, 25),
     AMRITA("Amrita", 10_000, true, 0, 0, 0);
 
     private final String displayName;
@@ -26,6 +25,7 @@ public enum Treasure {
     private final int raidSpeedPercent;
     private final int pullBonusPercent;
     private final int wallBonusPercent;
+    private final int buildTimeCutPercent;
 
     Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
              int pullBonusPercent) {
@@ -34,6 +34,12 @@ public enum Treasure {
 
     Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
              int pullBonusPercent, int wallBonusPercent) {
+        this(displayName, points, event, grainBonusPercent, raidSpeedPercent, pullBonusPercent, wallBonusPercent, 0);
+    }
+
+    Treasure(String displayName, long points, boolean event, int grainBonusPercent, int raidSpeedPercent,
+             int pullBonusPercent, int wallBonusPercent, int buildTimeCutPercent) {
+        this.buildTimeCutPercent = buildTimeCutPercent;
         this.displayName = displayName;
         this.points = points;
         this.event = event;
@@ -41,6 +47,14 @@ public enum Treasure {
         this.raidSpeedPercent = raidSpeedPercent;
         this.pullBonusPercent = pullBonusPercent;
         this.wallBonusPercent = wallBonusPercent;
+    }
+
+    /**
+     * How much shorter the holder's builds, upgrades, wall raises and forge jobs are, in percent.
+     * Only the Kalpavriksha has one, and its holder keeps it for good.
+     */
+    public int buildTimeCutPercent() {
+        return buildTimeCutPercent;
     }
 
     /** How many more hit points the holder's walls have in raids, in percent. Only Airavata has one. */

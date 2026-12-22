@@ -111,6 +111,11 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'forge';
     case 'WATCHTOWER':
       return 'watchtower';
+    // The Kalpavriksha's altar is shared; the fire braziers round it are the asuras' own.
+    case 'KALPA_ALTAR':
+      return 'kalpa-altar';
+    case 'FIRE_BRAZIER':
+      return 'fire-brazier';
   }
 }
 
@@ -166,6 +171,11 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
     // Only the devas raise a watchtower.
     case 'WATCHTOWER':
       return 'watchtower';
+    // The Kalpavriksha's altar is shared; the fire braziers round it are the asuras' own.
+    case 'KALPA_ALTAR':
+      return 'kalpa-altar';
+    case 'FIRE_BRAZIER':
+      return 'fire-brazier';
   }
 }
 

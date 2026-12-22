@@ -124,6 +124,13 @@ test('the ore pit and the forge have a drawing for each side', () => {
   assert.equal(buildingArt(forge, { width: 2, height: 2 }, new Set(), 'ASURA'), 'asura-forge');
 });
 
+test('the Kalpavriksha altar and its braziers have their drawings on the raid map', () => {
+  const altar = { type: 'KALPA_ALTAR' as const, x: 11, y: 7, level: 1 };
+  const brazier = { type: 'FIRE_BRAZIER' as const, x: 7, y: 6, level: 1 };
+  assert.equal(buildingArt(altar, { width: 2, height: 2 }, new Set(), 'ASURA'), 'kalpa-altar');
+  assert.equal(buildingArt(brazier, { width: 1, height: 1 }, new Set(), 'ASURA'), 'fire-brazier');
+});
+
 test('the watchtower has its drawing', () => {
   const tower = { type: 'WATCHTOWER' as const, x: 3, y: 3, level: 1 };
   assert.equal(buildingArt(tower, { width: 2, height: 2 }, new Set()), 'watchtower');

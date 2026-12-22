@@ -44,3 +44,9 @@ test("the gem's map is won by breaking its seal stones", () => {
 test('the tree waits inside a thorn hedge', () => {
   assert.equal(shoreFor('PARIJATA').short, 'Thorn hedge');
 });
+
+test('the Kalpavriksha waits among fire braziers, and its raid is not won by breaking them', () => {
+  assert.equal(shoreFor('KALPAVRIKSHA').short, 'Tree altar');
+  assert.match(shoreFor('KALPAVRIKSHA').goal, /fire braziers/);
+  assert.equal(isSnareMap([{ type: 'KALPA_ALTAR' }, { type: 'FIRE_BRAZIER' }]), false);
+});

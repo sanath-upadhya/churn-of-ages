@@ -47,5 +47,9 @@ public enum BuildingType {
     /** Forges better weapons and armour for every troop (chapter six). 2 x 2, one a camp, from a level 3 Sabha. */
     FORGE,
     /** Chapter six: looks out over the camp's approaches and warns of the rival's raids before they land. */
-    WATCHTOWER
+    WATCHTOWER,
+    /** The shore altar the Kalpavriksha grows from, on its raid map (chapter six). Never built in a camp. */
+    KALPA_ALTAR,
+    /** An asura fire brazier round the Kalpavriksha's altar: while any burns, the guards heal. Never built in a camp. */
+    FIRE_BRAZIER
 }

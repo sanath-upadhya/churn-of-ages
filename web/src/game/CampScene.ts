@@ -375,6 +375,7 @@ export class CampScene extends Phaser.Scene {
     for (const box of this.drawn) this.drawBuilding(box, walls, second);
     if (view.camp.treasures.includes('AIRAVATA')) this.drawAiravata();
     if (view.camp.treasures.includes('PARIJATA')) this.drawParijata();
+    if (view.camp.treasures.includes('KALPAVRIKSHA')) this.drawKalpavriksha();
     this.drawGhost();
   }
 
@@ -421,6 +422,28 @@ export class CampScene extends Phaser.Scene {
     if (!spot) return;
     const at = gridToScreen(this.grid, spot.x, spot.y);
     this.layer!.add(placeArt(this, 'camp-tree', at.x, at.y));
+  }
+
+  /**
+   * The Kalpavriksha stands on its own 2 x 2 dais by the Sabha of the camp that holds it, clear
+   * of Airavata's square and the Parijata tree's tile when they are there too.
+   */
+  private drawKalpavriksha(): void {
+    const view = this.view!;
+    const { mapWidth, mapHeight, treasures } = view.camp;
+    const all = this.footprints();
+    if (treasures.includes('AIRAVATA')) {
+      const elephant = treasureSpot(all, mapWidth, mapHeight);
+      if (elephant) all.push({ x: elephant.x, y: elephant.y, width: 2, height: 2 });
+    }
+    if (treasures.includes('PARIJATA')) {
+      const tree = treasureSpot(all, mapWidth, mapHeight, 1);
+      if (tree) all.push({ x: tree.x, y: tree.y, width: 1, height: 1 });
+    }
+    const spot = treasureSpot(all, mapWidth, mapHeight);
+    if (!spot) return;
+    const at = gridToScreen(this.grid, spot.x, spot.y);
+    this.layer!.add(placeArt(this, 'camp-kalpa', at.x, at.y));
   }
 
   private drawBuilding(box: Box, walls: Set<string>, secondBuilder: Set<string>): void {

@@ -677,6 +677,43 @@ class ChapterApiTest {
     }
 
     @Test
+    void theKalpavrikshaStandsAmongFireBraziersAndItsHolderBuildsFaster() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        armies(60, 0);
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        doc.setChapter(6);
+        doc.setChurn(new ChurnDoc(9000, 9000, c.asOf(), c.sides(),
+                List.of(new RisenDoc(Treasure.KALPAVRIKSHA, clock.instant(), 900, 600, Faction.DEVA))));
+        campaigns.save(doc);
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.treasureKey").value("KALPAVRIKSHA"))
+                .andExpect(jsonPath("$.status").value("AT_ALTAR"));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.buildTimeCutPercent").value(0));
+
+        startRaid("{\"units\":{\"GUARDIAN\":30},\"target\":\"ALTAR\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.structures[?(@.type == 'KALPA_ALTAR')]", hasSize(1)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'KALPA_ALTAR')].maxHp").value(1500.0))
+                .andExpect(jsonPath("$.structures[?(@.type == 'FIRE_BRAZIER')]", hasSize(4)))
+                .andExpect(jsonPath("$.structures[?(@.type == 'STOCKADE')]", hasSize(0)));
+        for (int i = 0; i < 10; i++) {
+            input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":" + (3 + i) + "}")
+                    .andExpect(status().isOk());
+        }
+        clock.advance(Duration.ofMinutes(4));
+        mvc.perform(get("/api/raids/current").with(player()))
+                .andExpect(jsonPath("$.raid.result.victory").value(true));
+        mvc.perform(post("/api/raids/current/dismiss").with(player()));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"));
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.treasures", hasItem("KALPAVRIKSHA")))
+                .andExpect(jsonPath("$.camp.buildTimeCutPercent").value(25));
+    }
+
+    @Test
     void aWatchtowerWarnsOfTheRivalsNextRaidBeforeItLands() throws Exception {
         mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
         armies(2, 30);
