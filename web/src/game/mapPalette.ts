@@ -85,10 +85,22 @@ const MYSORE: MapPalette = {
 const COMIC: MapPalette | undefined = undefined;
 
 /**
- * Thangka: not drawn yet, so it paints Pattachitra's map. The Thangka art task fills this in;
- * it is its own constant so that task and the comic one never edit the same lines.
+ * Thangka-inspired: a meadow-green ground, a lapis sea with pale curling waves, blue-green rock
+ * cliffs and fine dark-brown edges, with gold for the sea's name.
  */
-const THANGKA: MapPalette | undefined = undefined;
+const THANGKA: MapPalette | undefined = {
+  sea: 0x1f4a9a,
+  seaCss: '#1f4a9a',
+  wave: 0xcfe0f5,
+  waveAlpha: 0.7,
+  ground: 0x86b47c,
+  gridLine: 0x73a26b,
+  gridAlpha: 0.9,
+  cliff: 0x4f7ea6,
+  cliffDark: 0x2e5677,
+  outline: 0x2b1d14,
+  labelCss: '#f6d873',
+};
 
 /** Each style's map colours. A style without its own uses Pattachitra's. */
 export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
