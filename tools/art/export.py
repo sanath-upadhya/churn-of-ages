@@ -2,7 +2,8 @@
 
 Run from the repository root:  python3 tools/art/export.py
 
-Writes web/public/art/*.svg and web/src/game/artManifest.ts. The drawings use the camp map's
+Writes web/public/art/pattachitra/*.svg, web/src/game/artManifest.ts and
+web/src/game/artStyleFiles.ts (through style_files.py). The drawings use the camp map's
 own tile maths (56 x 28 pixel tiles), so each building's anchor is the screen point of its
 footprint's back corner, the same point the map code gets from gridToScreen(x, y).
 """
@@ -21,9 +22,14 @@ import chapter_four_art as Z  # noqa: E402
 import chapter_five_art as F  # noqa: E402
 import chapter_six_art as K  # noqa: E402
 import chapter_seven_art as N  # noqa: E402
+import style_files  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
+ART_ROOT = os.path.join(ROOT, 'web', 'public', 'art')
+# Pattachitra is the game's own style: every sprite has a Pattachitra drawing, and any other
+# style falls back to it for a drawing it doesn't have yet.
+BASE_STYLE = 'pattachitra'
+OUT_DIR = os.path.join(ART_ROOT, BASE_STYLE)
 MANIFEST = os.path.join(ROOT, 'web', 'src', 'game', 'artManifest.ts')
 
 # Troops are drawn large for review; on the map they show at this share of that size.
@@ -261,6 +267,7 @@ def main():
     ]
     with open(MANIFEST, 'w') as fh:
         fh.write('\n'.join(lines))
+    style_files.write()
     print(f'Wrote {len(art)} sprites to {os.path.relpath(OUT_DIR, ROOT)} and {os.path.relpath(MANIFEST, ROOT)}')
 
 

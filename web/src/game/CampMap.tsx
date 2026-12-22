@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { CampScene, layoutFor, type SceneCallbacks, type SceneView } from './CampScene';
 import { fitMap, type Size } from './fit';
+import { currentArtStyle } from './artStyleStore';
+import { mapPalette } from './mapPalette';
 
 /** Width of the map frame's ink border on each side (see .camp-map in styles.css). */
 const BORDER = 3;
@@ -77,7 +79,7 @@ export function CampMap({ view, onTileClick, onWallRun, onBuildingClick, onCance
       parent: canvasParentRef.current!,
       width,
       height,
-      backgroundColor: '#e4ebf0',
+      backgroundColor: mapPalette(currentArtStyle()).seaCss,
       scene,
       scale: { mode: Phaser.Scale.NONE, zoom: zoomRef.current },
       banner: false,

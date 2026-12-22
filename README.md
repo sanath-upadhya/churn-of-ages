@@ -87,7 +87,7 @@ in Docker with Testcontainers, and are skipped when Docker isn't running.
 ## Art
 
 The camp and raid maps draw each building, troop, the champion and the Agneyastra's blast from
-SVG files in `web/public/art/`, in a Pattachitra-inspired style. They're made by a Python
+SVG files in `web/public/art/pattachitra/`, in a Pattachitra-inspired style. They're made by a Python
 script that uses the map's own tile maths (56 by 28 pixel tiles), so each drawing lines up with
 its footprint:
 
@@ -107,6 +107,17 @@ rival's camp; a replay of the rival's raid shows your deva camp as before. The s
 the scaffolding are shared. The asura frames for the Sabha's banner, the crops and the rearing
 head (`asura-rope-post-pull-1` to `-3`) are exported but not played yet, since the raid map
 doesn't animate buildings.
+
+### Art styles
+
+Players will be able to pick the art style the game draws in (`web/src/game/artStyles.ts` lists
+them). Pattachitra has every drawing. Another style keeps its drawings in its own folder beside
+it, `web/public/art/<style>/`, under the same file names and at the same sizes and anchors, so
+the map code never changes. Any drawing a style doesn't have yet falls back to Pattachitra.
+`tools/art/style_files.py` lists what each style has in `web/src/game/artStyleFiles.ts` (the
+exporters run it). The map's own colours (sea, ground, grid, cliffs) come from
+`web/src/game/mapPalette.ts`, one palette per style. A style shows in the picker only once it is
+marked ready, and a test then fails if it is missing any camp or raid drawing.
 
 It also exports animation frames. The camp map plays these (`web/src/game/animation.ts`):
 the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field

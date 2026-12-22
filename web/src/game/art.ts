@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
 import { ART, type ArtKey } from './artManifest';
+import { artUrl, currentArtStyle } from './artStyleStore';
+import type { ArtStyleId } from './artStyles';
 
 /**
- * Queues every approved drawing (web/public/art, made by tools/art/export.py) for loading.
- * Call from a scene's preload. Each SVG is drawn at its own size, so one image pixel is one
- * map pixel and hit tests can read the texture's alpha directly.
+ * Queues every approved drawing for loading, in the player's art style (web/public/art/<style>/,
+ * falling back to Pattachitra for any drawing the style doesn't have). Call from a scene's
+ * preload. Each SVG is drawn at its own size, so one image pixel is one map pixel and hit tests
+ * can read the texture's alpha directly. Every style draws a sprite at the same size and anchor.
  */
-export function loadArt(scene: Phaser.Scene): void {
-  const base = import.meta.env.BASE_URL;
+export function loadArt(scene: Phaser.Scene, style: ArtStyleId = currentArtStyle()): void {
   for (const [key, sprite] of Object.entries(ART)) {
     if (scene.textures.exists(key)) continue;
-    scene.load.svg(key, `${base}art/${sprite.file}`, { width: sprite.width, height: sprite.height });
+    scene.load.svg(key, artUrl(sprite.file, style), { width: sprite.width, height: sprite.height });
   }
 }
 
