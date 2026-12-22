@@ -450,7 +450,7 @@ def figure(pose='idle', fill=CREAM, accent=None, s=FIGURE, arms=None, legs=None,
     out = []
     hc = (0.4, neck - head_r)
     if side is DEVA and halo:
-        out.append(circle(hc, head_r + 4.6, 'none', TURQ, 2.4))
+        out.append(circle(hc, head_r + 3.2, 'none', TURQ, 2.2))
     lf = legs or [((-4, hip), (-5 - step * 0.6, -8), (-6 - step, 0)), ((4, hip), (5 + step * 0.6, -8), (6 + step, 0))]
     for leg in lf:
         out.append(limbs(leg, skin, 3.2))
@@ -475,8 +475,8 @@ def figure(pose='idle', fill=CREAM, accent=None, s=FIGURE, arms=None, legs=None,
     out.append(circle(hc, head_r, skin, INK, 1.2))
     out.append(ellipse((hc[0] + 2.2, hc[1] - 0.5), 1.7, 1.1, CREAM, INK, 0.6) + dot((hc[0] + 2.6, hc[1] - 0.5), 0.7))
     if side is DEVA and halo:
-        crown = [(hc[0] - 4.6, hc[1] - 2.6), (hc[0] - 3.2, hc[1] - 8.4), (hc[0] - 1, hc[1] - 5), (hc[0] + 1.2, hc[1] - 9.4),
-                 (hc[0] + 3, hc[1] - 5), (hc[0] + 4.8, hc[1] - 8), (hc[0] + 4.8, hc[1] - 2.6)]
+        crown = [(hc[0] - 4.6, hc[1] - 2.6), (hc[0] - 3.2, hc[1] - 6.8), (hc[0] - 1, hc[1] - 4.6), (hc[0] + 1.2, hc[1] - 7.4),
+                 (hc[0] + 3, hc[1] - 4.6), (hc[0] + 4.8, hc[1] - 6.6), (hc[0] + 4.8, hc[1] - 2.6)]
         out.append(poly(crown, YEL, INK, 0.9))
     elif side is ASURA:
         out.append(poly([(hc[0] - 4, hc[1] - 3.2), (hc[0] - 2, hc[1] - 7.6), (hc[0], hc[1] - 4.6), (hc[0] + 2, hc[1] - 8),
