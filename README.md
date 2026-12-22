@@ -139,8 +139,8 @@ flat fighters so raids stay readable) and exported with:
 python3 tools/art/export_gond.py
 ```
 
-Its files carry the `<pattern>`s they use in their own `<defs>`. Its story cards still show in
-Pattachitra.
+It has every drawing, story cards included. Its files carry the `<pattern>`s they use in their
+own `<defs>`.
 
 It also exports animation frames. The camp map plays these (`web/src/game/animation.ts`):
 the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field
