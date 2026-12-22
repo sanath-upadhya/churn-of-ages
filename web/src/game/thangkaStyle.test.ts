@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { artPath } from './artStyles.ts';
+import { artPath, readyArtStyles } from './artStyles.ts';
 import { STYLE_FILES } from './artStyleFiles.ts';
 import { mapPalette } from './mapPalette.ts';
 
@@ -34,4 +34,11 @@ test('Thangka draws the asura camp, the raid pieces and the panel pictures', () 
   for (const file of ['asura-sabha-0.svg', 'stockade-gate.svg', 'fire-brazier.svg', 'raid-warning.svg', 'svarbhanu-disguised.svg']) {
     assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
   }
+});
+
+test('Thangka has its own story cards and can be picked', () => {
+  for (const file of ['story-chapter-3.svg', 'story-chapter-3-end.svg', 'story-lakshmi.svg', 'story-victory.svg']) {
+    assert.equal(artPath('thangka', file, STYLE_FILES), `art/thangka/${file}`);
+  }
+  assert.ok(readyArtStyles().some((s) => s.id === 'thangka'));
 });

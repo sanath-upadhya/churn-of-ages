@@ -27,7 +27,7 @@ export const ART_STYLES = [
   {
     id: 'thangka',
     name: 'Thangka',
-    ready: false,
+    ready: true,
   },
 ] as const;
 
