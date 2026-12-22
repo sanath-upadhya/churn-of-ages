@@ -63,11 +63,27 @@ const GOND: MapPalette = {
   labelCss: '#20163d',
 };
 
+/** Mysore painting: sage ground, a deep green sea with gold waves, maroon-brown cliffs. */
+const MYSORE: MapPalette = {
+  sea: 0x3f6458,
+  seaCss: '#3f6458',
+  wave: 0xc8a44e,
+  waveAlpha: 0.75,
+  ground: 0xaab38c,
+  gridLine: 0x98a27a,
+  gridAlpha: 0.9,
+  cliff: 0x7c4c3b,
+  cliffDark: 0x5b3428,
+  outline: 0x3a2418,
+  labelCss: '#f6df8c',
+};
+
 /** Each style's map colours. A style without its own uses Pattachitra's. */
 export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
   pattachitra: PATTACHITRA,
   warli: WARLI,
   gond: GOND,
+  mysore: MYSORE,
 };
 
 export function mapPalette(style: ArtStyleId): MapPalette {

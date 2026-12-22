@@ -20,3 +20,9 @@ test('Gond paints the ground spring green with ink edges', () => {
   assert.equal(mapPalette('gond').ground, 0xbfd57e);
   assert.equal(mapPalette('gond').outline, 0x1d1a17);
 });
+
+test('Mysore painting paints a sage ground and a deep green sea with gold waves', () => {
+  assert.equal(mapPalette('mysore').ground, 0xaab38c);
+  assert.equal(mapPalette('mysore').sea, 0x3f6458);
+  assert.equal(mapPalette('mysore').wave, 0xc8a44e);
+});
