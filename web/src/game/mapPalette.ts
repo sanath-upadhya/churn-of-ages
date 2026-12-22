@@ -48,10 +48,26 @@ const WARLI: MapPalette = {
   labelCss: '#4f1e0e',
 };
 
+/** Gond: spring-green earth, a turquoise sea with dark waves, ink outlines and teal cliffs. */
+const GOND: MapPalette = {
+  sea: 0x86cbc4,
+  seaCss: '#86cbc4',
+  wave: 0x1d6f6a,
+  waveAlpha: 0.7,
+  ground: 0xbfd57e,
+  gridLine: 0xadc46c,
+  gridAlpha: 0.9,
+  cliff: 0x2a7f7a,
+  cliffDark: 0x1d5f5b,
+  outline: 0x1d1a17,
+  labelCss: '#20163d',
+};
+
 /** Each style's map colours. A style without its own uses Pattachitra's. */
 export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
   pattachitra: PATTACHITRA,
   warli: WARLI,
+  gond: GOND,
 };
 
 export function mapPalette(style: ArtStyleId): MapPalette {
