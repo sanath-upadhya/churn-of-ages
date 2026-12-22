@@ -79,6 +79,12 @@ def start():
     _DEFS.clear()
 
 
+def prune(used):
+    """Drop the patterns whose ids are not in used (one drawing may recolour another's)."""
+    for k in [k for k in _DEFS if k not in used]:
+        del _DEFS[k]
+
+
 def defs():
     """The <defs> holding every pattern the current file used."""
     return '<defs>' + ''.join(_DEFS[k] for k in sorted(_DEFS)) + '</defs>' if _DEFS else ''
