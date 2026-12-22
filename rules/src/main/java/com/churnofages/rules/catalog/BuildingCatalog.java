@@ -192,7 +192,18 @@ public final class BuildingCatalog {
                                 level(1, 300, 500, Duration.ofMinutes(5), 0, 0, 0),
                                 level(2, 800, 1_200, Duration.ofMinutes(15), 0, 0, 0),
                                 level(3, 1_800, 2_500, Duration.ofMinutes(35), 0, 0, 0)),
-                        List.of(0, 1, 1))));
+                        List.of(0, 1, 1)),
+                // Chapter six's tree raid: the Kalpavriksha's altar and the asura fire braziers round it.
+                new BuildingSpec(BuildingType.KALPA_ALTAR, "Shore altar",
+                        "Where the Kalpavriksha grows. Break its ward to claim the tree.",
+                        2, 2,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                new BuildingSpec(BuildingType.FIRE_BRAZIER, "Fire brazier",
+                        "An asura fire brazier. While any burns, the guards heal.",
+                        1, 1,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,

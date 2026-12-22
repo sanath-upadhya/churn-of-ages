@@ -287,6 +287,12 @@ public final class ChapterRules {
     public static final int SEAL_STONES = 3;
 
     /**
+     * Where the asura fire braziers stand round the Kalpavriksha's altar, in tiles from the altar's
+     * top corner: north-west, north-east, south-east and south-west.
+     */
+    static final int[][] BRAZIER_SPOTS = {{-4, -1}, {5, -1}, {4, 4}, {-3, 4}};
+
+    /**
      * As {@link #altarCamp(ChapterSpec, Camp, Instant)}, for one of the chapter's treasures. The
      * side treasure (the Kaustubha gem in chapter five) floats on its own altar, bound by
      * {@link #SEAL_STONES} seal stones round it: break them all to claim it. The Parijata tree grows
@@ -303,16 +309,23 @@ public final class ChapterRules {
     public Camp altarCamp(ChapterSpec chapter, Treasure treasure, ChapterProgress progress, Camp rivalCamp, Instant now) {
         boolean gem = treasure != null && treasure == chapter.sideTreasure();
         boolean tree = treasure == Treasure.PARIJATA;
-        int snares = gem || tree ? 0 : chapter.settings().snares();
+        boolean kalpa = treasure == Treasure.KALPAVRIKSHA;
+        int snares = gem || tree || kalpa ? 0 : chapter.settings().snares();
         BuildingType middle = gem ? BuildingType.GEM_ALTAR : tree ? BuildingType.TREE_ALTAR
-                : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
+                : kalpa ? BuildingType.KALPA_ALTAR : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
         int width = rules.catalog().spec(middle).width();
         int height = rules.catalog().spec(middle).height();
         int x = (rivalCamp.mapWidth() - width) / 2;
         int y = (rivalCamp.mapHeight() - height) / 2;
         List<Building> buildings = new ArrayList<>();
-        buildings.add(new Building(gem ? "gem-altar" : tree ? "tree-altar" : snares > 0 ? "dais" : "altar",
-                middle, x, y, 1, null));
+        buildings.add(new Building(gem ? "gem-altar" : tree ? "tree-altar" : kalpa ? "kalpa-altar"
+                : snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
+        if (kalpa) {
+            for (int i = 0; i < BRAZIER_SPOTS.length; i++) {
+                int[] spot = BRAZIER_SPOTS[i];
+                buildings.add(new Building("brazier-" + (i + 1), BuildingType.FIRE_BRAZIER, x + spot[0], y + spot[1], 1, null));
+            }
+        }
         for (int i = 0; i < snares; i++) {
             int[] spot = SNARE_SPOTS[i % SNARE_SPOTS.length];
             buildings.add(new Building("snare-" + (i + 1), BuildingType.SNARE, x + spot[0], y + spot[1], 1, null));
@@ -325,7 +338,7 @@ public final class ChapterRules {
         }
         if (tree) {
             buildings.addAll(ring(x, y, width, height, BuildingType.THORN_HEDGE, BuildingType.THORN_GATE, "thorn-"));
-        } else if (chapter.settings().stockade() && snares == 0 && !gem) {
+        } else if (chapter.settings().stockade() && snares == 0 && !gem && !kalpa) {
             buildings.addAll(stockade(x, y, width, height));
         }
         Map<Resource, ResourceStock> resources = new EnumMap<>(Resource.class);

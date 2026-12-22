@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CampView, ForgeCatalogView, ForgeLine } from '../types';
-import { canAfford } from '../rules';
+import { canAfford, quickerSeconds } from '../rules';
 import { formatDuration, secondsUntil } from '../time';
 import { forgeBonus } from '../game/forge';
 
@@ -55,7 +55,12 @@ export function ForgePanel({ camp, catalog, forgeLevel, nowMs, busy, onForge }: 
                   {next.grain > 0 && <span className="cost-grain">{next.grain} grain</span>}
                   {next.timber > 0 && <span className="cost-timber">{next.timber} timber</span>}
                   {next.ore > 0 && <span className="cost-ore">{next.ore} ore</span>}
-                  <span className="cost-time">{formatDuration(next.seconds)}</span>
+                  <span className="cost-time">
+                    {quickerSeconds(next.seconds, camp.buildTimeCutPercent) < next.seconds && (
+                      <><s>{formatDuration(next.seconds)}</s>{' '}</>
+                    )}
+                    {formatDuration(quickerSeconds(next.seconds, camp.buildTimeCutPercent))}
+                  </span>
                 </span>
                 <button
                   type="button"

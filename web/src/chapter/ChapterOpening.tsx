@@ -142,8 +142,8 @@ const RISINGS: Record<string, Opening & { title: string }> = {
     art: 'story-chapter-6.svg',
     alt: 'A broad tree hung with pearls and gem fruit stands on a foam island in the ocean of milk.',
     lines: [
-      'The Kalpavriksha, the wish-granting tree, waits on the shore altar.',
-      'Whoever holds it for 45 minutes keeps it.',
+      'The Kalpavriksha, the wish-granting tree, waits on the shore altar, ringed by asura fire braziers that heal its guards.',
+      'Whoever holds it for 45 minutes keeps it, and builds and forges a quarter faster for good.',
       'After this, only the amrita is left to rise.',
     ],
     news: 'The side that pulled more on the rope since the Parijata tree has the first raid window.',

@@ -54,7 +54,8 @@ public final class Views {
             Map<Resource, ResourceView> resources,
             ArmyView army,
             List<Treasure> treasures,
-            List<TileView> poisoned) {
+            List<TileView> poisoned,
+            int buildTimeCutPercent) {
 
         static CampView of(Camp camp, long storageCap, long tapasCap, TrainingStatus training) {
             Map<Resource, ResourceView> resources = new EnumMap<>(Resource.class);
@@ -69,7 +70,8 @@ public final class Views {
                     camp.poisoned().stream()
                             .sorted(java.util.Comparator.comparingInt(com.churnofages.rules.model.Tile::y)
                                     .thenComparingInt(com.churnofages.rules.model.Tile::x))
-                            .map(t -> new TileView(t.x(), t.y())).toList());
+                            .map(t -> new TileView(t.x(), t.y())).toList(),
+                    camp.treasures().stream().mapToInt(Treasure::buildTimeCutPercent).sum());
         }
     }
 

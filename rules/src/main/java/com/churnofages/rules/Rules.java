@@ -210,9 +210,24 @@ public final class Rules {
         return paid.withArmy(paid.army().withForge(forge.started(command.line(), finishesAt)));
     }
 
-    /** How long the forge works on a level for this camp. */
+    /** How long the forge works on a level for this camp: shorter for the Kalpavriksha's holder. */
     private java.time.Duration forgeTime(Camp camp, ForgeCatalog.ForgeLevel level) {
-        return level.time();
+        return quicker(camp, level.time());
+    }
+
+    /**
+     * How long a builder or the forge takes over {@code time} in this camp: the treasures it holds
+     * (the Kalpavriksha) cut builds, upgrades, wall raises and forge jobs by their percent.
+     */
+    public static java.time.Duration quicker(Camp camp, java.time.Duration time) {
+        int cut = 0;
+        for (com.churnofages.rules.churn.Treasure t : camp.treasures()) {
+            cut += t.buildTimeCutPercent();
+        }
+        if (cut <= 0) {
+            return time;
+        }
+        return java.time.Duration.ofMillis(time.toMillis() * (100 - Math.min(cut, 90)) / 100);
     }
 
     private Camp place(Camp camp, PlaceBuilding command, Instant now, List<GameEvent> events) {
@@ -228,7 +243,7 @@ public final class Rules {
         Camp paid = spend(camp, first.cost());
 
         String id = "b" + camp.nextBuildingNumber();
-        Instant finishesAt = now.plus(first.buildTime());
+        Instant finishesAt = now.plus(quicker(camp, first.buildTime()));
         List<Building> buildings = new ArrayList<>(paid.buildings());
         buildings.add(new Building(id, command.type(), command.x(), command.y(), 0, finishesAt));
         events.add(new BuildingPlaced(now, id, command.type(), command.x(), command.y(), finishesAt));
@@ -256,7 +271,7 @@ public final class Rules {
         LevelSpec next = spec.level(toLevel);
         Camp paid = spend(camp, next.cost());
 
-        Instant finishesAt = now.plus(next.buildTime());
+        Instant finishesAt = now.plus(quicker(camp, next.buildTime()));
         events.add(new UpgradeStarted(now, building.id(), building.type(), toLevel, finishesAt));
         return Settler.replace(paid, building.startUpgrade(finishesAt));
     }
@@ -288,7 +303,7 @@ public final class Rules {
         LevelSpec first = spec.level(1);
         Camp paid = spend(camp, first.cost().times(length));
 
-        Instant finishesAt = now.plus(first.buildTime().multipliedBy(length));
+        Instant finishesAt = now.plus(quicker(camp, first.buildTime().multipliedBy(length)));
         String job = "run-b" + camp.nextBuildingNumber();
         long number = camp.nextBuildingNumber();
         List<Building> buildings = new ArrayList<>(paid.buildings());
@@ -325,7 +340,7 @@ public final class Rules {
         checkBuilderFree(camp);
         LevelSpec next = spec.level(toLevel);
         Camp paid = spend(camp, next.cost().times(walls.size()));
-        Instant finishesAt = now.plus(raiseAllTime(next.buildTime(), walls.size()));
+        Instant finishesAt = now.plus(quicker(camp, raiseAllTime(next.buildTime(), walls.size())));
         String job = "raise-" + walls.getFirst().id();
         Camp raised = paid;
         for (Building wall : walls) {

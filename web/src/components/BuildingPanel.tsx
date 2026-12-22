@@ -65,7 +65,7 @@ export function BuildingPanel({
       ) : next ? (
         <div className="upgrade-box">
           <p>Level {next.level} costs</p>
-          <Cost level={next} />
+          <Cost level={next} cutPercent={camp.buildTimeCutPercent} />
           {(next.grainPerHour > 0 || next.timberPerHour > 0) && (
             <p className="hint">
               Produces {next.grainPerHour > 0 ? `${next.grainPerHour} grain` : `${next.timberPerHour} timber`} an hour
@@ -132,7 +132,7 @@ function RaiseEveryWall({ camp, spec, level, nowMs, busy, onRaise }: RaiseProps)
         Raise every wall: <strong>{count} walls</strong> at level {level} go to level {next.level} together, as one
         build for one builder.
       </p>
-      <Cost level={total} />
+      <Cost level={total} cutPercent={camp.buildTimeCutPercent} />
       <button type="button" disabled={reason !== null || busy} onClick={() => onRaise(level)}>
         {reason ?? `Raise all ${count}`}
       </button>

@@ -96,6 +96,14 @@ public final class Battle {
     private final double raiderSpeed;
     /** The horse's map: snare stakes round the dais, won only when every snare is cut. */
     private final boolean snareMap;
+    /** The Kalpavriksha's map: won by breaking the altar's ward, while fire braziers heal the guards. */
+    private final boolean kalpaMap;
+
+    /**
+     * How many hitpoints a second each of the guards gets back while any asura fire brazier still
+     * burns on the Kalpavriksha's raid map. A placeholder, like the other raid numbers.
+     */
+    public static final double BRAZIER_HEAL_PER_SECOND = 8;
     /** Tiles of the defender's camp under Halahala: troops on them lose hitpoints every step. */
     private final Set<Tile> poisoned;
 
@@ -125,6 +133,7 @@ public final class Battle {
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
         this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE
                 || b.type() == BuildingType.SEAL_STONE);
+        this.kalpaMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.KALPA_ALTAR);
         this.poisoned = defender.poisoned() == null ? Set.of() : Set.copyOf(defender.poisoned());
         int wallBonusPercent = 0;
         for (com.churnofages.rules.churn.Treasure t : defender.treasures()) {
@@ -499,7 +508,32 @@ public final class Battle {
             }
         }
         poison(dt);
+        heal(dt);
         checkEnd();
+    }
+
+    /** While any asura fire brazier still burns, every guard still standing heals. */
+    private void heal(double dt) {
+        if (!kalpaMap || structures.stream().noneMatch(s -> s.type == BuildingType.FIRE_BRAZIER && s.standing())) {
+            return;
+        }
+        double amount = BRAZIER_HEAL_PER_SECOND * dt;
+        for (int i = 0; i < fighters.size(); i++) {
+            Fighter f = fighters.get(i);
+            if (f.alive() && f.side == Side.DEFENDER && f.hp < f.maxHp) {
+                f.hp = Math.min(f.maxHp, f.hp + amount);
+            }
+        }
+    }
+
+    /** Whether any asura fire brazier still burns. */
+    public boolean braziersBurning() {
+        return structures.stream().anyMatch(s -> s.type == BuildingType.FIRE_BRAZIER && s.standing());
+    }
+
+    /** On the Kalpavriksha's map: whether the altar's ward is broken. */
+    private boolean altarBroken() {
+        return structures.stream().anyMatch(s -> s.type == BuildingType.KALPA_ALTAR && !s.standing());
     }
 
     /** Every troop, on either side, standing on a poisoned tile loses hitpoints. */
@@ -771,7 +805,7 @@ public final class Battle {
         if (ended()) {
             return;
         }
-        if (structures.stream().noneMatch(s -> s.standing() && counts(s))) {
+        if (structures.stream().noneMatch(s -> s.standing() && counts(s)) || (kalpaMap && altarBroken())) {
             finish(EndReason.ALL_DESTROYED);
         } else if (anyDropped && nothingLeftToFight()) {
             finish(EndReason.RAIDERS_GONE);
@@ -791,7 +825,9 @@ public final class Battle {
         int percent = destructionPercent();
         boolean sabha = sabhaDestroyed();
         // On the horse's map only cutting every snare frees the horse; on the gem's, breaking every seal.
-        boolean victory = snareMap ? percent >= 100 : sabha || percent >= settings.victoryPercent();
+        // On the Kalpavriksha's map only breaking the altar's ward wins; the braziers only feed the guards.
+        boolean victory = snareMap ? percent >= 100 : kalpaMap ? altarBroken()
+                : sabha || percent >= settings.victoryPercent();
         result = new RaidResult(reason, tick, percent, sabha, victory,
                 lootGrain(), lootTimber(), lootTapas(), raiderLosses, defenderLosses, championState == ChampionState.FALLEN,
                 structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList(),
@@ -812,7 +848,8 @@ public final class Battle {
                 .or(() -> structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst())
                 .or(() -> structures.stream().filter(s -> unharmed(s.type)).findFirst())
                 .orElseGet(() -> structures.stream()
-                        .filter(s -> s.type == BuildingType.ALTAR || s.type == BuildingType.TREE_ALTAR).findFirst().orElse(null));
+                        .filter(s -> s.type == BuildingType.ALTAR || s.type == BuildingType.TREE_ALTAR
+                                || s.type == BuildingType.KALPA_ALTAR).findFirst().orElse(null));
         if (post == null) {
             return;
         }

@@ -4,7 +4,8 @@
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
   | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE'
-  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT' | 'FORGE' | 'WATCHTOWER';
+  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT' | 'FORGE' | 'WATCHTOWER'
+  | 'KALPA_ALTAR' | 'FIRE_BRAZIER';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. Ore comes with chapter six, from the ore pit. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS' | 'ORE';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';
@@ -41,6 +42,8 @@ export interface CampView {
   army: ArmyView;
   /** Treasures from the churn the camp holds, such as KAMADHENU. */
   treasures: string[];
+  /** How much shorter builds, upgrades, wall raises and forge jobs are: 25 for the Kalpavriksha's holder. */
+  buildTimeCutPercent?: number;
   /** Tiles Halahala's poison covers in chapter three. */
   poisoned: TileView[];
 }
