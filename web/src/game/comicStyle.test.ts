@@ -30,3 +30,10 @@ test('comic book draws every fighter, both champions, Airavata and the astras', 
     assert.ok(comic.includes(file), `${file} has a comic book drawing`);
   }
 });
+
+test('comic book draws the camp buildings and treasures of chapters two to seven', () => {
+  for (const file of ['stable.svg', 'ritual-ground.svg', 'poison-full.svg', 'siege-workshop.svg', 'blessed-wall-x.svg',
+    'gem-altar.svg', 'tree-altar.svg', 'ore-pit.svg', 'forge.svg', 'watchtower.svg', 'kalpa-altar.svg', 'camp-amrita.svg']) {
+    assert.ok(comic.includes(file), `${file} has a comic book drawing`);
+  }
+});
