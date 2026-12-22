@@ -2,6 +2,7 @@ package com.churnofages.server;
 
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.Building;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.Resource;
@@ -673,6 +674,33 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.completed[?(@.treasureKey == 'PARIJATA')]", hasSize(1)));
         mvc.perform(get("/api/churn").with(player()))
                 .andExpect(jsonPath("$.churn.limit").value(9000.0));
+    }
+
+    @Test
+    void aWatchtowerWarnsOfTheRivalsNextRaidBeforeItLands() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        armies(2, 30);
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        Instant raidAt = clock.instant().plus(Duration.ofMinutes(3));
+        doc.setChapter(6);
+        doc.setNextLootRaidAt(raidAt);
+        campaigns.save(doc);
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(6))
+                .andExpect(jsonPath("$.raidWarning").doesNotExist());
+
+        campService.change(PLAYER, (camp, now) -> {
+            List<Building> buildings = new java.util.ArrayList<>(camp.buildings());
+            buildings.add(new Building("tower", BuildingType.WATCHTOWER, 14, 14, 2, null));
+            return camp.withBuildings(buildings);
+        });
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.raidWarning.kind").value("LOOT"))
+                .andExpect(jsonPath("$.raidWarning.at").value(raidAt.toString()))
+                .andExpect(jsonPath("$.raidWarning.troops").value(21))
+                .andExpect(jsonPath("$.raidWarning.treasure").doesNotExist());
+        mvc.perform(get("/api/catalog").with(player()))
+                .andExpect(jsonPath("$.buildings[?(@.type == 'WATCHTOWER')].levels[1].warningSeconds").value(240));
     }
 
     private void dropSix() throws Exception {

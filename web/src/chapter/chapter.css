@@ -73,3 +73,13 @@
 .astras-panel p { margin: 4px 0; font-size: 14px; }
 .astras-panel .astras-ok { color: var(--leaf); font-weight: 600; }
 .astras-panel .astras-gem { color: #7d1224; font-weight: 600; }
+
+/* The watchtower's warning (chapter six). */
+.raid-warning { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 14px;
+  background: #f6d6c8; border: 2px solid #2a1d14; border-radius: 8px; color: #a3231f; font-weight: 700; }
+.raid-warning-bell { flex: none; }
+.watch-panel h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; color: var(--red); font-size: 20px; }
+.watch-panel p { margin: 4px 0; font-size: 14px; }
+.watch-coming { margin-top: 8px; padding: 10px 12px; background: #fbe3d8; border-radius: 8px; }
+.watch-coming-head { display: flex; justify-content: space-between; align-items: baseline; color: #a3231f; }
+.watch-clock { font-size: 20px; font-weight: 600; }

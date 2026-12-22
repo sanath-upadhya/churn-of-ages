@@ -91,6 +91,19 @@ export interface ChapterView {
   rivalKeepsAt?: string | null;
   /** From chapter five: what tapas buys your champion in a raid. Null before. */
   astras?: AstrasView | null;
+  /** The rival's next raid, when your watchtower sees it coming; null otherwise. */
+  raidWarning?: RaidWarningView | null;
+}
+
+/**
+ * A raid the watchtower sees coming: when it lands, whether it comes for your stores or for a
+ * treasure you hold, and about how many troops it brings as things stand.
+ */
+export interface RaidWarningView {
+  at: string;
+  kind: 'LOOT' | 'TREASURE';
+  troops: number;
+  treasure: string | null;
 }
 
 /** The first astra blast in a raid is free; tapas buys more, up to maxBlasts, each after a recharge. */

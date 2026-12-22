@@ -203,18 +203,21 @@ public final class Views {
     public record BuildingSpecView(BuildingType type, String name, String description, int width, int height,
                                    List<LevelView> levels, List<Integer> maxCountBySabhaLevel) {
         static BuildingSpecView of(BuildingSpec spec) {
+            com.churnofages.rules.catalog.Watchtower tower = com.churnofages.rules.catalog.Watchtower.standard();
             return new BuildingSpecView(spec.type(), spec.name(), spec.description(), spec.width(), spec.height(),
-                    spec.levels().stream().map(LevelView::of).toList(), spec.maxCountBySabhaLevel());
+                    spec.levels().stream().map(l -> LevelView.of(l, spec.type() == BuildingType.WATCHTOWER
+                            ? tower.warning(l.level()).toSeconds() : 0)).toList(), spec.maxCountBySabhaLevel());
         }
     }
 
     public record LevelView(int level, long grain, long timber, long buildSeconds, long grainPerHour,
                             long timberPerHour, long storageCap, long tapasPerHour, long tapasStorage, long ore,
-                            long orePerHour) {
-        static LevelView of(LevelSpec l) {
+                            long orePerHour, long warningSeconds) {
+        /** {@code warningSeconds} is how far ahead a watchtower of this level sees raids coming. */
+        static LevelView of(LevelSpec l, long warningSeconds) {
             return new LevelView(l.level(), l.cost().grain(), l.cost().timber(), l.buildTime().toSeconds(),
                     l.grainPerHour(), l.timberPerHour(), l.storageCap(), l.tapasPerHour(), l.tapasStorage(),
-                    l.cost().ore(), l.orePerHour());
+                    l.cost().ore(), l.orePerHour(), warningSeconds);
         }
     }
 }

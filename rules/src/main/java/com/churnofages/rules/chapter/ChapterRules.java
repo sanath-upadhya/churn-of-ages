@@ -480,6 +480,51 @@ public final class ChapterRules {
         return new LootRaids(progress.withLootRaids(next, launched), rival, player, List.copyOf(raids));
     }
 
+    /**
+     * What the player's watchtower sees: the rival's next raid on their camp, if it lands within
+     * the tower's reach of {@code now} and the rival's raiding party is strong enough to go as
+     * things stand. Null without a finished tower, or when no raid is coming that soon. The
+     * rival's strength can still change before the raid, so this is a warning, not a promise.
+     *
+     * @param playerCamp the player's camp settled to {@code now}
+     * @param rivalCamp  the rival's camp settled to {@code now}
+     */
+    public RaidWarning raidWarning(ChapterSpec chapter, ChapterProgress progress, Camp rivalCamp, Camp playerCamp,
+                                   Instant now) {
+        Duration reach = WATCHTOWER.warning(playerCamp);
+        if (reach.isZero()) {
+            return null;
+        }
+        ChapterSettings settings = chapter.settings();
+        TreasureState treasure = progress.state(chapter.active(progress));
+        Instant at = null;
+        RaidWarning.Kind kind = null;
+        boolean first = false;
+        if (treasure.playerHolds() && !treasure.won() && treasure.nextRivalRaidAt() != null) {
+            Instant holdEnds = treasure.holdEndsAt();
+            if (holdEnds == null || holdEnds.isAfter(treasure.nextRivalRaidAt())) {
+                at = treasure.nextRivalRaidAt();
+                kind = RaidWarning.Kind.TREASURE;
+                first = treasure.rivalRaidsThisHold() == 0;
+            }
+        } else if (settings.lootRaidInterval() != null && !treasure.won() && progress.nextLootRaidAt() != null) {
+            at = progress.nextLootRaidAt();
+            kind = RaidWarning.Kind.LOOT;
+        }
+        if (at == null || at.isBefore(now) || at.isAfter(now.plus(reach))) {
+            return null;
+        }
+        Map<UnitType, Integer> party = planner.share(rivalCamp, settings.rivalRaidShare());
+        if (!planner.raids(party, playerCamp, settings.rivalRaidMargin(), first)) {
+            return null;
+        }
+        int troops = party.values().stream().mapToInt(Integer::intValue).sum();
+        return new RaidWarning(at, kind, troops, kind == RaidWarning.Kind.TREASURE ? chapter.active(progress) : null);
+    }
+
+    /** How far ahead watchtowers see. */
+    static final com.churnofages.rules.catalog.Watchtower WATCHTOWER = com.churnofages.rules.catalog.Watchtower.standard();
+
     /** Loot raids get their own seeds, apart from the treasure raids'. */
     static long lootSeed(long rivalSeed, int chapter, int raidNumber) {
         return rivalSeed ^ (0xD1B54A32D192ED03L * (raidNumber + 1L)) ^ (0xC2B2AE3D27D4EB4FL * chapter);

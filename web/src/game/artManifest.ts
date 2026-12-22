@@ -69,6 +69,7 @@ export const ART = {
   'asura-ore-pit': { file: 'asura-ore-pit.svg', width: 132, height: 136, anchorX: 66.0, anchorY: 70.0 },
   'forge': { file: 'forge.svg', width: 132, height: 166, anchorX: 66.0, anchorY: 100.0 },
   'asura-forge': { file: 'asura-forge.svg', width: 132, height: 166, anchorX: 66.0, anchorY: 100.0 },
+  'watchtower': { file: 'watchtower.svg', width: 132, height: 241, anchorX: 66.0, anchorY: 175.0 },
   'scaffold-1x1': { file: 'scaffold-1x1.svg', width: 76, height: 74, anchorX: 38.0, anchorY: 36.0 },
   'scaffold-2x2': { file: 'scaffold-2x2.svg', width: 132, height: 102, anchorX: 66.0, anchorY: 36.0 },
   'scaffold-3x2': { file: 'scaffold-3x2.svg', width: 160, height: 116, anchorX: 66.0, anchorY: 36.0 },

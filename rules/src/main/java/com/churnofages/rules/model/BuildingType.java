@@ -45,5 +45,7 @@ public enum BuildingType {
     /** Digs ore (chapter six). A 2 x 2 quarry, two a camp, from a level 3 Sabha. */
     ORE_PIT,
     /** Forges better weapons and armour for every troop (chapter six). 2 x 2, one a camp, from a level 3 Sabha. */
-    FORGE
+    FORGE,
+    /** Chapter six: looks out over the camp's approaches and warns of the rival's raids before they land. */
+    WATCHTOWER
 }

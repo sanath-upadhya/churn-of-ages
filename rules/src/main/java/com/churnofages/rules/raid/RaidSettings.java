@@ -173,6 +173,7 @@ public record RaidSettings(
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
         hitpoints.put(BuildingType.ORE_PIT, 500);
         hitpoints.put(BuildingType.FORGE, 600);
+        hitpoints.put(BuildingType.WATCHTOWER, 600);
         return new RaidSettings(
                 100,
                 1_800,

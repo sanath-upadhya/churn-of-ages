@@ -182,7 +182,17 @@ public final class BuildingCatalog {
                                 new LevelSpec(1, new Cost(1_000, 1_500), Duration.ofMinutes(15), 0, 0, 0),
                                 new LevelSpec(2, new Cost(2_200, 3_000, 0, 300), Duration.ofMinutes(35), 0, 0, 0),
                                 new LevelSpec(3, new Cost(4_500, 5_500, 0, 800), Duration.ofMinutes(70), 0, 0, 0)),
-                        List.of(0, 0, 1))));
+                        List.of(0, 0, 1)),
+                // Chapter six: the watchtower warns of the rival's raids; how far ahead is in Watchtower.
+                new BuildingSpec(BuildingType.WATCHTOWER, "Watchtower",
+                        "Warns you when the asuras are coming to raid, before they land. It doesn't shoot. "
+                                + "Needs a level 2 Sabha. You can have one.",
+                        2, 2,
+                        List.of(
+                                level(1, 300, 500, Duration.ofMinutes(5), 0, 0, 0),
+                                level(2, 800, 1_200, Duration.ofMinutes(15), 0, 0, 0),
+                                level(3, 1_800, 2_500, Duration.ofMinutes(35), 0, 0, 0)),
+                        List.of(0, 1, 1))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,
