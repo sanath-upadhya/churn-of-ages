@@ -78,12 +78,26 @@ const MYSORE: MapPalette = {
   labelCss: '#f6df8c',
 };
 
+/**
+ * Comic book: not drawn yet, so it paints Pattachitra's map. The comic art task fills this in;
+ * it is its own constant so that task and the Thangka one never edit the same lines.
+ */
+const COMIC: MapPalette | undefined = undefined;
+
+/**
+ * Thangka: not drawn yet, so it paints Pattachitra's map. The Thangka art task fills this in;
+ * it is its own constant so that task and the comic one never edit the same lines.
+ */
+const THANGKA: MapPalette | undefined = undefined;
+
 /** Each style's map colours. A style without its own uses Pattachitra's. */
 export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
   pattachitra: PATTACHITRA,
   warli: WARLI,
   gond: GOND,
   mysore: MYSORE,
+  comic: COMIC,
+  thangka: THANGKA,
 };
 
 export function mapPalette(style: ArtStyleId): MapPalette {

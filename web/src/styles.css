@@ -283,7 +283,7 @@ button.secondary:hover:not(:disabled) { background: #3a4b80; }
 
 /* The art style picker in the user menu, and the note after switching. */
 .art-style-section { display: grid; gap: 8px; padding: 2px 14px 10px; }
-.art-style-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.art-style-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 button.art-style-tile {
   display: grid; justify-items: center; gap: 4px; padding: 8px 6px;
   background: var(--paper); color: var(--ink); border: 2px solid #c9b48c; border-radius: 6px;
@@ -295,8 +295,17 @@ button.art-style-tile.chosen,
 button.art-style-tile.chosen:hover:not(:disabled) { background: #f3e1b5; border-color: var(--red); }
 button.art-style-tile:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
 button.art-style-tile:active:not(:disabled) { transform: none; box-shadow: none; }
+button.art-style-tile span:last-child { text-align: center; line-height: 1.15; }
+/* A style whose art isn't finished: a dashed placeholder the size of a picture, not pickable. */
+button.art-style-tile.coming-soon,
+button.art-style-tile.coming-soon:hover { background: #efe6d2; color: #6b5d4a; border-style: dashed; cursor: default; }
+.art-style-soon {
+  display: grid; place-items: center; width: 72px; height: 74px; box-sizing: border-box;
+  border: 2px dashed #c9b48c; border-radius: 4px; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em; text-align: center; line-height: 1.2;
+}
 .art-style-hint { margin: 0; max-width: 280px; font-size: 13px; color: #3a2e24; }
-.user-dropdown:has(.art-style-section) { min-width: 300px; }
+.user-dropdown:has(.art-style-section) { min-width: 330px; }
 .art-style-note {
   position: fixed; left: 24px; bottom: 24px; z-index: 60; padding: 8px 16px;
   background: var(--indigo); color: var(--cream); border: 2px solid var(--ink); border-radius: 18px;

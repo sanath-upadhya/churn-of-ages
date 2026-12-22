@@ -1,18 +1,13 @@
 import { create } from 'zustand';
 import { STYLE_FILES } from './artStyleFiles';
-import { BASE_ART_STYLE, artPath, isArtStyle, readyArtStyles, type ArtStyleId } from './artStyles';
+import { BASE_ART_STYLE, artPath, usableArtStyle, type ArtStyleId } from './artStyles';
 
 /** Where the browser keeps the player's style, so the first screen paints in it at once. */
 const STORAGE_KEY = 'churn-of-ages.art-style';
 
-/** A style the player may use now: a known, ready style, or the base style otherwise. */
-export function usableStyle(value: unknown): ArtStyleId {
-  return isArtStyle(value) && readyArtStyles().some((s) => s.id === value) ? value : BASE_ART_STYLE;
-}
-
 function savedStyle(): ArtStyleId {
   try {
-    return usableStyle(localStorage.getItem(STORAGE_KEY));
+    return usableArtStyle(localStorage.getItem(STORAGE_KEY));
   } catch {
     return BASE_ART_STYLE;
   }
@@ -31,7 +26,7 @@ interface ArtStyleState {
 export const useArtStyle = create<ArtStyleState>((set) => ({
   style: savedStyle(),
   setStyle(style) {
-    const next = usableStyle(style);
+    const next = usableArtStyle(style);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

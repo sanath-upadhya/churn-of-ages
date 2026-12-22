@@ -57,6 +57,19 @@ class SettingsApiTest {
     }
 
     @Test
+    void comicAndThangkaCanBeSavedBeforeTheirArtIsIn() throws Exception {
+        for (String style : new String[] {"comic", "thangka"}) {
+            mvc.perform(put("/api/settings").with(player("test-player-0105")).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"artStyle\":\"" + style + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.artStyle").value(style));
+
+            mvc.perform(get("/api/settings").with(player("test-player-0105")))
+                    .andExpect(jsonPath("$.artStyle").value(style));
+        }
+    }
+
+    @Test
     void anUnknownStyleIsRefusedAndNothingChanges() throws Exception {
         mvc.perform(put("/api/settings").with(player("test-player-0104")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"artStyle\":\"cubist\"}"))
