@@ -201,10 +201,10 @@ public final class ChapterViews {
         }
     }
 
-    /** What something costs in grain, timber and tapas. */
-    public record CostView(long grain, long timber, long tapas) {
+    /** What something costs in grain, timber, tapas and ore. */
+    public record CostView(long grain, long timber, long tapas, long ore) {
         static CostView of(com.churnofages.rules.model.Cost c) {
-            return new CostView(c.grain(), c.timber(), c.tapas());
+            return new CostView(c.grain(), c.timber(), c.tapas(), c.ore());
         }
     }
 
@@ -238,7 +238,7 @@ public final class ChapterViews {
                               long lootGrain, long lootTimber, long lootTapas, List<RaidViews.LossView> yourLosses,
                               List<RaidViews.LossView> theirLosses, boolean seen, String champion, String astra,
                               boolean championFell, int wallsBroken, List<RaidViews.LossView> yourReturned,
-                              int astrasFired, long astraTapas) {
+                              int astrasFired, long astraTapas, long lootOre) {
         static DefenseView of(DefenseDocument d, Rules rules) {
             ResultDoc r = d.getResult();
             boolean led = d.isAsuraChampion() && d.getInputs() != null
@@ -252,7 +252,7 @@ public final class ChapterViews {
                     d.isSeen(), led ? settings.champion(asura).name() : null,
                     fired ? settings.astra(asura).name() : null, led && r.championFell(),
                     r.wallsBroken() == null ? 0 : r.wallsBroken().size(), losses(r.defenderReturned(), rules),
-                    astras, r.astraTapasPaid());
+                    astras, r.astraTapasPaid(), r.lootOreTaken());
         }
     }
 

@@ -64,14 +64,15 @@ final class RaidMapper {
                 r.lootGrain(), r.lootTimber(), names(r.attackerLosses()), names(r.defenderLosses()), r.championFell(),
                 r.lootTapas(), r.wallsBroken(), r.astraTapas() == 0 ? null : r.astraTapas(),
                 r.attackerReturned().isEmpty() ? null : names(r.attackerReturned()),
-                r.defenderReturned().isEmpty() ? null : names(r.defenderReturned()));
+                r.defenderReturned().isEmpty() ? null : names(r.defenderReturned()),
+                r.lootOre() == 0 ? null : r.lootOre());
     }
 
     static RaidResult toResult(ResultDoc d) {
         return new RaidResult(Battle.EndReason.valueOf(d.reason()), d.endTick(), d.destructionPercent(),
                 d.sabhaDestroyed(), d.victory(), d.lootGrain(), d.lootTimber(), d.lootTapas(), units(d.attackerLosses()),
                 units(d.defenderLosses()), d.championFell(), d.wallsBroken() == null ? List.of() : d.wallsBroken(),
-                d.astraTapasPaid(), units(d.attackerReturned()), units(d.defenderReturned()));
+                d.astraTapasPaid(), units(d.attackerReturned()), units(d.defenderReturned()), d.lootOreTaken());
     }
 
     static Map<String, Integer> names(Map<UnitType, Integer> units) {

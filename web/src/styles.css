@@ -81,6 +81,7 @@ button.link {
 .chip.grain { border-left: 8px solid var(--leaf); }
 .chip.timber { border-left: 8px solid var(--wood); }
 .chip.tapas { border-left: 8px solid var(--ochre); }
+.chip.ore { border-left: 8px solid #5d6b7d; }
 .chip.builders { border-left: 8px solid var(--indigo); grid-template-columns: 1fr; }
 .chip.army { border-left: 8px solid var(--red); grid-template-columns: 1fr; min-width: 110px; }
 .chip.full .chip-rate { color: var(--red); font-weight: 700; }
@@ -161,6 +162,7 @@ button.user-dropdown-signout:active:not(:disabled) { transform: none; box-shadow
 .cost-grain { color: var(--leaf); }
 .cost-timber { color: var(--wood); }
 .cost-tapas { color: #a8701a; }
+.cost-ore { color: #4a5666; }
 .cost-time { color: var(--indigo); }
 
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; margin: 8px 0; }

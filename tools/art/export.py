@@ -106,6 +106,9 @@ def main():
         art[f'hedge-{run}'] = building(f'hedge-{run}', F.hedge_segment(0, 0, run), 1, 1, 44)
     art['hedge-rubble'] = building('hedge-rubble', F.hedge_rubble(0, 0), 1, 1, 30)
     art['camp-tree'] = building('camp-tree', F.camp_tree(), 1, 1, 92)
+    # Chapter six: the ore pits, deva and asura, on the same 2 x 2 footprint.
+    art['ore-pit'] = building('ore-pit', K.ore_pit(2), 2, 2, 70)
+    art['asura-ore-pit'] = building('asura-ore-pit', K.ore_pit(2, asura=True), 2, 2, 70)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 

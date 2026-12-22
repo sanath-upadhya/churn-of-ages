@@ -171,6 +171,7 @@ public record RaidSettings(
         hitpoints.put(BuildingType.THORN_GATE, 600);
         hitpoints.put(BuildingType.RITUAL_GROUND, 500);
         hitpoints.put(BuildingType.SIEGE_WORKSHOP, 700);
+        hitpoints.put(BuildingType.ORE_PIT, 500);
         return new RaidSettings(
                 100,
                 1_800,

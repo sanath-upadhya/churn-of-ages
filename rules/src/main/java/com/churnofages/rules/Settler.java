@@ -70,8 +70,8 @@ final class Settler {
     }
 
     /**
-     * The most of this resource the camp can store. The Sabha caps grain and timber; tapas is
-     * stored at the ritual grounds, so a camp with none can hold none.
+     * The most of this resource the camp can store. The Sabha caps grain, timber and ore; tapas
+     * is stored at the ritual grounds, so a camp with none can hold none.
      */
     long storageCap(Camp camp, Resource resource) {
         if (resource != Resource.TAPAS) {

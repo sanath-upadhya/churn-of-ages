@@ -23,11 +23,12 @@ export function countOf(camp: CampView, type: BuildingType): number {
 
 export function canAfford(
   camp: CampView,
-  cost: { grain: number; timber: number; tapas?: number },
+  cost: { grain: number; timber: number; tapas?: number; ore?: number },
   nowMs: number,
 ): boolean {
   const have = (r: ResourceName) => Math.floor(projectedAmount(camp, r, nowMs));
-  return have('GRAIN') >= cost.grain && have('TIMBER') >= cost.timber && have('TAPAS') >= (cost.tapas ?? 0);
+  return have('GRAIN') >= cost.grain && have('TIMBER') >= cost.timber && have('TAPAS') >= (cost.tapas ?? 0)
+    && have('ORE') >= (cost.ore ?? 0);
 }
 
 export function builderFree(camp: CampView, nowMs: number): boolean {

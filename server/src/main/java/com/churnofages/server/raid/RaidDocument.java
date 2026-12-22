@@ -71,7 +71,12 @@ public class RaidDocument {
                             boolean victory, long lootGrain, long lootTimber, Map<String, Integer> attackerLosses,
                             Map<String, Integer> defenderLosses, boolean championFell, long lootTapas,
                             List<String> wallsBroken, Long astraTapas, Map<String, Integer> attackerReturned,
-                            Map<String, Integer> defenderReturned) {
+                            Map<String, Integer> defenderReturned, Long lootOre) {
+
+        /** Ore taken; 0 on raids from before chapter six. */
+        public long lootOreTaken() {
+            return lootOre == null ? 0 : lootOre;
+        }
 
         /** Tapas paid for extra astra blasts; 0 on raids from before chapter five. */
         public long astraTapasPaid() {

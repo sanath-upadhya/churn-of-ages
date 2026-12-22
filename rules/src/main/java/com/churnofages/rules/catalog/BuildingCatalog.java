@@ -165,12 +165,25 @@ public final class BuildingCatalog {
                         "The thorn hedge's one gate, woven shut.",
                         1, 1,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
-                        List.of(0, 0, 0))));
+                        List.of(0, 0, 0)),
+                // Chapter six: ore, stored under the Sabha's cap like grain and timber.
+                new BuildingSpec(BuildingType.ORE_PIT, "Ore pit",
+                        "Digs ore, which the forge turns into better arms. Needs a level 3 Sabha. You can have two.",
+                        2, 2,
+                        List.of(
+                                orePit(1, 600, 900, Duration.ofMinutes(10), 120),
+                                orePit(2, 1_400, 2_000, Duration.ofMinutes(25), 240),
+                                orePit(3, 3_000, 4_200, Duration.ofMinutes(50), 400)),
+                        List.of(0, 0, 2))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,
                                    long grainPerHour, long timberPerHour, long storageCap) {
         return new LevelSpec(level, new Cost(grain, timber), time, grainPerHour, timberPerHour, storageCap);
+    }
+
+    private static LevelSpec orePit(int level, long grain, long timber, Duration time, long orePerHour) {
+        return new LevelSpec(level, new Cost(grain, timber), time, 0, 0, 0, 0, 0, orePerHour);
     }
 
     private static LevelSpec ritual(int level, long grain, long timber, Duration time, long tapasPerHour,

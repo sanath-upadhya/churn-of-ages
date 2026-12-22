@@ -8,6 +8,7 @@ import com.churnofages.rules.event.BuildingPlaced;
 import com.churnofages.rules.event.UpgradeFinished;
 import com.churnofages.rules.event.UpgradeStarted;
 import com.churnofages.rules.model.Building;
+import com.churnofages.rules.model.Cost;
 import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
@@ -293,5 +294,73 @@ class RulesTest {
         assertEquals(30, hourLater.stock(Resource.TAPAS).amount(), 0.001);
         Camp dayLater = rules.settle(after, built.plus(Duration.ofDays(1))).camp();
         assertEquals(300, dayLater.stock(Resource.TAPAS).amount(), 0.001, "stops at what the ground stores");
+    }
+
+    // ---------------------------------------------------------------- ore and the ore pit
+
+    /** A camp with a level 3 Sabha (storing 10,000) and plenty of grain and timber. */
+    private Camp sabhaThree() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        Building sabha = camp.sabha();
+        Camp raised = camp.withBuildings(java.util.List.of(new Building(sabha.id(), sabha.type(), sabha.x(), sabha.y(), 3, null)));
+        Map<Resource, ResourceStock> rich = new EnumMap<>(Resource.class);
+        rich.put(Resource.GRAIN, new ResourceStock(5_000, 0, T0));
+        rich.put(Resource.TIMBER, new ResourceStock(5_000, 0, T0));
+        return raised.withResources(rich);
+    }
+
+    @Test
+    void aNewCampStartsWithNoOreAndTheSabhaCapsIt() {
+        Camp camp = rules.newCamp(Faction.DEVA, T0);
+        assertEquals(0, camp.stock(Resource.ORE).amount());
+        assertEquals(rules.storageCap(camp, Resource.GRAIN), rules.storageCap(camp, Resource.ORE));
+    }
+
+    @Test
+    void aCampSavedBeforeOreComesBackWithNone() {
+        Map<Resource, ResourceStock> old = new EnumMap<>(Resource.class);
+        old.put(Resource.GRAIN, new ResourceStock(200, 10, T0));
+        old.put(Resource.TIMBER, new ResourceStock(300, 0, T0));
+        old.put(Resource.TAPAS, new ResourceStock(50, 0, T0));
+        Camp camp = rules.newCamp(Faction.DEVA, T0).withResources(old);
+        assertEquals(new ResourceStock(0, 0, T0), camp.stock(Resource.ORE));
+    }
+
+    @Test
+    void theOrePitNeedsALevelThreeSabhaAndTwoAtMost() {
+        RuleViolation early = assertThrows(RuleViolation.class,
+                () -> rules.apply(sabhaTwo(), new PlaceBuilding(BuildingType.ORE_PIT, 2, 2), T0));
+        assertEquals(Reason.LIMIT_REACHED, early.reason());
+
+        Camp one = rules.apply(sabhaThree(), new PlaceBuilding(BuildingType.ORE_PIT, 2, 2), T0).camp();
+        assertEquals(4_400, one.stock(Resource.GRAIN).amount());
+        assertEquals(4_100, one.stock(Resource.TIMBER).amount());
+        Camp oneBuilt = rules.settle(one, T0.plus(Duration.ofMinutes(10))).camp();
+        Camp two = rules.apply(oneBuilt, new PlaceBuilding(BuildingType.ORE_PIT, 5, 2), T0.plus(Duration.ofMinutes(10))).camp();
+        Camp twoBuilt = rules.settle(two, T0.plus(Duration.ofMinutes(20))).camp();
+        RuleViolation third = assertThrows(RuleViolation.class,
+                () -> rules.apply(twoBuilt, new PlaceBuilding(BuildingType.ORE_PIT, 2, 5), T0.plus(Duration.ofMinutes(20))));
+        assertEquals(Reason.LIMIT_REACHED, third.reason());
+        assertEquals(240, twoBuilt.stock(Resource.ORE).ratePerHour(), 0.001, "two level 1 pits dig 120 each");
+    }
+
+    @Test
+    void theOrePitDigsOreUpToTheSabhasCap() {
+        Camp placed = rules.apply(sabhaThree(), new PlaceBuilding(BuildingType.ORE_PIT, 2, 2), T0).camp();
+        Instant built = T0.plus(Duration.ofMinutes(10));
+        Camp after = rules.settle(placed, built).camp();
+        assertEquals(120, after.stock(Resource.ORE).ratePerHour(), 0.001);
+        Camp hourLater = rules.settle(after, built.plus(Duration.ofHours(1))).camp();
+        assertEquals(120, hourLater.stock(Resource.ORE).amount(), 0.001);
+        Camp monthLater = rules.settle(after, built.plus(Duration.ofDays(30))).camp();
+        assertEquals(10_000, monthLater.stock(Resource.ORE).amount(), 0.001, "stops at the Sabha's cap");
+    }
+
+    @Test
+    void costsCanBeInOre() {
+        Cost cost = new Cost(10, 20, 0, 30);
+        assertEquals(30, cost.of(Resource.ORE));
+        assertEquals(new Cost(20, 40, 0, 60), cost.times(2));
+        assertEquals(0, new Cost(10, 20).ore());
     }
 }

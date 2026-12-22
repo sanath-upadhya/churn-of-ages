@@ -114,3 +114,9 @@ test('a champion who wears the Kaustubha gem has drawings with it', () => {
   assert.equal(fighterFrame('champion-gem', 'astra', 0), 'champion-gem-astra');
   assert.equal(fighterArt({ champion: false, type: 'GUARDIAN', gem: true }), 'unit-GUARDIAN-idle');
 });
+
+test('the ore pit has a drawing for each side', () => {
+  const pit = { type: 'ORE_PIT' as const, x: 3, y: 3, level: 1 };
+  assert.equal(buildingArt(pit, { width: 2, height: 2 }, new Set()), 'ore-pit');
+  assert.equal(buildingArt(pit, { width: 2, height: 2 }, new Set(), 'ASURA'), 'asura-ore-pit');
+});

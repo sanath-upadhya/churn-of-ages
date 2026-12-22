@@ -138,6 +138,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
               <span className="cost-grain">{raid.lootGrain} grain</span>{' '}
               <span className="cost-timber">{raid.lootTimber} timber</span>
               {raid.lootTapas > 0 && (<>{' '}<span className="cost-tapas">{raid.lootTapas} tapas</span></>)}
+              {(raid.lootOre ?? 0) > 0 && (<>{' '}<span className="cost-ore">{raid.lootOre} ore</span></>)}
             </dd>
           </div>
         </dl>
@@ -267,6 +268,7 @@ function ResultCard({ raid, busy, claimed, onBackToCamp }: {
             <span className="cost-grain">{result.lootGrain} grain</span>,{' '}
             <span className="cost-timber">{result.lootTimber} timber</span>
             {result.lootTapas > 0 && (<>, <span className="cost-tapas">{result.lootTapas} tapas</span></>)}
+            {(result.lootOre ?? 0) > 0 && (<>, <span className="cost-ore">{result.lootOre} ore</span></>)}
           </dd>
           {(result.wallsBroken ?? 0) > 0 && (
             <>

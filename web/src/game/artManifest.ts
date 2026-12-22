@@ -65,6 +65,8 @@ export const ART = {
   'hedge-gate': { file: 'hedge-gate.svg', width: 76, height: 82, anchorX: 38.0, anchorY: 44.0 },
   'hedge-rubble': { file: 'hedge-rubble.svg', width: 76, height: 68, anchorX: 38.0, anchorY: 30.0 },
   'camp-tree': { file: 'camp-tree.svg', width: 76, height: 130, anchorX: 38.0, anchorY: 92.0 },
+  'ore-pit': { file: 'ore-pit.svg', width: 132, height: 136, anchorX: 66.0, anchorY: 70.0 },
+  'asura-ore-pit': { file: 'asura-ore-pit.svg', width: 132, height: 136, anchorX: 66.0, anchorY: 70.0 },
   'scaffold-1x1': { file: 'scaffold-1x1.svg', width: 76, height: 74, anchorX: 38.0, anchorY: 36.0 },
   'scaffold-2x2': { file: 'scaffold-2x2.svg', width: 132, height: 102, anchorX: 66.0, anchorY: 36.0 },
   'scaffold-3x2': { file: 'scaffold-3x2.svg', width: 160, height: 116, anchorX: 66.0, anchorY: 36.0 },
