@@ -131,16 +131,16 @@ Each Warli file copies the viewBox and pixel size of its Pattachitra twin, so it
 same footprint and anchor. The rope post keeps its count disc where the game writes the number
 (`ROPE_PLAQUE`).
 
-Gond, the third style, is being drawn in `tools/art/gond/` (bright flat colour, ink outlines,
-dot and fish-scale patterns on buildings, flat fighters so raids stay readable) and exported
-with:
+Gond, the third style, is ready: players can pick it from the user menu. It is drawn in
+`tools/art/gond/` (bright flat colour, ink outlines, dot and fish-scale patterns on buildings,
+flat fighters so raids stay readable) and exported with:
 
 ```bash
 python3 tools/art/export_gond.py
 ```
 
-Its files carry the `<pattern>`s they use in their own `<defs>`. Gond stays hidden in the picker
-until every camp and raid drawing is in.
+Its files carry the `<pattern>`s they use in their own `<defs>`. Its story cards still show in
+Pattachitra.
 
 It also exports animation frames. The camp map plays these (`web/src/game/animation.ts`):
 the four crop stages (`fields-0` to `fields-3`) loop on every finished field, each field

@@ -23,6 +23,7 @@ from gond import base as G  # noqa: E402
 from gond import camp as W  # noqa: E402
 from gond import fighters as F  # noqa: E402
 from gond import chapters as K  # noqa: E402
+from gond import asura as S  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 BASE_DIR = os.path.join(ROOT, 'web', 'public', 'art', 'pattachitra')
@@ -92,6 +93,43 @@ def drawings():
     d['camp-kalpa.svg'] = K.camp_kalpa
     d['amrita-altar.svg'] = K.amrita_altar
     d['camp-amrita.svg'] = K.camp_amrita
+    # The asura camp, as raids show it.
+    for i in range(3):
+        d[f'asura-sabha-{i}.svg'] = lambda i=i: S.sabha(i)
+    for i in range(4):
+        d[f'asura-fields-{i}.svg'] = lambda i=i: S.fields(i)
+    d['asura-timber-yard.svg'] = S.timber_yard
+    d['asura-barracks.svg'] = S.barracks
+    for run in ('x', 'y', 'c'):
+        d[f'asura-wall-{run}.svg'] = lambda run=run: S.wall_segment(run)
+    d['asura-rope-post-rest.svg'] = lambda: W.rope_post(None, asura=True)
+    for i, phase in PULL_PHASES.items():
+        d[f'asura-rope-post-pull-{i}.svg'] = lambda phase=phase: W.rope_post(phase, asura=True)
+    d['asura-stable.svg'] = S.stable
+    d['asura-ritual-ground.svg'] = S.ritual_ground
+    d['asura-siege-workshop.svg'] = S.siege_workshop
+    d['asura-wall-rubble.svg'] = S.wall_rubble
+    d['asura-ore-pit.svg'] = S.ore_pit
+    d['asura-forge.svg'] = S.forge
+    d['asura-camp-amrita.svg'] = S.camp_amrita
+    # Pieces only raids show.
+    for run in ('x', 'y', 'c'):
+        d[f'stockade-{run}.svg'] = lambda run=run: S.stockade(run)
+        d[f'hedge-{run}.svg'] = lambda run=run: S.hedge(run)
+    d['stockade-gate.svg'] = lambda: S.stockade('x', gate=True)
+    d['stockade-rubble.svg'] = S.stockade_rubble
+    d['hedge-gate.svg'] = lambda: S.hedge('x', gate=True)
+    d['hedge-rubble.svg'] = S.hedge_rubble
+    d['snare-taut.svg'] = lambda: S.snare('taut')
+    d['snare-cut.svg'] = lambda: S.snare('cut')
+    d['seal-stone.svg'] = lambda: S.seal_stone(False)
+    d['seal-stone-broken.svg'] = lambda: S.seal_stone(True)
+    d['fire-brazier.svg'] = lambda: S.brazier(True)
+    d['fire-brazier-out.svg'] = lambda: S.brazier(False)
+    # Small pictures the game's panels show.
+    d['raid-warning.svg'] = S.raid_warning
+    d['amrita-pot.svg'] = S.amrita_pot
+    d['svarbhanu-disguised.svg'] = S.svarbhanu_disguised
     return d
 
 
@@ -114,6 +152,8 @@ def render(draw):
     """One drawing's body with the <defs> of the patterns it uses in front of it."""
     G.start()
     body = draw()
+    used = set(re.findall(r'url\(#(gd-[^)]+)\)', body))
+    G.prune(used)
     return G.defs() + body
 
 
