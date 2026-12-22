@@ -26,6 +26,7 @@ import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Cost;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.ForgeLine;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.UnitType;
 
@@ -59,6 +60,8 @@ import java.util.random.RandomGenerator;
  *       raises every wall together.</li>
  *   <li><b>Siege:</b> once its siege workshop stands it keeps two Ashma yantras, which go on its
  *       raids with the rest of its party and break the player's walls.</li>
+ *   <li><b>Forge:</b> from chapter six, once its forge stands, it forges weapons and armour
+ *       levels in its order ({@link RivalPacing#forgeOrder()}), one job at a time.</li>
  *   <li><b>Sprint:</b> close to the chapter's treasure ({@link RivalPacing#sprintWindow()}) it
  *       pulls at {@link RivalPacing#sprintMatch()} of the player's pull, ignoring its lead cap,
  *       to win the first raid window.</li>
@@ -118,6 +121,13 @@ public final class RivalDirector {
             currentCamp = build.result().camp();
             campEvents.addAll(build.result().events());
             moves.add(build.move());
+        }
+
+        Planned forge = forge(currentCamp, pacing, now);
+        if (forge != null) {
+            currentCamp = forge.result().camp();
+            campEvents.addAll(forge.result().events());
+            moves.add(forge.move());
         }
 
         Planned train = train(currentCamp, pacing, now);
@@ -589,7 +599,64 @@ public final class RivalDirector {
 
     private static boolean affordable(Camp camp, Cost cost, long grainReserve) {
         return Math.floor(camp.stock(Resource.GRAIN).amount()) >= cost.grain() + grainReserve
-                && Math.floor(camp.stock(Resource.TIMBER).amount()) >= cost.timber();
+                && Math.floor(camp.stock(Resource.TIMBER).amount()) >= cost.timber()
+                && Math.floor(amount(camp, Resource.TAPAS)) >= cost.tapas()
+                && Math.floor(amount(camp, Resource.ORE)) >= cost.ore();
+    }
+
+    private static double amount(Camp camp, Resource resource) {
+        var stock = camp.stock(resource);
+        return stock == null ? 0 : stock.amount();
+    }
+
+    /**
+     * The forge line it works on next, in {@link RivalPacing#forgeOrder()}: each time a line comes
+     * up in the order is a level of it. Empty when the order is done.
+     */
+    static Optional<ForgeLine> nextForgeLine(com.churnofages.rules.model.Forge forge, List<ForgeLine> order) {
+        int weapons = 0;
+        int armor = 0;
+        for (ForgeLine line : order) {
+            if (line == ForgeLine.WEAPONS) {
+                weapons++;
+                if (forge.weapons() < weapons) {
+                    return Optional.of(line);
+                }
+            } else {
+                armor++;
+                if (forge.armor() < armor) {
+                    return Optional.of(line);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Once its forge stands and is idle, forges the next line in its order when the forge is high
+     * enough for that level and it can pay, keeping its grain reserve.
+     */
+    private Planned forge(Camp camp, RivalPacing pacing, Instant now) {
+        int forgeLevel = camp.buildings().stream().filter(b -> b.type() == BuildingType.FORGE)
+                .mapToInt(Building::level).max().orElse(0);
+        com.churnofages.rules.model.Forge forge = camp.army().forge();
+        if (forgeLevel < 1 || forge.busy()) {
+            return null;
+        }
+        Optional<ForgeLine> line = nextForgeLine(forge, pacing.forgeOrder());
+        if (line.isEmpty()) {
+            return null;
+        }
+        int toLevel = forge.nextLevel(line.get());
+        if (toLevel > forgeLevel || toLevel > rules.forgeCatalog().maxLevel()) {
+            return null;
+        }
+        Cost cost = rules.forgeCatalog().level(toLevel).cost();
+        if (!affordable(camp, cost, pacing.grainReserve())) {
+            return null;
+        }
+        return applyOrSkip(camp, new com.churnofages.rules.command.ForgeUpgrade(line.get()), now,
+                RivalMove.forge(now, line.get(), toLevel));
     }
 
     private static Cost times(Cost cost, int n) {

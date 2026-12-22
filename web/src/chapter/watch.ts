@@ -27,3 +27,11 @@ export function reachLine(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
+
+/** "Their arms: weapons 2, armour 1", or null when the rival has forged nothing. */
+export function armsLine(w: RaidWarningView): string | null {
+  const parts: string[] = [];
+  if ((w.weapons ?? 0) > 0) parts.push(`weapons ${w.weapons}`);
+  if ((w.armor ?? 0) > 0) parts.push(`armour ${w.armor}`);
+  return parts.length ? `Their arms: ${parts.join(', ')}.` : null;
+}

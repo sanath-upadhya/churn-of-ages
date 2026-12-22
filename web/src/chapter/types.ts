@@ -106,6 +106,9 @@ export interface RaidWarningView {
   kind: 'LOOT' | 'TREASURE';
   troops: number;
   treasure: string | null;
+  /** The rival's forge levels, which its raiders fight with (from chapter six). */
+  weapons?: number;
+  armor?: number;
 }
 
 /** The first astra blast in a raid is free; tapas buys more, up to maxBlasts, each after a recharge. */

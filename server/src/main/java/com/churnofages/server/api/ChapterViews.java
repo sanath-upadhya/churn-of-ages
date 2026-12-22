@@ -122,15 +122,16 @@ public final class ChapterViews {
 
     /**
      * The rival's raid the player's watchtower sees coming, from chapter six: when it lands, LOOT
-     * or TREASURE, roughly how many troops, and for a TREASURE raid which treasure it comes for.
+     * or TREASURE, roughly how many troops, for a TREASURE raid which treasure it comes for, and
+     * the rival's forge levels.
      */
-    public record RaidWarningView(Instant at, String kind, int troops, String treasure) {
+    public record RaidWarningView(Instant at, String kind, int troops, String treasure, int weapons, int armor) {
         static RaidWarningView of(com.churnofages.rules.chapter.RaidWarning w) {
             if (w == null) {
                 return null;
             }
             return new RaidWarningView(w.at(), w.kind().name(), w.troops(),
-                    w.treasure() == null ? null : w.treasure().displayName());
+                    w.treasure() == null ? null : w.treasure().displayName(), w.forge().weapons(), w.forge().armor());
         }
     }
 

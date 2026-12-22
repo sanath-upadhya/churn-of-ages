@@ -108,7 +108,16 @@ public final class RivalRaidPlanner {
      */
     public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion,
                         boolean tree, AstraPower astra) {
-        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion, astra, tree);
+        return plan(seed, target, party, speedPercent, champion, tree, astra, com.churnofages.rules.model.Forge.NONE);
+    }
+
+    /**
+     * As {@link #plan(long, Camp, Map, int, boolean, boolean, AstraPower)}, with the rival's forge
+     * levels (chapter six on), which make its troops and stone-throwers hit harder and last longer.
+     */
+    public Planned plan(long seed, Camp target, Map<UnitType, Integer> party, int speedPercent, boolean champion,
+                        boolean tree, AstraPower astra, com.churnofages.rules.model.Forge forge) {
+        RaidSetup setup = new RaidSetup(seed, target, party, speedPercent, champion, astra, tree, forge);
         Battle battle = raidRules.start(setup);
         double[] spot = dropSpot(battle);
         List<RaidInput> inputs = new ArrayList<>();

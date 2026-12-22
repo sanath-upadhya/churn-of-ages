@@ -1,6 +1,7 @@
 package com.churnofages.rules.rival;
 
 import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.model.ForgeLine;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -37,6 +38,8 @@ import static com.churnofages.rules.rival.BuildStep.raise;
  * @param sprintWindow        meter points before the chapter's treasure where it starts to sprint
  * @param sprintMatch         how hard it pulls compared with the player's pull while sprinting,
  *                            ignoring {@code leadCap}, to win the first raid window
+ * @param forgeOrder          the forge lines it works through once its forge stands, a level each time
+ *                            a line comes up: weapons 1, armour 1, weapons 2, armour 2 on normal
  */
 public record RivalPacing(
         Duration turnInterval,
@@ -53,9 +56,20 @@ public record RivalPacing(
         int maxCatchUpTurns,
         double raiderShare,
         double sprintWindow,
-        double sprintMatch) {
+        double sprintMatch,
+        List<ForgeLine> forgeOrder) {
+
+    /** Pacing with no forge upgrades. */
+    public RivalPacing(Duration turnInterval, Duration turnJitter, List<BuildStep> buildOrder, double armyFillShare,
+                       double minDefenseShare, double slingerShare, int maxBatch, long grainReserve, double pullMatch,
+                       int minWorkers, double leadCap, int maxCatchUpTurns, double raiderShare, double sprintWindow,
+                       double sprintMatch) {
+        this(turnInterval, turnJitter, buildOrder, armyFillShare, minDefenseShare, slingerShare, maxBatch, grainReserve,
+                pullMatch, minWorkers, leadCap, maxCatchUpTurns, raiderShare, sprintWindow, sprintMatch, List.of());
+    }
 
     public RivalPacing {
+        forgeOrder = List.copyOf(forgeOrder);
         buildOrder = List.copyOf(buildOrder);
         if (turnInterval.isZero() || turnInterval.isNegative()) {
             throw new IllegalArgumentException("Rival turns need a positive interval");
@@ -72,11 +86,11 @@ public record RivalPacing(
     public static RivalPacing standard(Difficulty difficulty) {
         return switch (difficulty) {
             case EASY -> new RivalPacing(Duration.ofMinutes(3), Duration.ofSeconds(45), CHAPTER_ONE_ORDER,
-                    0.5, 0.2, 0.3, 5, 120, 0.7, 1, 0, 2_000, 0, 0, 0.7);
+                    0.5, 0.2, 0.3, 5, 120, 0.7, 1, 0, 2_000, 0, 0, 0.7, EASY_FORGE);
             case NORMAL -> new RivalPacing(Duration.ofMinutes(2), Duration.ofSeconds(30), CHAPTER_ONE_ORDER,
-                    0.75, 0.25, 0.4, 8, 90, 1.0, 1, 150, 2_000, 0, 0, 1.0);
+                    0.75, 0.25, 0.4, 8, 90, 1.0, 1, 150, 2_000, 0, 0, 1.0, NORMAL_FORGE);
             case HARD -> new RivalPacing(Duration.ofSeconds(90), Duration.ofSeconds(20), CHAPTER_ONE_ORDER,
-                    1.0, 0.35, 0.5, 10, 60, 1.2, 2, 400, 2_000, 0, 0, 1.2);
+                    1.0, 0.35, 0.5, 10, 60, 1.2, 2, 400, 2_000, 0, 0, 1.2, HARD_FORGE);
         };
     }
 
@@ -87,8 +101,9 @@ public record RivalPacing(
      * to win the first raid window. From chapter three it builds a ritual ground for tapas. It
      * doesn't sprint in chapter three, since the poison can't be claimed, and sprints again for
      * Airavata in chapter four. From chapter four it builds a siege workshop and then its ring of
-     * walls ({@link #CHAPTER_FOUR_STEPS}). It sprints before every later treasure too, the Kalpavriksha
-     * in chapter six included. Chapter one is unchanged.
+     * walls ({@link #CHAPTER_FOUR_STEPS}). From chapter six it digs ore and builds a forge
+     * ({@link #CHAPTER_SIX_STEPS}), then forges its lines in {@link #forgeOrder()}. It sprints before
+     * every later treasure too, the Kalpavriksha in chapter six included. Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
@@ -106,10 +121,13 @@ public record RivalPacing(
         if (chapter >= 4) {
             order.addAll(CHAPTER_FOUR_STEPS);
         }
+        if (chapter >= 6) {
+            order.addAll(CHAPTER_SIX_STEPS);
+        }
         // Nothing can be claimed from the poison in chapter three, so there is no window to sprint for.
         double sprint = chapter == 3 ? pullMatch : pullMatch + 0.3;
         return new RivalPacing(turnInterval, turnJitter, order, armyFillShare, minDefenseShare, slingerShare, maxBatch,
-                grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint);
+                grainReserve, pullMatch, minWorkers, leadCap, maxCatchUpTurns, 1.0 / 3, 500, sprint, forgeOrder);
     }
 
     /**
@@ -163,4 +181,24 @@ public record RivalPacing(
             BuildStep.ring(1),
             raise(BuildingType.SIEGE_WORKSHOP, 1, 2),
             BuildStep.ring(2));
+
+    /**
+     * Placeholder chapter-six steps: an ore pit, the forge, then a second ore pit. Both need a
+     * level 3 Sabha, which the chapter-one order reaches.
+     */
+    public static final List<BuildStep> CHAPTER_SIX_STEPS = List.of(
+            build(BuildingType.ORE_PIT, 1),
+            build(BuildingType.FORGE, 1),
+            build(BuildingType.ORE_PIT, 2));
+
+    /** Easy stops at level 1 of each forge line. */
+    public static final List<ForgeLine> EASY_FORGE = List.of(ForgeLine.WEAPONS, ForgeLine.ARMOR);
+
+    /** Normal goes on to level 2 of each. */
+    public static final List<ForgeLine> NORMAL_FORGE = List.of(ForgeLine.WEAPONS, ForgeLine.ARMOR, ForgeLine.WEAPONS,
+            ForgeLine.ARMOR);
+
+    /** Hard adds weapons 3. */
+    public static final List<ForgeLine> HARD_FORGE = List.of(ForgeLine.WEAPONS, ForgeLine.ARMOR, ForgeLine.WEAPONS,
+            ForgeLine.ARMOR, ForgeLine.WEAPONS);
 }

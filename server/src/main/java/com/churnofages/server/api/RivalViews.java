@@ -119,6 +119,8 @@ public final class RivalViews {
                 case REARRANGE -> "Moved " + m.count() + " " + plural("building", m.count()) + " to make room for a ring of walls";
                 case WALLS -> "Started a run of " + m.count() + " " + plural("wall", m.count()) + " in its ring";
                 case RAISE_WALLS -> "Started raising " + m.count() + " " + plural("wall", m.count()) + " to level " + m.level();
+                case FORGE_WEAPONS -> "Started forging weapons level " + m.level();
+                case FORGE_ARMOR -> "Started forging armour level " + m.level();
             };
             return new RivalMoveView(m.at(), m.kind(), text);
         }
