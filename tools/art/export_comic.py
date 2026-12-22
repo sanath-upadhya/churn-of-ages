@@ -140,7 +140,7 @@ def raid_drawings(d):
     d['svarbhanu-disguised.svg'] = S.svarbhanu_disguised
 
 
-SECTIONS = [camp_drawings]
+SECTIONS = [camp_drawings, fighter_drawings]
 STORY_CARDS = False
 
 
