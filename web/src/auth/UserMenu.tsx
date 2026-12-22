@@ -3,7 +3,7 @@ import { useSession } from '@sanath-upadhya/auth';
 import { session, usernameOf } from './session';
 import { api } from '../api';
 import { artUrl, useArtStyle } from '../game/artStyleStore';
-import { readyArtStyles, type ArtStyleId } from '../game/artStyles';
+import { ART_STYLES, readyArtStyles, type ArtStyleId } from '../game/artStyles';
 import { styleChangeNote } from '../game/styleNote';
 
 /** How long the note after switching styles stays up, in milliseconds. */
@@ -11,7 +11,8 @@ const NOTE_MS = 3500;
 
 /**
  * A round user button that opens a small menu: who is signed in, the art style the game is drawn
- * in (once there is more than one to pick), and Sign out. It closes when the button is pressed
+ * in (once there is more than one to pick), and Sign out. Every style has a tile, three across;
+ * a style whose art isn't finished yet shows "Coming soon" and can't be picked. It closes when the button is pressed
  * again, on a click anywhere else, or with Escape. Up and down arrows move between its items.
  *
  * raidActive: a raid is under way, which keeps the style it started in until it ends.
@@ -20,7 +21,7 @@ export function UserMenu({ raidActive = false }: { raidActive?: boolean }) {
   const token = useSession((s) => s.token);
   const username = usernameOf(token);
   const style = useArtStyle((s) => s.style);
-  const styles = readyArtStyles();
+  const pickable = readyArtStyles();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -38,7 +39,7 @@ export function UserMenu({ raidActive = false }: { raidActive?: boolean }) {
   const choose = (next: ArtStyleId) => {
     if (next === style) return;
     useArtStyle.getState().setStyle(next);
-    setNote(styleChangeNote(styles.find((s) => s.id === next)?.name ?? next, raidActive));
+    setNote(styleChangeNote(pickable.find((s) => s.id === next)?.name ?? next, raidActive));
     // Saved to the account so it follows the player; if that fails, this browser still keeps it.
     api.saveSettings({ artStyle: next }).catch(() => {
       setNote('Saved on this computer only, since the server could not be reached.');
@@ -97,24 +98,40 @@ export function UserMenu({ raidActive = false }: { raidActive?: boolean }) {
             <span className="user-dropdown-name">{username ?? 'Unknown player'}</span>
           </div>
           <hr role="separator" />
-          {styles.length > 1 && (
+          {pickable.length > 1 && (
             <>
               <div className="art-style-section" role="group" aria-labelledby={`${menuId}-style`}>
                 <span className="user-dropdown-label" id={`${menuId}-style`}>Art style</span>
                 <div className="art-style-tiles">
-                  {styles.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={s.id === style}
-                      className={`art-style-tile${s.id === style ? ' chosen' : ''}`}
-                      onClick={() => choose(s.id)}
-                    >
-                      <img src={artUrl('sabha-0.svg', s.id)} alt="" width={72} height={74} />
-                      <span>{s.name}</span>
-                    </button>
-                  ))}
+                  {ART_STYLES.map((s) =>
+                    s.ready ? (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={s.id === style}
+                        className={`art-style-tile${s.id === style ? ' chosen' : ''}`}
+                        onClick={() => choose(s.id)}
+                      >
+                        <img src={artUrl('sabha-0.svg', s.id)} alt="" width={72} height={74} />
+                        <span>{s.name}</span>
+                      </button>
+                    ) : (
+                      // Still focusable, so the arrow keys pass over it, but it does nothing.
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={false}
+                        aria-disabled="true"
+                        aria-label={`${s.name}, coming soon`}
+                        className="art-style-tile coming-soon"
+                      >
+                        <span className="art-style-soon" aria-hidden="true">Coming soon</span>
+                        <span>{s.name}</span>
+                      </button>
+                    ),
+                  )}
                 </div>
                 <p className="art-style-hint">
                   {raidActive

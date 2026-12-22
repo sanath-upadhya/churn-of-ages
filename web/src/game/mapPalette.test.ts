@@ -26,3 +26,8 @@ test('Mysore painting paints a sage ground and a deep green sea with gold waves'
   assert.equal(mapPalette('mysore').sea, 0x3f6458);
   assert.equal(mapPalette('mysore').wave, 0xc8a44e);
 });
+
+test('comic book and Thangka paint Pattachitra\'s map until their art tasks give them colours', () => {
+  if (!MAP_PALETTES.comic) assert.deepEqual(mapPalette('comic'), mapPalette('pattachitra'));
+  if (!MAP_PALETTES.thangka) assert.deepEqual(mapPalette('thangka'), mapPalette('pattachitra'));
+});
