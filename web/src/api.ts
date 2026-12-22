@@ -30,7 +30,15 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** The player's own settings, saved on their account (GET/PUT /api/settings). */
+export interface SettingsView {
+  artStyle: string;
+}
+
 export const api = {
+  settings: () => request<SettingsView>('/api/settings'),
+  saveSettings: (settings: SettingsView) =>
+    request<SettingsView>('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
   catalog: () => request<CatalogView>('/api/catalog'),
   state: () => request<StateView>('/api/state'),
   placeBuilding: (buildingType: BuildingType, x: number, y: number) =>

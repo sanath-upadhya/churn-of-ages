@@ -12,6 +12,8 @@ import { ChurnMeter } from './churn/ChurnMeter';
 import { RopePostPanel } from './churn/RopePostPanel';
 import { RivalPanel } from './rival/RivalPanel';
 import { UserMenu } from './auth/UserMenu';
+import { useArtStyle } from './game/artStyleStore';
+import { useSavedArtStyle } from './game/useSavedArtStyle';
 import { useRaid } from './raid/useRaid';
 import type { RaidTarget } from './raid/types';
 import { useChapter } from './chapter/useChapter';
@@ -45,6 +47,9 @@ const RaidScreen = lazy(() => import('./raid/RaidScreen').then((m) => ({ default
 const ReplayScreen = lazy(() => import('./chapter/ReplayScreen').then((m) => ({ default: m.ReplayScreen })));
 
 export function App() {
+  // The art style saved on the player's account; the camp map redraws when it changes.
+  useSavedArtStyle();
+  const artStyle = useArtStyle((s) => s.style);
   const [catalog, setCatalog] = useState<CatalogView | null>(null);
   const [state, setState] = useState<StateView | null>(null);
   const [events, setEvents] = useState<EventView[]>([]);
@@ -287,7 +292,7 @@ export function App() {
         </div>
         <div className="top-right">
           <ResourceBar camp={state.camp} nowMs={nowMs} />
-          <UserMenu />
+          <UserMenu raidActive={raidActive} />
         </div>
       </header>
       {replay ? (
@@ -350,6 +355,7 @@ export function App() {
             <div className="map-frame">
               <Suspense fallback={<div className="camp-map-space"><p className="loading">Drawing the island…</p></div>}>
                 <CampMap
+                  key={artStyle}
                   view={sceneView}
                   onTileClick={onTileClick}
                   onWallRun={onWallRun}

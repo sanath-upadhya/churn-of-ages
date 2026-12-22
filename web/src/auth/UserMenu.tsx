@@ -1,23 +1,54 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSession } from '@sanath-upadhya/auth';
 import { session, usernameOf } from './session';
+import { api } from '../api';
+import { artUrl, useArtStyle } from '../game/artStyleStore';
+import { readyArtStyles, type ArtStyleId } from '../game/artStyles';
+import { styleChangeNote } from '../game/styleNote';
+
+/** How long the note after switching styles stays up, in milliseconds. */
+const NOTE_MS = 3500;
 
 /**
- * A round user button that opens a small menu: who is signed in, and Sign out. It closes when
- * the button is pressed again, on a click anywhere else, or with Escape.
+ * A round user button that opens a small menu: who is signed in, the art style the game is drawn
+ * in (once there is more than one to pick), and Sign out. It closes when the button is pressed
+ * again, on a click anywhere else, or with Escape. Up and down arrows move between its items.
+ *
+ * raidActive: a raid is under way, which keeps the style it started in until it ends.
  */
-export function UserMenu() {
+export function UserMenu({ raidActive = false }: { raidActive?: boolean }) {
   const token = useSession((s) => s.token);
   const username = usernameOf(token);
+  const style = useArtStyle((s) => s.style);
+  const styles = readyArtStyles();
   const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const signOutRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
   useEffect(() => {
+    if (!note) return;
+    const timer = window.setTimeout(() => setNote(null), NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [note]);
+
+  const choose = (next: ArtStyleId) => {
+    if (next === style) return;
+    useArtStyle.getState().setStyle(next);
+    setNote(styleChangeNote(styles.find((s) => s.id === next)?.name ?? next, raidActive));
+    // Saved to the account so it follows the player; if that fails, this browser still keeps it.
+    api.saveSettings({ artStyle: next }).catch(() => {
+      setNote('Saved on this computer only, since the server could not be reached.');
+    });
+  };
+
+  useEffect(() => {
     if (!open) return;
-    signOutRef.current?.focus();
+    const checked = dropdownRef.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]');
+    (checked ?? signOutRef.current)?.focus();
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -28,6 +59,13 @@ export function UserMenu() {
       } else if (event.key === 'Tab') {
         // Tabbing away closes the menu rather than leaving it open behind.
         setOpen(false);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const items = Array.from(dropdownRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
+        if (items.length === 0) return;
+        event.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        items[(at + step + items.length) % items.length].focus();
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -53,12 +91,40 @@ export function UserMenu() {
         <UserIcon />
       </button>
       {open && (
-        <div className="user-dropdown" id={menuId} role="menu" aria-label="Account">
+        <div className="user-dropdown" id={menuId} role="menu" aria-label="Account" ref={dropdownRef}>
           <div className="user-dropdown-who" role="none">
             <span className="user-dropdown-label">Signed in as</span>
             <span className="user-dropdown-name">{username ?? 'Unknown player'}</span>
           </div>
           <hr role="separator" />
+          {styles.length > 1 && (
+            <>
+              <div className="art-style-section" role="group" aria-labelledby={`${menuId}-style`}>
+                <span className="user-dropdown-label" id={`${menuId}-style`}>Art style</span>
+                <div className="art-style-tiles">
+                  {styles.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={s.id === style}
+                      className={`art-style-tile${s.id === style ? ' chosen' : ''}`}
+                      onClick={() => choose(s.id)}
+                    >
+                      <img src={artUrl('sabha-0.svg', s.id)} alt="" width={72} height={74} />
+                      <span>{s.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="art-style-hint">
+                  {raidActive
+                    ? 'Your raid keeps its look. A new style shows when it ends.'
+                    : 'Changes only the drawings. Saved to your account.'}
+                </p>
+              </div>
+              <hr role="separator" />
+            </>
+          )}
           <button
             type="button"
             ref={signOutRef}
@@ -72,6 +138,11 @@ export function UserMenu() {
             <SignOutIcon />
             Sign out
           </button>
+        </div>
+      )}
+      {note && (
+        <div className="art-style-note" role="status">
+          {note}
         </div>
       )}
     </div>

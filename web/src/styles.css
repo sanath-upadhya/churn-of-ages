@@ -280,3 +280,25 @@ button.secondary:hover:not(:disabled) { background: #3a4b80; }
 .forge-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .forge-working { font-size: 13px; color: #a64b14; font-weight: 600; }
 .forge-done { font-size: 13px; color: var(--leaf); font-weight: 600; }
+
+/* The art style picker in the user menu, and the note after switching. */
+.art-style-section { display: grid; gap: 8px; padding: 2px 14px 10px; }
+.art-style-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+button.art-style-tile {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 6px;
+  background: var(--paper); color: var(--ink); border: 2px solid #c9b48c; border-radius: 6px;
+  box-shadow: none; font-size: 14px; font-weight: 600;
+}
+button.art-style-tile img { display: block; width: 72px; height: 74px; object-fit: contain; }
+button.art-style-tile:hover:not(:disabled) { background: #fbe3a9; }
+button.art-style-tile.chosen,
+button.art-style-tile.chosen:hover:not(:disabled) { background: #f3e1b5; border-color: var(--red); }
+button.art-style-tile:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+button.art-style-tile:active:not(:disabled) { transform: none; box-shadow: none; }
+.art-style-hint { margin: 0; max-width: 280px; font-size: 13px; color: #3a2e24; }
+.user-dropdown:has(.art-style-section) { min-width: 300px; }
+.art-style-note {
+  position: fixed; left: 24px; bottom: 24px; z-index: 60; padding: 8px 16px;
+  background: var(--indigo); color: var(--cream); border: 2px solid var(--ink); border-radius: 18px;
+  box-shadow: 3px 3px 0 var(--ink); font-weight: 600;
+}
