@@ -10,7 +10,7 @@ export const ART_STYLES = [
   { id: 'pattachitra', name: 'Pattachitra', ready: true },
   { id: 'warli', name: 'Warli', ready: true },
   { id: 'gond', name: 'Gond', ready: true },
-  { id: 'mysore', name: 'Mysore painting', ready: false },
+  { id: 'mysore', name: 'Mysore painting', ready: true },
 ] as const;
 
 export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
