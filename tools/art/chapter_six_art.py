@@ -133,22 +133,29 @@ def anvil(c, s=1.0):
     return ''.join(out)
 
 
-def forge(lit=True, frame=0):
+def forge(lit=True, frame=0, asura=False):
     """The forge (karmara shala, 2 x 2): a brick smithy with a tiled half-roof, a glowing hearth
-    under a tall chimney, leather bellows, an anvil out front and a rack of spears and shields."""
+    under a tall chimney, leather bellows, an anvil out front and a rack of spears and shields.
+    The asuras' forge is built of basalt under a maroon roof with bone fangs, with horns on its
+    front posts and a rack of iron maces."""
     out = []
-    out.append(Box(0.06, 0.06, 1.88, 1.88, 0, 3).draw('#d9c39a', '#b9a072', '#9d865a', sw=1.5))
-    # The back and right walls in brick.
+    if asura:
+        out.append(Box(0.06, 0.06, 1.88, 1.88, 0, 3).draw(S.ASURA_GROUND, '#c2a878', '#a68d5e', sw=1.5))
+        wl, wm, wd = BASALT_T, BASALT_L, BASALT_R
+    else:
+        out.append(Box(0.06, 0.06, 1.88, 1.88, 0, 3).draw('#d9c39a', '#b9a072', '#9d865a', sw=1.5))
+        wl, wm, wd = BRICK_L, BRICK, BRICK_D
+    # The back and right walls in brick (basalt for the asuras).
     back = Box(0.2, 0.2, 1.6, 0.35, 3, 30)
-    out.append(back.draw(BRICK_L, BRICK, BRICK_D, sw=1.6))
+    out.append(back.draw(wl, wm, wd, sw=1.6))
     side = Box(1.45, 0.2, 0.35, 1.25, 3, 30)
-    out.append(side.draw(BRICK_L, BRICK, BRICK_D, sw=1.6))
+    out.append(side.draw(wl, wm, wd, sw=1.6))
     for v in (9, 16, 23):
-        out.append(line(side.R(0.05, v), side.R(1.2, v), BRICK_D, 0.8))
-        out.append(line(side.L(0.02, v), side.L(0.33, v), BRICK_D, 0.8))
+        out.append(line(side.R(0.05, v), side.R(1.2, v), wd, 0.8))
+        out.append(line(side.L(0.02, v), side.L(0.33, v), wd, 0.8))
     # The hearth against the back wall, glowing.
     h = Box(0.3, 0.6, 0.7, 0.45, 3, 14)
-    out.append(h.draw('#3b2a22', BRICK, BRICK_D, sw=1.4))
+    out.append(h.draw('#3b2a22', wm, wd, sw=1.4))
     mouth = [h.L(0.15, 3), h.L(0.55, 3), h.L(0.55, 10), h.L(0.15, 10)]
     out.append(poly(mouth, HEARTH if lit else '#4a3a30', sw=1.1))
     if lit:
@@ -157,7 +164,7 @@ def forge(lit=True, frame=0):
         out.append(C.flame((top[0], top[1] + 2), 0.55 if frame == 0 else 0.62))
     # The chimney rises from the back corner.
     ch = Box(0.32, 0.25, 0.42, 0.38, 30, 62)
-    out.append(ch.draw('#c8714a', BRICK, BRICK_D, sw=1.5))
+    out.append(ch.draw(wl, wm, wd, sw=1.5))
     cap = ch.T(0.21, 0.19, 2)
     for k in range(3):
         cx = cap[0] + (k * 4 if frame == 0 else k * 3) - 2
@@ -165,13 +172,20 @@ def forge(lit=True, frame=0):
         out.append(circle((cx, cy), 3.2 + k * 1.4, '#cfc7bc' if lit else '#e4ded4', '#8e8577', 1.1, extra='fill-opacity="0.85"'))
     # The half roof over the front: ochre tiles with teeth.
     roof = Box(0.12, 0.12, 1.76, 1.0, 30, 35)
-    out.append(roof.draw(OCHRE, RED, RED_D, sw=1.6))
-    for face in 'LR':
-        out.append(roof.teeth(face, 30, 33.5, 3, CREAM, sw=0.7))
-    # Front posts.
+    if asura:
+        out.append(roof.draw(S.MAROON_L, S.MAROON, S.MAROON_D, sw=1.6))
+        for face in 'LR':
+            out.append(S.fangs(roof, face, 30, 26, 3))
+    else:
+        out.append(roof.draw(OCHRE, RED, RED_D, sw=1.6))
+        for face in 'LR':
+            out.append(roof.teeth(face, 30, 33.5, 3, CREAM, sw=0.7))
+    # Front posts (soot-black with horns for the asuras).
     for gx, gy in ((0.2, 1.1), (1.8, 1.1)):
         a_, b_ = P(gx, gy, 3), P(gx, gy, 30)
-        out.append(line(a_, b_, INK, 4.4) + line(a_, b_, TIMBER, 2.8))
+        out.append(line(a_, b_, INK, 4.4) + line(a_, b_, Z.SOOT_WOOD if asura else TIMBER, 2.8))
+    if asura:
+        out.append(S.horn(P(0.12, 0.12, 35), -1, 11, 3.5) + S.horn(P(1.88, 0.12, 35), 1, 11, 3.5))
     # Bellows beside the hearth.
     bw = P(1.1, 0.95, 4)
     out.append(path(f'M{f(bw[0] - 10)},{f(bw[1])} Q{f(bw[0])},{f(bw[1] - 12)} {f(bw[0] + 10)},{f(bw[1])} Q{f(bw[0])},{f(bw[1] + 5)} {f(bw[0] - 10)},{f(bw[1])} Z',
@@ -184,9 +198,13 @@ def forge(lit=True, frame=0):
     rk = P(1.75, 1.55, 3)
     for k in range(3):
         sx = rk[0] - 10 + k * 7
-        out.append(line((sx, rk[1]), (sx + 2, rk[1] - 30), INK, 2.6) + line((sx, rk[1]), (sx + 2, rk[1] - 30), TIMBER_L, 1.3))
-        out.append(poly([(sx + 2, rk[1] - 30), (sx + 0, rk[1] - 36), (sx + 4, rk[1] - 36)], STEEL, sw=0.9))
-    out.append(shield((rk[0] + 6, rk[1] - 10), 0.7))
+        if asura:
+            out.append(line((sx, rk[1]), (sx + 2, rk[1] - 28), INK, 2.6) + line((sx, rk[1]), (sx + 2, rk[1] - 28), SOOT_L, 1.3))
+            out.append(circle((sx + 2, rk[1] - 31), 3.4, S.IRON, INK, 1.0))
+        else:
+            out.append(line((sx, rk[1]), (sx + 2, rk[1] - 30), INK, 2.6) + line((sx, rk[1]), (sx + 2, rk[1] - 30), TIMBER_L, 1.3))
+            out.append(poly([(sx + 2, rk[1] - 30), (sx + 0, rk[1] - 36), (sx + 4, rk[1] - 36)], STEEL, sw=0.9))
+    out.append(shield((rk[0] + 6, rk[1] - 10), 0.7, rim=S.BONE, face=S.MAROON) if asura else shield((rk[0] + 6, rk[1] - 10), 0.7))
     return ''.join(out)
 
 

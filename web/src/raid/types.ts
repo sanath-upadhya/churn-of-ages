@@ -1,5 +1,5 @@
 /** What the raid endpoints send back. Mirrors the server's RaidViews. */
-import type { BuildingType, UnitType } from '../types';
+import type { BuildingType, ForgeView, UnitType } from '../types';
 
 /** Any unit in a battle, the rival's asura troops included. */
 export type BattleUnitType = UnitType | 'DANAVA_WARRIOR' | 'DAITYA_SLINGER' | 'NIGHT_RAIDER' | 'ASHMA_YANTRA';
@@ -136,6 +136,8 @@ export interface RaidView {
   lootTimber: number;
   lootTapas: number;
   lootOre?: number;
+  /** The raider's forge levels, from chapter six: they make its troops and siege units stronger. */
+  raiderForge?: ForgeView;
   fighters: FighterView[];
   structures: StructureView[];
   /** Tiles of the camp under Halahala; troops of either side on them lose hitpoints. Missing before chapter three. */

@@ -174,7 +174,15 @@ public final class BuildingCatalog {
                                 orePit(1, 600, 900, Duration.ofMinutes(10), 120),
                                 orePit(2, 1_400, 2_000, Duration.ofMinutes(25), 240),
                                 orePit(3, 3_000, 4_200, Duration.ofMinutes(50), 400)),
-                        List.of(0, 0, 2))));
+                        List.of(0, 0, 2)),
+                new BuildingSpec(BuildingType.FORGE, "Forge",
+                        "Forges better weapons and armour for all your troops, one job at a time. Needs a level 3 Sabha.",
+                        2, 2,
+                        List.of(
+                                new LevelSpec(1, new Cost(1_000, 1_500), Duration.ofMinutes(15), 0, 0, 0),
+                                new LevelSpec(2, new Cost(2_200, 3_000, 0, 300), Duration.ofMinutes(35), 0, 0, 0),
+                                new LevelSpec(3, new Cost(4_500, 5_500, 0, 800), Duration.ofMinutes(70), 0, 0, 0)),
+                        List.of(0, 0, 1))));
     }
 
     private static LevelSpec level(int level, long grain, long timber, Duration time,

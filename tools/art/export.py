@@ -109,6 +109,8 @@ def main():
     # Chapter six: the ore pits, deva and asura, on the same 2 x 2 footprint.
     art['ore-pit'] = building('ore-pit', K.ore_pit(2), 2, 2, 70)
     art['asura-ore-pit'] = building('asura-ore-pit', K.ore_pit(2, asura=True), 2, 2, 70)
+    art['forge'] = building('forge', K.forge(), 2, 2, 100)
+    art['asura-forge'] = building('asura-forge', K.forge(asura=True), 2, 2, 100)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 

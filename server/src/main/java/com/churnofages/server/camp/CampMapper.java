@@ -88,7 +88,18 @@ public final class CampMapper {
                 doc.queue() == null ? List.of() : doc.queue().stream()
                         .map(b -> new TrainingBatch(b.id(), b.type(), b.count(), b.delivered(), b.startsAt(), b.finishesAt()))
                         .toList(),
-                doc.nextBatchNumber() < 1 ? 1 : doc.nextBatchNumber());
+                doc.nextBatchNumber() < 1 ? 1 : doc.nextBatchNumber(),
+                toForge(doc.forge()));
+    }
+
+    public static com.churnofages.rules.model.Forge toForge(CampDocument.ForgeDoc d) {
+        return d == null ? com.churnofages.rules.model.Forge.NONE
+                : new com.churnofages.rules.model.Forge(d.weapons(), d.armor(), d.job(), d.jobFinishesAt());
+    }
+
+    public static CampDocument.ForgeDoc toForgeDoc(com.churnofages.rules.model.Forge f) {
+        return f == null || f.equals(com.churnofages.rules.model.Forge.NONE) ? null
+                : new CampDocument.ForgeDoc(f.weapons(), f.armor(), f.job(), f.jobFinishesAt());
     }
 
     private static ArmyDoc toArmyDoc(Army army) {
@@ -100,6 +111,6 @@ public final class CampMapper {
                 army.queue().stream()
                         .map(b -> new BatchDoc(b.id(), b.type(), b.count(), b.delivered(), b.startsAt(), b.finishesAt()))
                         .toList(),
-                army.nextBatchNumber());
+                army.nextBatchNumber(), toForgeDoc(army.forge()));
     }
 }

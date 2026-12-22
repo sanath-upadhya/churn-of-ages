@@ -4,6 +4,7 @@ import { clock, dropCount, inDropZone, secondsLeft } from './dropZone';
 import { isSealMap, isSnareMap, snaresCut } from '../chapter/shore';
 import { astraCard } from './astra';
 import type { LossView, RaidInputBody, RaidTool, RaidView } from './types';
+import { forgeNote } from '../game/forge';
 import './raid.css';
 
 interface Props {
@@ -152,6 +153,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
       <div className="raid-tray" role="toolbar" aria-label="Raid tray">
         {raid.troops.map((t) => {
           const picked = tool?.kind === 'troop' && tool.unit === t.type;
+          const forged = forgeNote(raid.raiderForge);
           return (
             <button
               type="button"
@@ -166,6 +168,7 @@ export function RaidScreen({ raid, busy, serverNow, send, onBackToCamp, onMessag
                 {t.remaining} of {t.brought} left
               </span>
               <span className="raid-card-note">{dropCount(t.remaining, raid.maxDrop)} a click</span>
+              {forged && <span className="raid-card-forge">{forged}</span>}
             </button>
           );
         })}

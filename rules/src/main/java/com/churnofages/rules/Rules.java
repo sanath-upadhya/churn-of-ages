@@ -3,12 +3,14 @@ package com.churnofages.rules;
 
 import com.churnofages.rules.RuleViolation.Reason;
 import com.churnofages.rules.catalog.BuildingCatalog;
+import com.churnofages.rules.catalog.ForgeCatalog;
 import com.churnofages.rules.catalog.UnitCatalog;
 import com.churnofages.rules.catalog.BuildingSpec;
 import com.churnofages.rules.catalog.LevelSpec;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.command.CancelTraining;
 import com.churnofages.rules.command.Command;
+import com.churnofages.rules.command.ForgeUpgrade;
 import com.churnofages.rules.command.MoveBuilding;
 import com.churnofages.rules.command.PlaceBuilding;
 import com.churnofages.rules.command.PlaceWallRun;
@@ -17,6 +19,8 @@ import com.churnofages.rules.command.TrainUnits;
 import com.churnofages.rules.command.UpgradeBuilding;
 import com.churnofages.rules.event.BuildingMoved;
 import com.churnofages.rules.event.BuildingPlaced;
+import com.churnofages.rules.event.ForgeFinished;
+import com.churnofages.rules.event.ForgeStarted;
 import com.churnofages.rules.event.GameEvent;
 import com.churnofages.rules.event.UpgradeStarted;
 import com.churnofages.rules.event.WallsPlaced;
@@ -26,6 +30,7 @@ import com.churnofages.rules.model.BuildingType;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Cost;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.rules.model.Forge;
 import com.churnofages.rules.model.Resource;
 import com.churnofages.rules.model.ResourceStock;
 
@@ -54,6 +59,7 @@ public final class Rules {
     private final UnitCatalog unitCatalog;
     private final Settler settler;
     private final Training training;
+    private final ForgeCatalog forgeCatalog = ForgeCatalog.standard();
 
     public Rules(BuildingCatalog catalog) {
         this(catalog, UnitCatalog.standard());
@@ -64,6 +70,11 @@ public final class Rules {
         this.unitCatalog = unitCatalog;
         this.settler = new Settler(catalog);
         this.training = new Training(unitCatalog);
+    }
+
+    /** What the forge's work costs and gives. */
+    public ForgeCatalog forgeCatalog() {
+        return forgeCatalog;
     }
 
     public BuildingCatalog catalog() {
@@ -93,13 +104,23 @@ public final class Rules {
     public CommandResult settle(Camp camp, Instant now) {
         CommandResult built = settler.settle(camp, now);
         CommandResult trained = training.settle(built.camp(), now);
-        if (trained.events().isEmpty()) {
-            return built;
+        Camp current = trained.camp();
+        Forge forge = current.army().forge();
+        ForgeFinished forged = null;
+        if (forge.busy() && !forge.jobFinishesAt().isAfter(now)) {
+            forged = new ForgeFinished(forge.jobFinishesAt(), forge.job(), forge.nextLevel(forge.job()));
+            current = current.withArmy(current.army().withForge(forge.finished()));
+        }
+        if (trained.events().isEmpty() && forged == null) {
+            return new CommandResult(current, built.events());
         }
         List<GameEvent> events = new ArrayList<>(built.events());
         events.addAll(trained.events());
+        if (forged != null) {
+            events.add(forged);
+        }
         events.sort(Comparator.comparing(GameEvent::at));
-        return new CommandResult(trained.camp(), events);
+        return new CommandResult(current, events);
     }
 
     /**
@@ -156,8 +177,42 @@ public final class Rules {
             case PlaceWallRun run -> placeWallRun(settled.camp(), run, now, events);
             case RaiseWalls raise -> raiseWalls(settled.camp(), raise, now, events);
             case MoveBuilding move -> move(settled.camp(), move, now, events);
+            case ForgeUpgrade forge -> forge(settled.camp(), forge, now, events);
         };
         return new CommandResult(result, events);
+    }
+
+    /**
+     * Sets the forge to work on the next level of a line. It needs a finished forge, works on one
+     * job at a time, and a line can't go past the forge's own level.
+     */
+    private Camp forge(Camp camp, ForgeUpgrade command, Instant now, List<GameEvent> events) {
+        int forgeLevel = camp.buildings().stream().filter(b -> b.type() == BuildingType.FORGE)
+                .mapToInt(Building::level).max().orElse(0);
+        if (forgeLevel < 1) {
+            throw new RuleViolation(Reason.NO_FORGE, "Build a forge first");
+        }
+        Forge forge = camp.army().forge();
+        if (forge.busy()) {
+            throw new RuleViolation(Reason.FORGE_BUSY, "The forge is already at work");
+        }
+        int toLevel = forge.nextLevel(command.line());
+        if (toLevel > forgeCatalog.maxLevel()) {
+            throw new RuleViolation(Reason.MAX_LEVEL, "That line is already at its highest level");
+        }
+        if (toLevel > forgeLevel) {
+            throw new RuleViolation(Reason.FORGE_TOO_LOW, "Raise the forge to level " + toLevel + " first");
+        }
+        ForgeCatalog.ForgeLevel level = forgeCatalog.level(toLevel);
+        Camp paid = spend(camp, level.cost());
+        Instant finishesAt = now.plus(forgeTime(camp, level));
+        events.add(new ForgeStarted(now, command.line(), toLevel, finishesAt));
+        return paid.withArmy(paid.army().withForge(forge.started(command.line(), finishesAt)));
+    }
+
+    /** How long the forge works on a level for this camp. */
+    private java.time.Duration forgeTime(Camp camp, ForgeCatalog.ForgeLevel level) {
+        return level.time();
     }
 
     private Camp place(Camp camp, PlaceBuilding command, Instant now, List<GameEvent> events) {

@@ -6,7 +6,8 @@ package com.churnofages.rules.model;
  * dais, where the seven-headed horse stands, and the asura snare stakes that hold it: like the
  * altar, they stand only on a treasure raid's map. The ritual ground, which makes and stores
  * tapas, comes with chapter three. The siege workshop, which builds siege units, comes with
- * chapter four. The ore pit, which digs ore, comes with chapter six.
+ * chapter four. The ore pit, which digs ore, and the forge, which arms troops better, come with
+ * chapter six.
  */
 public enum BuildingType {
     SABHA,
@@ -42,5 +43,7 @@ public enum BuildingType {
     /** The thorn hedge's one gate. */
     THORN_GATE,
     /** Digs ore (chapter six). A 2 x 2 quarry, two a camp, from a level 3 Sabha. */
-    ORE_PIT
+    ORE_PIT,
+    /** Forges better weapons and armour for every troop (chapter six). 2 x 2, one a camp, from a level 3 Sabha. */
+    FORGE
 }

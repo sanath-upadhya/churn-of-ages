@@ -52,7 +52,11 @@ public class CampDocument {
     }
 
     /** Units keyed by unit type name: GUARDIAN, SKY_ARCHER. */
-    public record ArmyDoc(Map<String, Integer> units, List<BatchDoc> queue, long nextBatchNumber) {
+    public record ArmyDoc(Map<String, Integer> units, List<BatchDoc> queue, long nextBatchNumber, ForgeDoc forge) {
+    }
+
+    /** What the camp's forge has done (chapter six); null for camps saved before it. */
+    public record ForgeDoc(int weapons, int armor, com.churnofages.rules.model.ForgeLine job, Instant jobFinishesAt) {
     }
 
     public record BatchDoc(String id, UnitType type, int count, int delivered, Instant startsAt, Instant finishesAt) {

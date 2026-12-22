@@ -50,6 +50,8 @@ public class RaidDocument {
     private Boolean raiderTree;
     /** The champion's astra blasts and what extra ones cost. Missing on raids from before chapter five: one free blast. */
     private AstraDoc astra;
+    /** The raider's forge levels (chapter six); null for none. */
+    private com.churnofages.server.camp.CampDocument.ForgeDoc raiderForge;
     /** Troops brought, by unit type name. */
     private Map<String, Integer> attackers;
     /** The rival's camp as it was when the raid began. */
@@ -109,6 +111,9 @@ public class RaidDocument {
     public void setAsuraChampion(Boolean asuraChampion) { this.asuraChampion = asuraChampion; }
     public boolean isRaiderTree() { return raiderTree != null && raiderTree; }
     public void setRaiderTree(Boolean raiderTree) { this.raiderTree = raiderTree; }
+    public com.churnofages.server.camp.CampDocument.ForgeDoc getRaiderForge() { return raiderForge; }
+    public void setRaiderForge(com.churnofages.server.camp.CampDocument.ForgeDoc raiderForge) { this.raiderForge = raiderForge; }
+
     public AstraDoc getAstra() { return astra; }
     public void setAstra(AstraDoc astra) { this.astra = astra; }
     public Map<String, Integer> getAttackers() { return attackers; }

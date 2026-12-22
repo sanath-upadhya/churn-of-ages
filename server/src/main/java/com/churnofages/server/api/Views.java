@@ -84,7 +84,8 @@ public final class Views {
      */
     public record ArmyView(Map<UnitType, Integer> units, List<BatchView> queue, int barracksLevel, int armySpace,
                            int armyUsed, int queueSlots, int stableLevel, int riderCap, int ridersUsed,
-                           int stableSlots, int siegeLevel, int siegeCap, int siegeUsed, int siegeSlots) {
+                           int stableSlots, int siegeLevel, int siegeCap, int siegeUsed, int siegeSlots,
+                           ForgeView forge) {
         static ArmyView of(Camp camp, TrainingStatus status) {
             // Only the camp's own side's units: a deva camp never has asura units, and the other way round.
             Map<UnitType, Integer> units = new EnumMap<>(UnitType.class);
@@ -96,7 +97,18 @@ public final class Views {
             return new ArmyView(units, camp.army().queue().stream().map(BatchView::of).toList(),
                     status.barracksLevel(), status.armySpace(), status.armyUsed(), status.queueSlots(),
                     status.stableLevel(), status.riderCap(), status.ridersUsed(), status.stableSlots(),
-                    status.siegeLevel(), status.siegeCap(), status.siegeUsed(), status.siegeSlots());
+                    status.siegeLevel(), status.siegeCap(), status.siegeUsed(), status.siegeSlots(),
+                    ForgeView.of(camp.army().forge()));
+        }
+    }
+
+    /**
+     * What the camp's forge has done (chapter six): the level each line has reached and the job
+     * it is working on. {@code job} is WEAPONS or ARMOR, null when idle.
+     */
+    public record ForgeView(int weapons, int armor, String job, Instant jobFinishesAt) {
+        public static ForgeView of(com.churnofages.rules.model.Forge f) {
+            return new ForgeView(f.weapons(), f.armor(), f.job() == null ? null : f.job().name(), f.jobFinishesAt());
         }
     }
 
@@ -136,6 +148,10 @@ public final class Views {
                 case WallsRaised e -> new EventView("WALLS_RAISED", e.at(), e.job(), BuildingType.WALL, e.toLevel(),
                         e.finishesAt(), null, null, e.count());
                 case BuildingMoved e -> building("BUILDING_MOVED", e.at(), e.buildingId(), e.type(), 0, null);
+                case com.churnofages.rules.event.ForgeStarted e -> new EventView("FORGE_STARTED", e.at(), e.line().name(),
+                        BuildingType.FORGE, e.toLevel(), e.finishesAt(), null, null, null);
+                case com.churnofages.rules.event.ForgeFinished e -> new EventView("FORGE_FINISHED", e.at(), e.line().name(),
+                        BuildingType.FORGE, e.level(), null, null, null, null);
             };
         }
 
@@ -150,7 +166,18 @@ public final class Views {
         }
     }
 
-    public record CatalogView(List<BuildingSpecView> buildings, TrainingCatalogView training) {
+    public record CatalogView(List<BuildingSpecView> buildings, TrainingCatalogView training, ForgeCatalogView forge) {
+    }
+
+    /** What each level of a forge line costs and how long it takes; each level adds {@code percentPerLevel}. */
+    public record ForgeCatalogView(List<ForgeLevelView> levels, int percentPerLevel) {
+        static ForgeCatalogView of(com.churnofages.rules.catalog.ForgeCatalog c) {
+            return new ForgeCatalogView(c.levels().stream().map(l -> new ForgeLevelView(l.level(), l.cost().grain(),
+                    l.cost().timber(), l.cost().ore(), l.time().toSeconds())).toList(), c.percentPerLevel());
+        }
+    }
+
+    public record ForgeLevelView(int level, long grain, long timber, long ore, long seconds) {
     }
 
     public record TrainingCatalogView(List<UnitSpecView> units, List<BarracksLevelSpec> barracksLevels,

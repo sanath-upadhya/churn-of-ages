@@ -21,19 +21,21 @@ import com.churnofages.rules.model.UnitType;
  * { "type": "PLACE_WALL_RUN", "payload": { "x": 2, "y": 3, "toX": 2, "toY": 9 } }
  * { "type": "RAISE_WALLS", "payload": { "level": 1 } }
  * { "type": "MOVE_BUILDING", "payload": { "buildingId": "b2", "x": 5, "y": 4 } }
+ * { "type": "FORGE_UPGRADE", "payload": { "line": "WEAPONS" } }
  * </pre>
  */
 public record CommandRequest(String type, Payload payload) {
 
     public record Payload(BuildingType buildingType, Integer x, Integer y, String buildingId,
-                          UnitType unitType, Integer count, String batchId, Integer toX, Integer toY, Integer level) {
+                          UnitType unitType, Integer count, String batchId, Integer toX, Integer toY, Integer level,
+                          com.churnofages.rules.model.ForgeLine line) {
     }
 
     Command toCommand() {
         if (type == null) {
             throw new BadRequest("A command needs a type");
         }
-        Payload p = payload == null ? new Payload(null, null, null, null, null, null, null, null, null, null) : payload;
+        Payload p = payload == null ? new Payload(null, null, null, null, null, null, null, null, null, null, null) : payload;
         return switch (type) {
             case "PLACE_BUILDING" -> {
                 if (p.buildingType() == null || p.x() == null || p.y() == null) {
@@ -76,6 +78,12 @@ public record CommandRequest(String type, Payload payload) {
                     throw new BadRequest("MOVE_BUILDING needs buildingId, x and y");
                 }
                 yield new MoveBuilding(p.buildingId(), p.x(), p.y());
+            }
+            case "FORGE_UPGRADE" -> {
+                if (p.line() == null) {
+                    throw new BadRequest("FORGE_UPGRADE needs line");
+                }
+                yield new com.churnofages.rules.command.ForgeUpgrade(p.line());
             }
             default -> throw new BadRequest("Unknown command type " + type);
         };

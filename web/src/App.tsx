@@ -6,6 +6,7 @@ import { BuildMenu } from './components/BuildMenu';
 import { BuildingPanel } from './components/BuildingPanel';
 import { EventLog } from './components/EventLog';
 import { BarracksPanel } from './components/BarracksPanel';
+import { ForgePanel } from './components/ForgePanel';
 import { useChurn } from './churn/useChurn';
 import { ChurnMeter } from './churn/ChurnMeter';
 import { RopePostPanel } from './churn/RopePostPanel';
@@ -358,6 +359,16 @@ export function App() {
                       busy={busy}
                       onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
                       onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                    />
+                  )}
+                  {selected.type === 'FORGE' && selected.level > 0 && catalog.forge && (
+                    <ForgePanel
+                      camp={state.camp}
+                      catalog={catalog.forge}
+                      forgeLevel={selected.level}
+                      nowMs={nowMs}
+                      busy={busy}
+                      onForge={(line) => void run(() => api.forgeUpgrade(line))}
                     />
                   )}
                   {selected.type === 'RITUAL_GROUND' && selected.level > 0 && chapter?.astras && (

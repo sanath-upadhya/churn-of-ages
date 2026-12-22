@@ -1,4 +1,4 @@
-import type { ApiError, BuildingType, CatalogView, StateView, UnitType } from './types';
+import type { ApiError, BuildingType, CatalogView, ForgeLine, StateView, UnitType } from './types';
 import { authHeader, signOutIfRejected } from './auth/session';
 
 export class CommandRefused extends Error {
@@ -47,6 +47,11 @@ export const api = {
     request<StateView>('/api/commands', {
       method: 'POST',
       body: JSON.stringify({ type: 'RAISE_WALLS', payload: { level } }),
+    }),
+  forgeUpgrade: (line: ForgeLine) =>
+    request<StateView>('/api/commands', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'FORGE_UPGRADE', payload: { line } }),
     }),
   moveBuilding: (buildingId: string, x: number, y: number) =>
     request<StateView>('/api/commands', {
