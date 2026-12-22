@@ -143,6 +143,8 @@ export interface RaidView {
   /** Tiles of the camp under Halahala; troops of either side on them lose hitpoints. Missing before chapter three. */
   poisoned?: { x: number; y: number }[];
   poisonDamagePerSecond?: number;
+  /** In the finale, asura guards sitting out the raid under Mohini's spell; 0 or missing otherwise. */
+  spellbound?: number;
   result: ResultView | null;
 }
 

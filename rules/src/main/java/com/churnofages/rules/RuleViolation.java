@@ -32,7 +32,9 @@ public final class RuleViolation extends RuntimeException {
         BUILDING_BUSY,
         NO_FORGE,
         FORGE_BUSY,
-        FORGE_TOO_LOW
+        FORGE_TOO_LOW,
+        NO_MOHINI,
+        MOHINI_USED
     }
 
     private final Reason reason;

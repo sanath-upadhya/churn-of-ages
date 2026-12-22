@@ -209,6 +209,8 @@ def main():
         fh.write(N.dhanvantari_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-svarbhanu.svg'), 'w') as fh:
         fh.write(N.eclipse_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-mohini.svg'), 'w') as fh:
+        fh.write(N.mohini_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chandra.svg'), 'w') as fh:
         fh.write(N.beat_panel('chandra', cid='p7f') + '\n')
     with open(os.path.join(OUT_DIR, 'story-lakshmi.svg'), 'w') as fh:

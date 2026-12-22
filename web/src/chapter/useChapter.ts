@@ -99,5 +99,7 @@ export function useChapter({ onCampChanged, paused, onError }: Options) {
   const offer = useCallback((count: number) => spend(() => chapterApi.offer(count)), [spend]);
   const cleanse = useCallback((x: number, y: number) => spend(() => chapterApi.cleanse(x, y)), [spend]);
 
-  return { chapter, refresh, markSeen, offer, cleanse, busy };
+  const callMohini = useCallback(() => spend(() => chapterApi.mohini()), [spend]);
+
+  return { chapter, refresh, markSeen, offer, cleanse, callMohini, busy };
 }

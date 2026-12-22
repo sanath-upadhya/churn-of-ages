@@ -290,6 +290,37 @@ public final class ChapterRules {
     }
 
     /**
+     * The player calls Mohini at {@code at}: once in the finale, while the rival holds the amrita
+     * and the countdown runs. The caller pays {@link FinaleMoves#MOHINI_TAPAS} tapas.
+     *
+     * @throws com.churnofages.rules.RuleViolation if it isn't the finale, the rival doesn't hold the
+     *                                             amrita, or Mohini was already called
+     */
+    public TreasureState callMohini(ChapterSpec chapter, TreasureState state, Instant at) {
+        if (!chapter.settings().hasCountdown() || !state.rivalHolds() || state.won()) {
+            throw new com.churnofages.rules.RuleViolation(com.churnofages.rules.RuleViolation.Reason.NO_MOHINI,
+                    "Mohini can be called only while the asuras hold the amrita");
+        }
+        if (state.finale().mohiniAt() != null) {
+            throw new com.churnofages.rules.RuleViolation(com.churnofages.rules.RuleViolation.Reason.MOHINI_USED,
+                    "Mohini has already been called in this finale");
+        }
+        return state.mohiniCalled(at);
+    }
+
+    /**
+     * The rival's camp as the player meets it in a raid while Mohini's spell holds: half of each kind
+     * of its troops, rounded down, sit spellbound and take no part. Durjaya sits out too (the caller
+     * leaves him out of the raid).
+     */
+    public Camp spellbound(Camp rivalCamp) {
+        Map<UnitType, Integer> awake = new EnumMap<>(UnitType.class);
+        rivalCamp.army().units().forEach((type, n) -> awake.put(type, n - n / 2));
+        Army a = rivalCamp.army();
+        return rivalCamp.withArmy(new Army(awake, a.queue(), a.nextBatchNumber(), a.forge()));
+    }
+
+    /**
      * Where the snare stakes stand round the shore dais, in tiles from the dais's top corner. The
      * first is to the west, the second to the north-east, the third to the south, so raiders from
      * any edge meet one first.

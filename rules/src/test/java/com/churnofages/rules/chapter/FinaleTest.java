@@ -1,5 +1,6 @@
 package com.churnofages.rules.chapter;
 
+import com.churnofages.rules.RuleViolation;
 import com.churnofages.rules.Rules;
 import com.churnofages.rules.catalog.BuildingCatalog;
 import com.churnofages.rules.catalog.UnitCatalog;
@@ -32,6 +33,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The finale's countdown: one fixed clock from the amrita rising, whoever holds it at the end keeps it. */
@@ -226,5 +228,38 @@ class FinaleTest {
         // Without a difficulty (other callers) he never comes.
         Advance plain = advance(held, Faction.DEVA, rival(0), player(0), claimed.plusSeconds(10), false);
         assertEquals(FinaleMoves.Disguise.NOT_YET, plain.state().finale().disguise());
+    }
+
+    @Test
+    void mohiniCanBeCalledOnceWhileTheRivalHoldsTheAmritaAndHerSpellLastsTenMinutes() {
+        TreasureState rivalHas = advance(TreasureState.NOT_RISEN, Faction.ASURA, rival(4), player(0), ROSE, false).state();
+        Instant called = ROSE.plus(Duration.ofMinutes(20));
+        TreasureState spell = chapter.callMohini(seven, rivalHas, called);
+        assertEquals(called, spell.finale().mohiniAt());
+        assertTrue(spell.spellOn(called.plus(Duration.ofMinutes(9))));
+        assertFalse(spell.spellOn(called.plus(Duration.ofMinutes(10))));
+        RuleViolation twice = assertThrows(RuleViolation.class, () -> chapter.callMohini(seven, spell, called.plusSeconds(5)));
+        assertEquals(RuleViolation.Reason.MOHINI_USED, twice.reason());
+        // Taking the amrita back ends the spell early.
+        TreasureState taken = chapter.claim(seven, spell, false, called.plus(Duration.ofMinutes(3)));
+        assertFalse(taken.spellOn(called.plus(Duration.ofMinutes(4))));
+        assertEquals(called, taken.finale().mohiniAt());
+    }
+
+    @Test
+    void mohiniIsOnlyForTheFinaleWhileTheAsurasHoldThePot() {
+        TreasureState held = heldFrom(ROSE.plus(Duration.ofMinutes(5)));
+        RuleViolation mine = assertThrows(RuleViolation.class, () -> chapter.callMohini(seven, held, ROSE.plus(Duration.ofMinutes(6))));
+        assertEquals(RuleViolation.Reason.NO_MOHINI, mine.reason());
+        assertThrows(RuleViolation.class, () -> chapter.callMohini(Chapters.standard().chapter(6), held, ROSE));
+    }
+
+    @Test
+    void underTheSpellHalfOfEachKindOfTroopSitsOut() {
+        Camp camp = rules.newCamp(Faction.ASURA, T0).withArmy(Army.EMPTY.withUnits(
+                Map.of(UnitType.DANAVA_WARRIOR, 9, UnitType.DAITYA_SLINGER, 4)));
+        Camp awake = chapter.spellbound(camp);
+        assertEquals(5, awake.army().count(UnitType.DANAVA_WARRIOR));
+        assertEquals(2, awake.army().count(UnitType.DAITYA_SLINGER));
     }
 }

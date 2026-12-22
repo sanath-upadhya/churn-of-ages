@@ -96,14 +96,15 @@ public final class ChapterMapper {
         if (d == null) {
             return FinaleMoves.NONE;
         }
-        return new FinaleMoves(d.disguise() == null ? null : FinaleMoves.Disguise.valueOf(d.disguise()), d.disguiseAt());
+        return new FinaleMoves(d.disguise() == null ? null : FinaleMoves.Disguise.valueOf(d.disguise()), d.disguiseAt(),
+                d.mohiniAt());
     }
 
     static CampaignDocument.FinaleDoc toDoc(FinaleMoves m) {
         if (m == null || m.equals(FinaleMoves.NONE)) {
             return null;
         }
-        return new CampaignDocument.FinaleDoc(m.disguise().name(), m.disguiseAt());
+        return new CampaignDocument.FinaleDoc(m.disguise().name(), m.disguiseAt(), m.mohiniAt());
     }
 
     static TreasureDoc toDoc(TreasureState s) {

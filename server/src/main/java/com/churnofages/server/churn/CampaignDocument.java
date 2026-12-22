@@ -109,7 +109,7 @@ public class CampaignDocument {
     }
 
     /** See {@code FinaleMoves} in the rules. {@code disguise} is NOT_YET, CAUGHT or MISSED. */
-    public record FinaleDoc(String disguise, Instant disguiseAt) {
+    public record FinaleDoc(String disguise, Instant disguiseAt, Instant mohiniAt) {
     }
 
     public record MoveDoc(Instant at, RivalMove.Kind kind, BuildingType building, Integer level, UnitType unit,

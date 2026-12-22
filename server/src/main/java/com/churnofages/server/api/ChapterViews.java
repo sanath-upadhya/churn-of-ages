@@ -45,6 +45,8 @@ public final class ChapterViews {
      *                     ended, LOST if the rival did; null until then
      * @param svarbhanu    in the finale: Svarbhanu's disguise, what became of it and the watchtower
      *                     level that sees through him; null in other chapters
+     * @param mohini       in the finale: Mohini's ruse, whether it can be called and its spell; null in
+     *                     other chapters
      */
     public record ChapterView(
             Instant serverTime,
@@ -78,7 +80,8 @@ public final class ChapterViews {
             int buildTimeCutPercent,
             Instant countdownEndsAt,
             String outcome,
-            SvarbhanuView svarbhanu) {
+            SvarbhanuView svarbhanu,
+            MohiniView mohini) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -106,7 +109,7 @@ public final class ChapterViews {
                             snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
                     RaidWarningView.of(snapshot.raidWarning()), treasure.buildTimeCutPercent(),
                     sideActive ? null : s.countdownEndsAt(chapter.settings()), outcome(chapter, s),
-                    SvarbhanuView.of(chapter, s, snapshot));
+                    SvarbhanuView.of(chapter, s, snapshot), MohiniView.of(chapter, s, now));
         }
 
         /** The campaign's result once the finale's countdown has ended; null before. */
@@ -136,6 +139,24 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * Mohini's ruse in the finale. {@code canCall} is true while the asuras hold the amrita and she
+     * hasn't been called; {@code calledAt} and {@code spellEndsAt} once she has; {@code spellOn}
+     * while her spell holds; {@code tapas} is what she costs and {@code spellMinutes} how long it lasts.
+     */
+    public record MohiniView(boolean canCall, Instant calledAt, Instant spellEndsAt, boolean spellOn, long tapas,
+                             long spellMinutes) {
+        static MohiniView of(ChapterSpec chapter, TreasureState s, Instant now) {
+            if (!chapter.settings().hasCountdown()) {
+                return null;
+            }
+            var m = s.finale();
+            return new MohiniView(s.rivalHolds() && !s.won() && m.mohiniAt() == null, m.mohiniAt(), m.spellEndsAt(),
+                    s.spellOn(now), com.churnofages.rules.chapter.FinaleMoves.MOHINI_TAPAS,
+                    com.churnofages.rules.chapter.FinaleMoves.MOHINI_SPELL.toMinutes());
+        }
     }
 
     /**

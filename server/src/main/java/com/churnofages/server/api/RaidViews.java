@@ -57,20 +57,27 @@ public final class RaidViews {
             List<StructureView> structures,
             List<Views.TileView> poisoned,
             double poisonDamagePerSecond,
-            ResultView result) {
+            ResultView result,
+            int spellbound) {
 
         static RaidView of(RaidState state, Rules rules) {
             var doc = state.doc();
             return of(doc.getId(), doc.getStatus().name(), doc.getTarget().name(), state.serverTime(),
-                    doc.getStartedAt(), state.battle(), rules);
+                    doc.getStartedAt(), state.battle(), rules, doc.getSpellbound());
+        }
+
+        static RaidView of(String id, String status, String target, Instant serverTime, Instant startedAt,
+                           Battle battle, Rules rules) {
+            return of(id, status, target, serverTime, startedAt, battle, rules, 0);
         }
 
         /**
          * A battle as it stands at its current tick. {@code status} is ACTIVE or FINISHED for a
          * player's raid, REPLAY for a rival raid being watched back; {@code target} is CAMP or ALTAR.
+         * {@code spellbound} counts the rival's troops Mohini's spell kept out of a raid on its camp.
          */
         static RaidView of(String id, String status, String target, Instant serverTime, Instant startedAt,
-                           Battle battle, Rules rules) {
+                           Battle battle, Rules rules, int spellbound) {
             RaidSettings settings = battle.settings();
             List<TroopView> troops = new ArrayList<>();
             Map<UnitType, Integer> remaining = battle.remaining();
@@ -116,7 +123,8 @@ public final class RaidViews {
                     battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
                     battle.poisoned().stream().map(t -> new Views.TileView(t.x(), t.y())).toList(),
                     settings.poisonDamagePerSecond(),
-                    result == null ? null : ResultView.of(result, rules));
+                    result == null ? null : ResultView.of(result, rules),
+                    spellbound);
         }
     }
 
