@@ -47,6 +47,13 @@ const BRAZIERS: Shore = {
   raid: 'Raid the tree altar',
 };
 
+const AMRITA: Shore = {
+  place: "the shore altar, inside the asuras' stockade",
+  short: 'Amrita altar',
+  goal: "Break through the stockade, then break the altar's ward to take the pot. Durjaya guards it.",
+  raid: 'Raid the amrita altar',
+};
+
 const GEM: Shore = {
   place: 'the gem altar',
   short: 'Gem altar',
@@ -58,7 +65,8 @@ const GEM: Shore = {
  * Kamadhenu waits on the warded altar; the seven-headed horse stands on the dais, held by snares;
  * Airavata waits on the altar inside a stockade; the Kaustubha gem floats over its own altar,
  * bound by seal stones; the Parijata tree grows from its altar inside a thorn hedge; the
- * Kalpavriksha grows from its altar among asura fire braziers.
+ * Kalpavriksha grows from its altar among asura fire braziers; the amrita's pot waits on its altar
+ * inside a stockade, as Airavata did.
  */
 export function shoreFor(treasureKey: string | null | undefined): Shore {
   if (treasureKey === 'UCHCHAIHSHRAVAS') return DAIS;
@@ -66,6 +74,7 @@ export function shoreFor(treasureKey: string | null | undefined): Shore {
   if (treasureKey === 'PARIJATA') return HEDGE;
   if (treasureKey === 'AIRAVATA') return STOCKADE;
   if (treasureKey === 'KALPAVRIKSHA') return BRAZIERS;
+  if (treasureKey === 'AMRITA') return AMRITA;
   return ALTAR;
 }
 

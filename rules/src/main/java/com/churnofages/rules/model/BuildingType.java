@@ -51,5 +51,7 @@ public enum BuildingType {
     /** The shore altar the Kalpavriksha grows from, on its raid map (chapter six). Never built in a camp. */
     KALPA_ALTAR,
     /** An asura fire brazier round the Kalpavriksha's altar: while any burns, the guards heal. Never built in a camp. */
-    FIRE_BRAZIER
+    FIRE_BRAZIER,
+    /** The shore altar the amrita's pot waits on, inside the asuras' stockade, on the finale's raid map. Never built in a camp. */
+    AMRITA_ALTAR
 }

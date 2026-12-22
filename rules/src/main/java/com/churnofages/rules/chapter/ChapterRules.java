@@ -317,16 +317,18 @@ public final class ChapterRules {
         boolean gem = treasure != null && treasure == chapter.sideTreasure();
         boolean tree = treasure == Treasure.PARIJATA;
         boolean kalpa = treasure == Treasure.KALPAVRIKSHA;
-        int snares = gem || tree || kalpa ? 0 : chapter.settings().snares();
+        boolean amrita = treasure == Treasure.AMRITA;
+        int snares = gem || tree || kalpa || amrita ? 0 : chapter.settings().snares();
         BuildingType middle = gem ? BuildingType.GEM_ALTAR : tree ? BuildingType.TREE_ALTAR
-                : kalpa ? BuildingType.KALPA_ALTAR : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
+                : kalpa ? BuildingType.KALPA_ALTAR : amrita ? BuildingType.AMRITA_ALTAR
+                : snares > 0 ? BuildingType.DAIS : BuildingType.ALTAR;
         int width = rules.catalog().spec(middle).width();
         int height = rules.catalog().spec(middle).height();
         int x = (rivalCamp.mapWidth() - width) / 2;
         int y = (rivalCamp.mapHeight() - height) / 2;
         List<Building> buildings = new ArrayList<>();
         buildings.add(new Building(gem ? "gem-altar" : tree ? "tree-altar" : kalpa ? "kalpa-altar"
-                : snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
+                : amrita ? "amrita-altar" : snares > 0 ? "dais" : "altar", middle, x, y, 1, null));
         if (kalpa) {
             for (int i = 0; i < BRAZIER_SPOTS.length; i++) {
                 int[] spot = BRAZIER_SPOTS[i];

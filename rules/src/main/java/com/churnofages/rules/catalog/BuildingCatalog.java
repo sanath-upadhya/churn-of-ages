@@ -203,6 +203,12 @@ public final class BuildingCatalog {
                         "An asura fire brazier. While any burns, the guards heal.",
                         1, 1,
                         List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
+                        List.of(0, 0, 0)),
+                // The finale's raid: the altar the amrita's pot waits on, inside the asuras' stockade.
+                new BuildingSpec(BuildingType.AMRITA_ALTAR, "Shore altar",
+                        "Where the amrita waits. Break its ward to take the pot.",
+                        2, 2,
+                        List.of(level(1, 0, 0, Duration.ofSeconds(1), 0, 0, 0)),
                         List.of(0, 0, 0))));
     }
 

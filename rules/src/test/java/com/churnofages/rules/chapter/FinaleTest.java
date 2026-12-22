@@ -11,6 +11,10 @@ import com.churnofages.rules.churn.ChurnRules;
 import com.churnofages.rules.churn.RisenTreasure;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.rules.model.Army;
+import com.churnofages.rules.model.Building;
+import com.churnofages.rules.model.BuildingType;
+import com.churnofages.rules.raid.Battle;
+import com.churnofages.rules.raid.RaidSetup;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
 import com.churnofages.rules.model.UnitType;
@@ -138,5 +142,21 @@ class FinaleTest {
         assertEquals(1, loot.raids().size());
         assertEquals(ROSE.minusSeconds(60), loot.raids().getFirst().at());
         assertNull(chapter.raidWarning(seven, loot.progress(), rival(20), player(0), ROSE.plus(Duration.ofMinutes(55))));
+    }
+
+    @Test
+    void theAmritaWaitsOnAWardedAltarInsideTheStockadeGuardedByDurjaya() {
+        Camp map = chapter.altarCamp(seven, Treasure.AMRITA, rival(10), T0);
+        Building altar = map.buildings().stream().filter(b -> b.type() == BuildingType.AMRITA_ALTAR).findFirst().orElseThrow();
+        assertEquals("amrita-altar", altar.id());
+        assertEquals(19, map.buildings().stream().filter(b -> b.type() == BuildingType.STOCKADE).count());
+        assertEquals(1, map.buildings().stream().filter(b -> b.type() == BuildingType.STOCKADE_GATE).count());
+        // 60% of the rival's army guards it.
+        assertEquals(6, map.army().count(UnitType.DANAVA_WARRIOR));
+        assertEquals(2_000, raidRules.settings().hitpoints(BuildingType.AMRITA_ALTAR, 1), 1e-9);
+
+        Battle battle = raidRules.start(new RaidSetup(3, map, Map.of(UnitType.GUARDIAN, 5), 0, true));
+        assertTrue(battle.fighters().stream().anyMatch(f -> f.id().equals(Battle.GUARD_CHAMPION_ID)),
+                "Durjaya stands guard at the altar");
     }
 }

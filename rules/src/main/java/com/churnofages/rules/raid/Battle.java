@@ -849,7 +849,8 @@ public final class Battle {
                 .or(() -> structures.stream().filter(s -> unharmed(s.type)).findFirst())
                 .orElseGet(() -> structures.stream()
                         .filter(s -> s.type == BuildingType.ALTAR || s.type == BuildingType.TREE_ALTAR
-                                || s.type == BuildingType.KALPA_ALTAR).findFirst().orElse(null));
+                                || s.type == BuildingType.KALPA_ALTAR || s.type == BuildingType.AMRITA_ALTAR)
+                        .findFirst().orElse(null));
         if (post == null) {
             return;
         }
@@ -875,7 +876,10 @@ public final class Battle {
 
     /** Durjaya waits by the asura Sabha when the devas raid its camp. */
     private void placeGuardChampion(SplittableRandom random) {
-        Structure sabha = structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst().orElse(null);
+        // He guards the asura Sabha, or on the finale's raid map the amrita's altar.
+        Structure sabha = structures.stream().filter(s -> s.type == BuildingType.SABHA).findFirst()
+                .or(() -> structures.stream().filter(s -> s.type == BuildingType.AMRITA_ALTAR).findFirst())
+                .orElse(null);
         if (sabha == null) {
             return;
         }
