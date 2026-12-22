@@ -27,6 +27,7 @@ import {
 } from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
 import { StoryBeat } from './chapter/StoryBeat';
+import { SvarbhanuCard, markSvarbhanuSeen, svarbhanuSeen } from './chapter/SvarbhanuCard';
 import { dueBeat, markBeatSeen } from './chapter/beat';
 import { projectedProgress } from './churn/project';
 import { startLive, stopLive, usePollingFallback, useReconnectingNote } from './live/connection';
@@ -237,6 +238,9 @@ export function App() {
   const beat = !chapter || completeCard || showOpening || showRising || !rope.churn
     ? null
     : dueBeat(chapter.chapter, projectedProgress(rope.churn, nowMs));
+  // In the finale, once, the card for Svarbhanu's visit: caught or gone with the amrita.
+  const svarbhanu = chapter?.svarbhanu && chapter.svarbhanu.status !== 'NOT_YET' && !completeCard && !showOpening
+    && !showRising && !beat && !svarbhanuSeen(chapter.svarbhanu) ? chapter.svarbhanu : null;
 
   const finished = raid.raid;
   const claimed =
@@ -485,6 +489,15 @@ export function App() {
           beat={beat}
           onClose={() => {
             markBeatSeen(beat);
+            setCardsSeen((n) => n + 1);
+          }}
+        />
+      )}
+      {svarbhanu && (
+        <SvarbhanuCard
+          view={svarbhanu}
+          onClose={() => {
+            markSvarbhanuSeen(svarbhanu);
             setCardsSeen((n) => n + 1);
           }}
         />

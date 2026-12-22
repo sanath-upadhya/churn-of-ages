@@ -658,10 +658,10 @@ class ChapterApiTest {
                 new RisenDoc(Treasure.PARIJATA, now.minus(Duration.ofMinutes(50)), 900, 600, Faction.DEVA))));
         doc.setTreasures(Map.of(
                 "KAUSTUBHA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofHours(2)), "PLAYER", true, null,
-                        now.minus(Duration.ofHours(1)), null, null, 0, 0, now.minus(Duration.ofMinutes(50))),
+                        now.minus(Duration.ofHours(1)), null, null, 0, 0, now.minus(Duration.ofMinutes(50)), null),
                 "PARIJATA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofMinutes(50)), "PLAYER", true, null,
                         now.minus(Duration.ofMinutes(44)), now.plus(Duration.ofMinutes(1)), now.plus(Duration.ofMinutes(30)),
-                        0, 0, null)));
+                        0, 0, null, null)));
         campaigns.save(doc);
 
         clock.advance(Duration.ofMinutes(2));
@@ -754,7 +754,7 @@ class ChapterApiTest {
         doc.setTreasures(Map.of(
                 "KALPAVRIKSHA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofMinutes(50)), "PLAYER", true, null,
                         now.minus(Duration.ofMinutes(44)), now.plus(Duration.ofMinutes(1)), now.plus(Duration.ofMinutes(30)),
-                        0, 0, null)));
+                        0, 0, null, null)));
         campaigns.save(doc);
 
         clock.advance(Duration.ofMinutes(2));
@@ -795,6 +795,32 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.completed[?(@.treasureKey == 'AMRITA' && @.yours == false)]", hasSize(1)));
     }
 
+    @Test
+    void svarbhanuWalksOffWithTheAmritaWhenThereIsNoWatchtower() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        Instant now = clock.instant();
+        Instant rose = now.minus(Duration.ofMinutes(50));
+        doc.setChapter(7);
+        doc.setChurn(new ChurnDoc(10000, 10000, c.asOf(), c.sides(), List.of(
+                new RisenDoc(Treasure.AMRITA, rose, 900, 600, Faction.DEVA))));
+        // Held since 40 minutes ago; the next raid not due for a while. Svarbhanu was due 5 minutes ago.
+        doc.setTreasures(Map.of(
+                "AMRITA", new CampaignDocument.TreasureDoc(rose, "PLAYER", true, rose.plus(Duration.ofMinutes(15)),
+                        now.minus(Duration.ofMinutes(40)), rose.plus(Duration.ofMinutes(60)),
+                        now.plus(Duration.ofMinutes(30)), 0, 0, null, null)));
+        campaigns.save(doc);
+
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.status").value("HELD_BY_RIVAL"))
+                .andExpect(jsonPath("$.svarbhanu.status").value("MISSED"))
+                .andExpect(jsonPath("$.svarbhanu.needLevel").value(2))
+                .andExpect(jsonPath("$.svarbhanu.towerLevel").value(0));
+        CampaignDocument after = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals("MISSED", after.getTreasures().get("AMRITA").finale().disguise());
+    }
+
     /** The finale with the amrita risen 59 minutes ago, held by {@code holder}: a minute of countdown left. */
     private void finaleAt(String holder) throws Exception {
         mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
@@ -809,7 +835,9 @@ class ChapterApiTest {
         doc.setTreasures(Map.of(
                 "AMRITA", new CampaignDocument.TreasureDoc(rose, holder, true, rose.plus(Duration.ofMinutes(15)),
                         now.minus(Duration.ofMinutes(50)), player ? rose.plus(Duration.ofMinutes(60)) : null,
-                        player ? now.plus(Duration.ofMinutes(30)) : null, 0, 0, null)));
+                        player ? now.plus(Duration.ofMinutes(30)) : null, 0, 0, null,
+                        // Svarbhanu already came and was caught, so only the countdown is left.
+                        player ? new CampaignDocument.FinaleDoc("CAUGHT", rose.plus(Duration.ofMinutes(45))) : null)));
         campaigns.save(doc);
     }
 

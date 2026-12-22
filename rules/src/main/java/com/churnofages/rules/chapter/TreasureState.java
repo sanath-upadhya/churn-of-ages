@@ -17,6 +17,8 @@ import java.time.Instant;
  * @param rivalRaidsThisHold rival raids since the player last claimed it
  * @param wonAt              when the player finished the chapter by holding it to the end, and they keep it
  *                           for good; for an event, when it ended
+ * @param finale             in the finale, the one-time moves made on the amrita so far; {@link FinaleMoves#NONE}
+ *                           for every other treasure
  */
 public record TreasureState(
         Instant roseAt,
@@ -28,7 +30,20 @@ public record TreasureState(
         Instant nextRivalRaidAt,
         int rivalRaidsLaunched,
         int rivalRaidsThisHold,
-        Instant wonAt) {
+        Instant wonAt,
+        FinaleMoves finale) {
+
+    public TreasureState {
+        finale = finale == null ? FinaleMoves.NONE : finale;
+    }
+
+    /** A treasure with no finale moves: every treasure but the amrita, and the amrita until one is made. */
+    public TreasureState(Instant roseAt, Holder holder, boolean playerWindow, Instant windowEndsAt, Instant heldSince,
+                         Instant holdEndsAt, Instant nextRivalRaidAt, int rivalRaidsLaunched, int rivalRaidsThisHold,
+                         Instant wonAt) {
+        this(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, nextRivalRaidAt, rivalRaidsLaunched,
+                rivalRaidsThisHold, wonAt, FinaleMoves.NONE);
+    }
 
     public enum Holder {
         /** Still at the shore altar, waiting to be claimed. */
@@ -74,7 +89,7 @@ public record TreasureState(
 
     TreasureState takenBy(Holder newHolder, Instant at) {
         return new TreasureState(roseAt, newHolder, playerWindow, windowEndsAt, at, null, null,
-                rivalRaidsLaunched, 0, wonAt);
+                rivalRaidsLaunched, 0, wonAt, finale);
     }
 
     TreasureState claimedByPlayer(Instant at, ChapterSettings settings) {
@@ -89,7 +104,7 @@ public record TreasureState(
     TreasureState claimedByPlayer(Instant at, ChapterSettings settings, boolean timed) {
         Instant holdEnds = !timed ? null : settings.hasCountdown() ? countdownEndsAt(settings) : at.plus(settings.holdToWin());
         return new TreasureState(roseAt, Holder.PLAYER, playerWindow, windowEndsAt, at,
-                holdEnds, at.plus(settings.firstRivalRaid()), rivalRaidsLaunched, 0, null);
+                holdEnds, at.plus(settings.firstRivalRaid()), rivalRaidsLaunched, 0, null, finale);
     }
 
     /** In the finale: when the countdown that started with the treasure rising ends; null in other chapters. */
@@ -106,7 +121,7 @@ public record TreasureState(
         Holder keeper = holder == Holder.ALTAR ? Holder.RIVAL : holder;
         Instant since = holder == Holder.ALTAR ? at : heldSince;
         return new TreasureState(roseAt, keeper, playerWindow, windowEndsAt, since, null, null,
-                rivalRaidsLaunched, rivalRaidsThisHold, at);
+                rivalRaidsLaunched, rivalRaidsThisHold, at, finale);
     }
 
     /**
@@ -120,15 +135,15 @@ public record TreasureState(
     TreasureState afterRivalRaid(Instant at, boolean rivalWon, ChapterSettings settings) {
         if (rivalWon) {
             return new TreasureState(roseAt, Holder.RIVAL, playerWindow, windowEndsAt, at, null, null,
-                    rivalRaidsLaunched + 1, 0, null);
+                    rivalRaidsLaunched + 1, 0, null, finale);
         }
         return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt,
-                at.plus(settings.rivalRaidInterval()), rivalRaidsLaunched + 1, rivalRaidsThisHold + 1, null);
+                at.plus(settings.rivalRaidInterval()), rivalRaidsLaunched + 1, rivalRaidsThisHold + 1, null, finale);
     }
 
     TreasureState rivalWaits(Instant until) {
         return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, until,
-                rivalRaidsLaunched, rivalRaidsThisHold, wonAt);
+                rivalRaidsLaunched, rivalRaidsThisHold, wonAt, finale);
     }
 
     /** An event ended at {@code at}, with {@code keeper} keeping what it leaves behind (null for nobody). */
@@ -138,6 +153,31 @@ public record TreasureState(
 
     TreasureState wonAt(Instant at) {
         return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, null,
-                rivalRaidsLaunched, rivalRaidsThisHold, at);
+                rivalRaidsLaunched, rivalRaidsThisHold, at, finale);
+    }
+
+    /**
+     * In the finale, while the player holds the amrita and Svarbhanu hasn't come: when he comes, the
+     * later of when they took it and {@link FinaleMoves#DISGUISE_COMES_WITH} before the countdown ends.
+     * Null otherwise.
+     */
+    public Instant disguiseDueAt(ChapterSettings settings) {
+        Instant ends = countdownEndsAt(settings);
+        if (ends == null || holder != Holder.PLAYER || wonAt != null || finale.disguise() != FinaleMoves.Disguise.NOT_YET
+                || heldSince == null) {
+            return null;
+        }
+        Instant earliest = ends.minus(FinaleMoves.DISGUISE_COMES_WITH);
+        return heldSince.isAfter(earliest) ? heldSince : earliest;
+    }
+
+    /** Svarbhanu came at {@code at}. Caught, nothing else changes; missed, he takes the amrita to the rival. */
+    TreasureState svarbhanu(boolean caught, Instant at) {
+        if (caught) {
+            return new TreasureState(roseAt, holder, playerWindow, windowEndsAt, heldSince, holdEndsAt, nextRivalRaidAt,
+                    rivalRaidsLaunched, rivalRaidsThisHold, wonAt, finale.disguised(FinaleMoves.Disguise.CAUGHT, at));
+        }
+        return new TreasureState(roseAt, Holder.RIVAL, playerWindow, windowEndsAt, at, null, null,
+                rivalRaidsLaunched, 0, null, finale.disguised(FinaleMoves.Disguise.MISSED, at));
     }
 }

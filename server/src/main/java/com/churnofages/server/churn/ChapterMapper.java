@@ -6,6 +6,7 @@ import com.churnofages.server.churn.CampaignDocument.PoisonDoc;
 import java.util.List;
 
 import com.churnofages.rules.chapter.ChapterProgress;
+import com.churnofages.rules.chapter.FinaleMoves;
 import com.churnofages.rules.chapter.TreasureState;
 import com.churnofages.rules.churn.Treasure;
 import com.churnofages.server.churn.CampaignDocument.TreasureDoc;
@@ -88,12 +89,26 @@ public final class ChapterMapper {
         }
         return new TreasureState(d.roseAt(), d.holder() == null ? null : TreasureState.Holder.valueOf(d.holder()),
                 d.playerWindow(), d.windowEndsAt(), d.heldSince(), d.holdEndsAt(), d.nextRivalRaidAt(),
-                d.rivalRaidsLaunched(), d.rivalRaidsThisHold(), d.wonAt());
+                d.rivalRaidsLaunched(), d.rivalRaidsThisHold(), d.wonAt(), toMoves(d.finale()));
+    }
+
+    static FinaleMoves toMoves(CampaignDocument.FinaleDoc d) {
+        if (d == null) {
+            return FinaleMoves.NONE;
+        }
+        return new FinaleMoves(d.disguise() == null ? null : FinaleMoves.Disguise.valueOf(d.disguise()), d.disguiseAt());
+    }
+
+    static CampaignDocument.FinaleDoc toDoc(FinaleMoves m) {
+        if (m == null || m.equals(FinaleMoves.NONE)) {
+            return null;
+        }
+        return new CampaignDocument.FinaleDoc(m.disguise().name(), m.disguiseAt());
     }
 
     static TreasureDoc toDoc(TreasureState s) {
         return new TreasureDoc(s.roseAt(), s.holder() == null ? null : s.holder().name(), s.playerWindow(),
                 s.windowEndsAt(), s.heldSince(), s.holdEndsAt(), s.nextRivalRaidAt(), s.rivalRaidsLaunched(),
-                s.rivalRaidsThisHold(), s.wonAt());
+                s.rivalRaidsThisHold(), s.wonAt(), toDoc(s.finale()));
     }
 }

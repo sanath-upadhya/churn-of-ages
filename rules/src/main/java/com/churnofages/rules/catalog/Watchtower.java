@@ -33,10 +33,14 @@ public record Watchtower(List<Duration> warnings) {
 
     /** How far ahead the camp's highest finished watchtower warns; zero without one. */
     public Duration warning(Camp camp) {
-        int level = camp.buildings().stream()
+        return warning(level(camp));
+    }
+
+    /** The level of the camp's highest finished watchtower; 0 without one. */
+    public static int level(Camp camp) {
+        return camp.buildings().stream()
                 .filter(b -> b.type() == BuildingType.WATCHTOWER)
                 .mapToInt(Building::level)
                 .max().orElse(0);
-        return warning(level);
     }
 }

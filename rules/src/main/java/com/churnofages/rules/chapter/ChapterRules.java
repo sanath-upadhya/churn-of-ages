@@ -16,6 +16,7 @@ import com.churnofages.rules.model.UnitType;
 import com.churnofages.rules.raid.AstraPower;
 import com.churnofages.rules.raid.RaidResult;
 import com.churnofages.rules.raid.RaidRules;
+import com.churnofages.rules.rival.Difficulty;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -86,12 +87,23 @@ public final class ChapterRules {
      */
     public Advance advance(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
                            Camp playerCamp, Instant now, boolean altarRaidUnderWay, boolean rivalMayKeep) {
+        return advance(chapter, state, churn, rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay, rivalMayKeep, null);
+    }
+
+    /**
+     * As {@link #advance(ChapterSpec, TreasureState, Churn, Camp, long, Camp, Instant, boolean, boolean)},
+     * at the rival's {@code difficulty}: in the finale that decides which watchtower level sees through
+     * Svarbhanu's disguise. With null difficulty Svarbhanu never comes.
+     */
+    public Advance advance(ChapterSpec chapter, TreasureState state, Churn churn, Camp rivalCamp, long rivalSeed,
+                           Camp playerCamp, Instant now, boolean altarRaidUnderWay, boolean rivalMayKeep,
+                           Difficulty difficulty) {
         Treasure treasure = chapter.treasure();
         if (chapter.endsOnEvent()) {
             return advanceEvent(treasure, state, churn, rivalCamp);
         }
         return advanceTreasure(treasure, chapter.settings(), chapter.number(), chapter.number(), true, rivalMayKeep,
-                state, churn, rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay);
+                state, churn, rivalCamp, rivalSeed, playerCamp, now, altarRaidUnderWay, difficulty);
     }
 
     /**
@@ -112,7 +124,7 @@ public final class ChapterRules {
         boolean locks = locksAt != null && !locksAt.isAfter(now);
         Instant until = locks ? locksAt : now;
         Advance a = advanceTreasure(side, chapter.settings(), chapter.number(), SIDE_SEEDS + chapter.number(), false, false,
-                state, churn, rivalCamp, rivalSeed, playerCamp, until, altarRaidUnderWay && !locks);
+                state, churn, rivalCamp, rivalSeed, playerCamp, until, altarRaidUnderWay && !locks, null);
         if (!locks || !a.state().risen()) {
             return a;
         }
@@ -136,7 +148,8 @@ public final class ChapterRules {
     private Advance advanceTreasure(Treasure treasure, ChapterSettings settings, int chapterNumber, int seedChapter,
                                     boolean timed,
                                     boolean rivalMayKeep, TreasureState state, Churn churn, Camp rivalCamp,
-                                    long rivalSeed, Camp playerCamp, Instant now, boolean altarRaidUnderWay) {
+                                    long rivalSeed, Camp playerCamp, Instant now, boolean altarRaidUnderWay,
+                                    Difficulty difficulty) {
         TreasureState s = state;
         if (!s.risen()) {
             Optional<RisenTreasure> risen = churn.risen().stream()
@@ -175,6 +188,15 @@ public final class ChapterRules {
             }
             Instant raidAt = s.nextRivalRaidAt();
             Instant holdEnds = timed ? s.holdEndsAt() : null;
+            // The finale: Svarbhanu comes once, in deva dress, if he is due before the next raid.
+            Instant disguiseAt = timed && difficulty != null ? s.disguiseDueAt(settings) : null;
+            if (disguiseAt != null && !disguiseAt.isAfter(now) && (holdEnds == null || disguiseAt.isBefore(holdEnds))
+                    && !disguiseAt.isAfter(raidAt)) {
+                boolean caught = com.churnofages.rules.catalog.Watchtower.level(player)
+                        >= FinaleMoves.disguiseStrength(difficulty);
+                s = s.svarbhanu(caught, disguiseAt);
+                continue;
+            }
             if (holdEnds != null && !holdEnds.isAfter(raidAt)) {
                 if (holdEnds.isAfter(now)) {
                     break;

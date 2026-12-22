@@ -1,6 +1,7 @@
 import { secondsUntil } from '../time';
 import type { ChapterView } from './types';
 import { holderLine, nextLine, ringShare, timeLine } from './countdown';
+import { needLine } from './svarbhanu';
 
 /** The gold bar under the churn meter while the finale's countdown runs. */
 export function CountdownBar({ chapter, nowMs }: { chapter: ChapterView; nowMs: number }) {
@@ -20,6 +21,9 @@ export function CountdownBar({ chapter, nowMs }: { chapter: ChapterView; nowMs: 
       <strong>{timeLine(state)}</strong>
       <span className="finale-holder">{holderLine(state)}</span>
       <span className="finale-next">{nextLine(state)}</span>
+      {chapter.svarbhanu && needLine(chapter.svarbhanu) && (
+        <span className="finale-svarbhanu">{needLine(chapter.svarbhanu)}</span>
+      )}
     </div>
   );
 }
