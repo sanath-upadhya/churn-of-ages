@@ -23,10 +23,31 @@ public class DefenseService {
 
     private final DefenseRepository repository;
     private final RaidRules rules;
+    private final com.churnofages.server.churn.CampaignRepository campaigns;
 
-    public DefenseService(DefenseRepository repository, RaidRules rules) {
+    public DefenseService(DefenseRepository repository, RaidRules rules,
+                          com.churnofages.server.churn.CampaignRepository campaigns) {
         this.repository = repository;
         this.rules = rules;
+        this.campaigns = campaigns;
+    }
+
+    /** When the player's current campaign began: the rival raids before it belong to an earlier one. */
+    private java.time.Instant since(String playerId) {
+        return campaigns.findByPlayerId(playerId)
+                .map(com.churnofages.server.churn.CampaignDocument::getCreatedAt)
+                .orElse(java.time.Instant.EPOCH);
+    }
+
+    /** How many times the rival raided the player's camp in this campaign, and how many it held off. */
+    public Tally tally(String playerId) {
+        java.time.Instant since = since(playerId);
+        return new Tally(repository.countByPlayerIdAndAtGreaterThanEqual(playerId, since),
+                repository.countByPlayerIdAndAtGreaterThanEqualAndResultVictoryFalse(playerId, since));
+    }
+
+    /** The rival's raids on the player's camp in this campaign, and how many the camp held off. */
+    public record Tally(long raids, long heldOff) {
     }
 
     /** Stores rival raids that the chapter rules just played out. */
@@ -53,7 +74,7 @@ public class DefenseService {
 
     /** The player's latest defenses, newest first. */
     public List<DefenseDocument> recent(String playerId) {
-        return repository.findTop10ByPlayerIdOrderByAtDesc(playerId);
+        return repository.findTop10ByPlayerIdAndAtGreaterThanEqualOrderByAtDesc(playerId, since(playerId));
     }
 
     /**

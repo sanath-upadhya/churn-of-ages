@@ -98,6 +98,39 @@ public class ChurnService {
     }
 
     /**
+     * Throws the player's campaign away and starts a fresh one now, against a new rival on
+     * {@code difficulty}: the meter at zero, chapter one, no treasures, no poison.
+     */
+    public void startOver(String playerId, com.churnofages.rules.rival.Difficulty difficulty) {
+        for (int attempt = 1; ; attempt++) {
+            Instant now = clock.instant();
+            CampaignDocument doc = loadOrCreate(playerId, now);
+            doc.setCreatedAt(now);
+            doc.setChurn(ChurnMapper.toDoc(rules.newChurn(now)));
+            doc.setRival(RivalMapper.toDoc(rivalTurns.newRival(difficulty, rivalSettings.seeds().getAsLong(), now)));
+            doc.setChapter(null);
+            doc.setTreasures(null);
+            doc.setNextLootRaidAt(null);
+            doc.setLootRaidsLaunched(0);
+            doc.setKamadhenu(null);
+            doc.setPoison(null);
+            try {
+                repository.save(doc);
+                return;
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** When the player's current campaign began; empty for campaigns saved before that was kept. */
+    public java.util.Optional<Instant> startedAt(String playerId) {
+        return repository.findByPlayerId(playerId).map(CampaignDocument::getCreatedAt);
+    }
+
+    /**
      * Changes the rival's camp with rules from elsewhere, such as what a raid took. The rival
      * first catches up to now, so {@code change} gets its camp settled to that moment. Retries,
      * and may call {@code change} again, if another change to the campaign lands first.

@@ -129,6 +129,16 @@ public class CampService {
         return rules.trainingStatus(camp);
     }
 
+    /** Replaces the player's camp with a fresh deva camp, as a new campaign starts. */
+    public Snapshot startOver(String playerId) {
+        Instant now = clock.instant();
+        CampDocument doc = loadOrCreate(playerId, now);
+        Camp fresh = rules.newCamp(Faction.DEVA, now);
+        doc.setCreatedAt(now);
+        save(doc, fresh);
+        return new Snapshot(rules.settle(fresh, now), now);
+    }
+
     private CampDocument loadOrCreate(String playerId, Instant now) {
         return repository.findByOwnerId(playerId).orElseGet(() -> create(playerId, now));
     }

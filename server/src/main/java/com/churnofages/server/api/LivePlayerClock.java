@@ -109,7 +109,9 @@ public class LivePlayerClock {
             ChurnSnapshot snapshot = churnService.state(playerId);
             ChurnStateView churn = ChurnController.view(snapshot, churnService, campService);
             RivalView rival = RivalView.of(snapshot.rival(), snapshot.result().churn(), rules, snapshot.serverTime());
-            ChapterView chapter = ChapterView.of(chapterService.state(playerId), defenseService.recent(playerId), rules);
+            var chapterState = chapterService.state(playerId);
+            ChapterView chapter = ChapterView.of(chapterState, defenseService.recent(playerId), rules,
+                    chapterService.summary(playerId, chapterState));
             publisher.toPlayer(playerId, "churn", churn);
             publisher.toPlayer(playerId, "rival", rival);
             publisher.toPlayer(playerId, "chapter", chapter);

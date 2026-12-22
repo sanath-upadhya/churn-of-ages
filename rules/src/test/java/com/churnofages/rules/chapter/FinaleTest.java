@@ -262,4 +262,47 @@ class FinaleTest {
         assertEquals(5, awake.army().count(UnitType.DANAVA_WARRIOR));
         assertEquals(2, awake.army().count(UnitType.DAITYA_SLINGER));
     }
+
+    private Churn churnWithKalpavriksha() {
+        Churn c = churnRisen(Faction.ASURA);
+        List<RisenTreasure> risen = new ArrayList<>();
+        risen.add(new RisenTreasure(Treasure.KALPAVRIKSHA, T0, 900, 600, Faction.DEVA));
+        risen.addAll(c.risen());
+        return new Churn(c.progress(), c.limit(), c.asOf(), c.sides(), risen);
+    }
+
+    @Test
+    void tryingTheFinaleAgainPutsTheMeterBackAndKeepsTheCamps() {
+        Advance won = advance(advance(TreasureState.NOT_RISEN, Faction.ASURA, rival(4), player(0), ROSE, false).state(),
+                Faction.ASURA, rival(4), player(0), ENDS.plusSeconds(1), false);
+        TreasureState lost = won.state().svarbhanu(true, ENDS.minusSeconds(60));
+        ChapterProgress progress = new ChapterProgress(7, Map.of(Treasure.AMRITA, lost));
+        Instant now = ENDS.plus(Duration.ofMinutes(5));
+
+        ChapterRules.Retry retry = chapter.retryFinale(seven, progress, churnWithKalpavriksha(), won.rivalCamp(), now);
+
+        assertEquals(TreasureState.NOT_RISEN, retry.progress().state(Treasure.AMRITA));
+        assertEquals(Treasure.KALPAVRIKSHA.points(), retry.churn().progress());
+        assertFalse(retry.churn().hasRisen(Treasure.AMRITA));
+        assertTrue(retry.churn().hasRisen(Treasure.KALPAVRIKSHA));
+        assertEquals(now, retry.churn().asOf());
+        assertFalse(retry.rivalCamp().holds(Treasure.AMRITA));
+        assertEquals(won.rivalCamp().army(), retry.rivalCamp().army());
+    }
+
+    @Test
+    void theFinaleCanBeTriedAgainOnlyOnceTheAsurasWonIt() {
+        TreasureState rivalHas = advance(TreasureState.NOT_RISEN, Faction.ASURA, rival(4), player(0), ROSE, false).state();
+        ChapterProgress running = new ChapterProgress(7, Map.of(Treasure.AMRITA, rivalHas));
+        RuleViolation e = assertThrows(RuleViolation.class,
+                () -> chapter.retryFinale(seven, running, churnWithKalpavriksha(), rival(4), ROSE.plusSeconds(60)));
+        assertEquals(RuleViolation.Reason.NO_RETRY, e.reason());
+        TreasureState risen = advance(TreasureState.NOT_RISEN, Faction.DEVA, rival(0), player(0), ROSE, false).state();
+        TreasureState youHold = chapter.claim(seven, risen, true, ROSE.plus(Duration.ofMinutes(10)));
+        TreasureState over = advance(youHold, Faction.DEVA, rival(0), player(0), ENDS.plusSeconds(1), false).state();
+        assertTrue(over.won() && over.playerHolds());
+        ChapterProgress won = new ChapterProgress(7, Map.of(Treasure.AMRITA, over));
+        assertThrows(RuleViolation.class,
+                () -> chapter.retryFinale(seven, won, churnWithKalpavriksha(), rival(0), ENDS.plusSeconds(60)));
+    }
 }

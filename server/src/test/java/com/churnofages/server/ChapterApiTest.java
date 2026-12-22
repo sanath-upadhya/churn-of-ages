@@ -852,6 +852,68 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.code").value("NO_MOHINI"));
     }
 
+    @Test
+    void theWonFinaleShowsHowTheCampaignWentAndANewCampaignStartsAfresh() throws Exception {
+        finaleAt("PLAYER");
+        stores(5_000, 300);
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.outcome").value("WON"))
+                .andExpect(jsonPath("$.summary.outcome").value("WON"))
+                .andExpect(jsonPath("$.summary.difficulty").value("NORMAL"))
+                .andExpect(jsonPath("$.summary.svarbhanu").value("CAUGHT"))
+                .andExpect(jsonPath("$.summary.endedAt").isNotEmpty())
+                .andExpect(jsonPath("$.summary.raidsWon").value(0));
+        mvc.perform(post("/api/campaign/new").with(player()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"difficulty\":\"HARD\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chapter").value(1))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.summary").doesNotExist())
+                .andExpect(jsonPath("$.completed", hasSize(0)));
+        mvc.perform(get("/api/rival").with(player()))
+                .andExpect(jsonPath("$.difficulty").value("HARD"));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.progress").value(0.0));
+        String json = mvc.perform(get("/api/state").with(player())).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                JsonPath.<Number>read(json, "$.camp.resources.GRAIN.amount").doubleValue() < 5_000);
+        org.junit.jupiter.api.Assertions.assertEquals(clock.instant(),
+                campaigns.findByPlayerId(PLAYER).orElseThrow().getCreatedAt());
+    }
+
+    @Test
+    void afterTheAsurasWinTheFinaleItCanBeTriedAgainFromNinetyPercent() throws Exception {
+        finaleAt("RIVAL");
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        List<RisenDoc> risen = new java.util.ArrayList<>();
+        risen.add(new RisenDoc(Treasure.KALPAVRIKSHA, clock.instant().minus(Duration.ofHours(2)), 900, 600, Faction.DEVA));
+        risen.addAll(c.risen());
+        doc.setChurn(new ChurnDoc(c.progress(), c.limit(), c.asOf(), c.sides(), risen));
+        campaigns.save(doc);
+        mvc.perform(post("/api/chapter/retry").with(player()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_RETRY"));
+        mvc.perform(post("/api/campaign/new").with(player()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"difficulty\":\"EASY\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FINALE_NOT_OVER"));
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.summary.outcome").value("LOST"));
+        mvc.perform(post("/api/chapter/retry").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chapter").value(7))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.outcome").doesNotExist())
+                .andExpect(jsonPath("$.countdownEndsAt").doesNotExist())
+                .andExpect(jsonPath("$.mohini.canCall").value(false))
+                .andExpect(jsonPath("$.svarbhanu.status").value("NOT_YET"));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.progress").value(9000.0));
+    }
+
     /** The finale with the amrita risen 59 minutes ago, held by {@code holder}: a minute of countdown left. */
     private void finaleAt(String holder) throws Exception {
         mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());

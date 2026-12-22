@@ -290,6 +290,32 @@ public final class ChapterRules {
     }
 
     /**
+     * The finale's countdown ended with the asuras holding the amrita, and the player tries it again
+     * at {@code now}: the meter goes back to where the chapter before left it (90%), the amrita has
+     * not risen yet, and its countdown, Svarbhanu and Mohini start afresh. Both camps stay as they
+     * are, but for the rival no longer holding the amrita.
+     *
+     * @throws com.churnofages.rules.RuleViolation unless this is the finale and the asuras won it
+     */
+    public Retry retryFinale(ChapterSpec chapter, ChapterProgress progress, Churn churn, Camp rivalCamp, Instant now) {
+        Treasure amrita = chapter.treasure();
+        TreasureState s = progress.state(amrita);
+        if (!chapter.settings().hasCountdown() || !s.won() || !s.rivalHolds()) {
+            throw new com.churnofages.rules.RuleViolation(com.churnofages.rules.RuleViolation.Reason.NO_RETRY,
+                    "You can try the finale again only after the asuras win it");
+        }
+        List<RisenTreasure> before = churn.risen().stream().filter(r -> r.treasure() != amrita).toList();
+        double from = before.stream().mapToDouble(r -> r.treasure().points()).max().orElse(0);
+        Churn again = new Churn(Math.min(from, churn.progress()), churn.limit(), now, churn.sides(), before);
+        return new Retry(progress.with(amrita, TreasureState.NOT_RISEN), again,
+                withTreasure(rivalCamp, amrita, false, now));
+    }
+
+    /** The finale set up to be played again: see {@link #retryFinale}. */
+    public record Retry(ChapterProgress progress, Churn churn, Camp rivalCamp) {
+    }
+
+    /**
      * The player calls Mohini at {@code at}: once in the finale, while the rival holds the amrita
      * and the countdown runs. The caller pays {@link FinaleMoves#MOHINI_TAPAS} tapas.
      *

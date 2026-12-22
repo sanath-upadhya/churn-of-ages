@@ -211,6 +211,10 @@ def main():
         fh.write(N.eclipse_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-mohini.svg'), 'w') as fh:
         fh.write(N.mohini_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-victory.svg'), 'w') as fh:
+        fh.write(N.victory_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-defeat.svg'), 'w') as fh:
+        fh.write(N.defeat_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chandra.svg'), 'w') as fh:
         fh.write(N.beat_panel('chandra', cid='p7f') + '\n')
     with open(os.path.join(OUT_DIR, 'story-lakshmi.svg'), 'w') as fh:

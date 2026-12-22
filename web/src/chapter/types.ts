@@ -103,6 +103,24 @@ export interface ChapterView {
   svarbhanu?: SvarbhanuView | null;
   /** In the finale: Mohini's ruse, which spellbinds half the asura guards for a while. Null otherwise. */
   mohini?: MohiniView | null;
+  /** Once the finale is over: how the campaign went. Null before. */
+  summary?: SummaryView | null;
+}
+
+/** How a finished campaign went. */
+export interface SummaryView {
+  outcome: 'WON' | 'LOST';
+  difficulty: 'EASY' | 'NORMAL' | 'HARD' | null;
+  /** Null on campaigns saved before their start was kept. */
+  startedAt: string | null;
+  endedAt: string | null;
+  treasuresKept: number;
+  treasuresRisen: number;
+  raidsWon: number;
+  raidsFought: number;
+  raidsHeldOff: number;
+  raidsDefended: number;
+  svarbhanu: 'CAUGHT' | 'MISSED' | 'NOT_YET';
 }
 
 /** Mohini's ruse in the finale: once, for tapas, while the asuras hold the amrita. */
