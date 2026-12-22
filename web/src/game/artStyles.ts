@@ -19,7 +19,7 @@ export const ART_STYLES = [
   {
     id: 'comic',
     name: 'Comic book',
-    ready: false,
+    ready: true,
   },
 
   // Thangka-inspired. Its drawings go in web/public/art/thangka/. The Thangka art task turns ready

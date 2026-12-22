@@ -141,7 +141,7 @@ def raid_drawings(d):
 
 
 SECTIONS = [camp_drawings, fighter_drawings, chapter_drawings, raid_drawings]
-STORY_CARDS = False
+STORY_CARDS = True
 
 
 def drawings():
