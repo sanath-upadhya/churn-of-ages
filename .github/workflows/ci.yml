@@ -182,7 +182,7 @@ jobs:
           curl -fsS http://127.0.0.1:3200/ | grep -q '<title>Churn of Ages</title>'
           curl -fsS http://127.0.0.1:3200/login | grep -q '<title>Churn of Ages</title>'
           curl -fsS -o /dev/null http://127.0.0.1:3200/api/catalog
-          curl -fsS -o /dev/null http://127.0.0.1:3200/art/barracks.svg
+          curl -fsS -o /dev/null http://127.0.0.1:3200/art/pattachitra/barracks-0.svg
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3200/api/state)" = 401 ]
           # The player's address from Caddy's X-Forwarded-For reaches the server's request log.
           curl -s -o /dev/null -X POST http://127.0.0.1:3200/api/auth/login -H 'Content-Type: application/json' \

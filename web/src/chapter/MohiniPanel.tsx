@@ -1,6 +1,7 @@
 import { secondsUntil } from '../time';
 import type { ChapterView } from './types';
 import { mohiniText } from './mohini';
+import { useArtUrl } from '../game/artStyleStore';
 
 /** Mohini's ruse under the countdown: the button to call her, then the spell while it lasts. */
 export function MohiniPanel({
@@ -16,6 +17,7 @@ export function MohiniPanel({
   busy: boolean;
   onCall: () => void;
 }) {
+  const art = useArtUrl();
   const v = chapter.mohini;
   if (!v || chapter.outcome) return null;
   const spellSeconds = v.spellEndsAt ? secondsUntil(v.spellEndsAt, nowMs) : 0;
@@ -23,7 +25,7 @@ export function MohiniPanel({
   if (!text) return null;
   return (
     <section className={v.spellOn ? 'mohini-panel spell' : 'mohini-panel'} aria-label="Mohini">
-      <img src="/art/story-mohini.svg" alt="" className="mohini-art" />
+      <img src={art('story-mohini.svg')} alt="" className="mohini-art" />
       <div>
         <h3>{text.title}</h3>
         {text.lines.map((l) => (

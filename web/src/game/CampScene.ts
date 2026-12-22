@@ -4,6 +4,8 @@ import { fits, fitsMoved, runFits, runTiles, type Tile } from '../rules';
 import { treasureSpot } from '../walls';
 import { formatDuration } from '../time';
 import { artTop, hitsArt, loadArt, placeArt } from './art';
+import { currentArtStyle } from './artStyleStore';
+import { mapPalette, type MapPalette } from './mapPalette';
 import { buildingArt, onPoison, poisonArt, poisonTiles, wallTiles, type Faction } from './artKeys';
 import { ROPE_PLAQUE, type ArtKey } from './artManifest';
 import { builderAnimation, builderSpot, buildingAnimation, frameAt, secondBuilderSites, type Animation } from './animation';
@@ -37,14 +39,9 @@ const GROUND_DEPTH = 16;
 // Pattachitra-inspired placeholder palette: bold ink outlines, flat red, ochre, indigo and cream.
 export const INK = 0x1a1410;
 export const CREAM = 0xf3e7cf;
-export const SAND = 0xe8d2a2;
-export const SAND_LINE = 0xd8bc84;
-export const MILK = 0xe4ebf0;
 export const INDIGO = 0x2b3a67;
 export const RED = 0xb3261e;
 export const OCHRE = 0xd99a2b;
-export const EARTH = 0xa8743a;
-export const EARTH_DARK = 0x7f5328;
 
 
 export interface SceneCallbacks {
@@ -161,18 +158,19 @@ export function paintBackdrop(
   layout: CampLayout,
   map: { mapWidth: number; mapHeight: number },
   label = 'Kshira Sagara',
+  palette: MapPalette = mapPalette(currentArtStyle()),
 ): Backdrop {
   const { width, height } = layout;
   const grid = layout.grid;
 
   // Kshira Sagara, the ocean of milk, all around the camp.
-  scene.add.graphics().fillStyle(MILK).fillRect(0, 0, width, height);
+  scene.add.graphics().fillStyle(palette.sea).fillRect(0, 0, width, height);
   const waves: SeaWaves = { even: scene.add.graphics(), odd: scene.add.graphics() };
   for (let row = 0; row * 18 < height + 18; row++) {
     const w = row % 2 === 0 ? waves.even : waves.odd;
     const y = 14 + row * 18;
     const offset = row % 2 === 0 ? 0 : 14;
-    w.lineStyle(2, INDIGO, 0.4);
+    w.lineStyle(2, palette.wave, palette.waveAlpha);
     for (let x = -2 * WAVE_SPACING + offset; x < width + 2 * WAVE_SPACING; x += WAVE_SPACING) {
       w.beginPath();
       w.arc(x, y, 12, Math.PI, 0, false);
@@ -186,12 +184,12 @@ export function paintBackdrop(
   const mapH = map.mapHeight;
   const edge = footprint(grid, 0, 0, mapW, mapH);
   const drop = (p: Point): Point => ({ x: p.x, y: p.y + GROUND_DEPTH });
-  g.fillStyle(EARTH).fillPoints([edge.left, edge.bottom, drop(edge.bottom), drop(edge.left)], true);
-  g.fillStyle(EARTH_DARK).fillPoints([edge.bottom, edge.right, drop(edge.right), drop(edge.bottom)], true);
-  g.fillStyle(SAND).fillPoints([edge.top, edge.right, edge.bottom, edge.left], true);
+  g.fillStyle(palette.cliff).fillPoints([edge.left, edge.bottom, drop(edge.bottom), drop(edge.left)], true);
+  g.fillStyle(palette.cliffDark).fillPoints([edge.bottom, edge.right, drop(edge.right), drop(edge.bottom)], true);
+  g.fillStyle(palette.ground).fillPoints([edge.top, edge.right, edge.bottom, edge.left], true);
 
   // A faint tile grid.
-  g.lineStyle(1, SAND_LINE, 0.8);
+  g.lineStyle(1, palette.gridLine, palette.gridAlpha);
   for (let x = 1; x < mapW; x++) {
     const a = gridToScreen(grid, x, 0);
     const b = gridToScreen(grid, x, mapH);
@@ -204,16 +202,16 @@ export function paintBackdrop(
   }
 
   // Bold ink outline round the island, as in the painted style.
-  g.lineStyle(3, INK);
+  g.lineStyle(3, palette.outline);
   g.strokePoints([edge.top, edge.right, drop(edge.right), drop(edge.bottom), drop(edge.left), edge.left], true);
-  g.lineStyle(2, INK).strokePoints([edge.left, edge.bottom, edge.right], false);
+  g.lineStyle(2, palette.outline).strokePoints([edge.left, edge.bottom, edge.right], false);
 
   const name = scene.add
     .text(16, 10, label, {
       fontFamily: '"Yatra One", serif',
       fontSize: '22px',
-      color: '#2b3a67',
-      backgroundColor: '#e4ebf0',
+      color: palette.labelCss,
+      backgroundColor: palette.seaCss,
       padding: { x: 6, y: 0 },
     })
     .setDepth(1);

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { layoutFor } from '../game/CampScene';
 import { fitMap, type Size } from '../game/fit';
+import { currentArtStyle } from '../game/artStyleStore';
+import { mapPalette } from '../game/mapPalette';
 import { RaidScene, type RaidSceneCallbacks, type RaidSceneView } from './RaidScene';
 
 /** Width of the map frame's ink border on each side (see .camp-map in styles.css). */
@@ -65,7 +67,7 @@ export function RaidMap({ view, onGroundClick, onCancel }: Props) {
       parent: canvasParentRef.current!,
       width,
       height,
-      backgroundColor: '#e4ebf0',
+      backgroundColor: mapPalette(currentArtStyle()).seaCss,
       scene,
       scale: { mode: Phaser.Scale.NONE, zoom: zoomRef.current },
       banner: false,

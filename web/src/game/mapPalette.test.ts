@@ -1,0 +1,12 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAP_PALETTES, mapPalette } from './mapPalette.ts';
+
+test('Pattachitra keeps the ocean of milk and sand ground', () => {
+  assert.equal(mapPalette('pattachitra').sea, 0xe4ebf0);
+  assert.equal(mapPalette('pattachitra').ground, 0xe8d2a2);
+});
+
+test('a style without its own map colours uses Pattachitra\'s', () => {
+  if (!MAP_PALETTES.mysore) assert.deepEqual(mapPalette('mysore'), mapPalette('pattachitra'));
+});

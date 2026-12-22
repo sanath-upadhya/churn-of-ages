@@ -2,6 +2,7 @@ import type { CompletedView, PoisonView } from './types';
 import { chapterWord } from './words';
 import { bothLine } from './side';
 import './chapter.css';
+import { useArtUrl } from '../game/artStyleStore';
 
 interface Props {
   completed: CompletedView;
@@ -53,6 +54,7 @@ function sharesLine(completed: CompletedView, poison: PoisonView | null | undefi
  * event ended.
  */
 export function ChapterComplete({ completed, nextTitle, poison, onClose }: Props) {
+  const art = useArtUrl();
   const ended = completed.event ? (ENDED[completed.treasureKey] ?? { title: `${completed.treasure} is over`, line: '' }) : null;
   const kept = ended
     ? `${ended.line} ${sharesLine(completed, poison)}`.trim()
@@ -70,7 +72,7 @@ export function ChapterComplete({ completed, nextTitle, poison, onClose }: Props
         <p className="chapter-kicker">Chapter {chapterWord(completed.chapter)} complete</p>
         <h2 id="chapter-complete-title">{title}</h2>
         {ended?.art && (
-          <img src={`${import.meta.env.BASE_URL}art/${ended.art}`} alt={ended.alt ?? ''} width={720} height={440} />
+          <img src={art(ended.art)} alt={ended.alt ?? ''} width={720} height={440} />
         )}
         {ended?.story && <p>{ended.story}</p>}
         <p>

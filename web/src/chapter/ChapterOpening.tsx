@@ -1,5 +1,6 @@
 import { chapterWord } from './words';
 import './chapter.css';
+import { useArtUrl } from '../game/artStyleStore';
 
 interface Opening {
   art: string;
@@ -86,6 +87,7 @@ interface Props {
 
 /** Shown once when a chapter after the first begins. */
 export function ChapterOpening({ chapter, title, onBegin }: Props) {
+  const art = useArtUrl();
   const opening = OPENINGS[chapter];
   if (!opening) return null;
   return (
@@ -93,7 +95,7 @@ export function ChapterOpening({ chapter, title, onBegin }: Props) {
       <section className="panel chapter-opening">
         <p className="chapter-kicker">{opening.kicker ?? `Chapter ${chapterWord(chapter)}`}</p>
         <h2 id="chapter-opening-title">{title}</h2>
-        <img src={`${import.meta.env.BASE_URL}art/${opening.art}`} alt={opening.alt} width={720} height={440} />
+        <img src={art(opening.art)} alt={opening.alt} width={720} height={440} />
         {opening.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -184,6 +186,7 @@ interface RisingProps {
 
 /** Shown once when a chapter's event, such as the poison, rises. */
 export function EventRising({ chapter, event, onClose }: RisingProps) {
+  const art = useArtUrl();
   const rising = RISINGS[event];
   if (!rising) return null;
   return (
@@ -191,7 +194,7 @@ export function EventRising({ chapter, event, onClose }: RisingProps) {
       <section className="panel chapter-opening">
         <p className="chapter-kicker">Chapter {chapterWord(chapter)}</p>
         <h2 id="event-rising-title">{rising.title}</h2>
-        <img src={`${import.meta.env.BASE_URL}art/${rising.art}`} alt={rising.alt} width={720} height={440} />
+        <img src={art(rising.art)} alt={rising.alt} width={720} height={440} />
         {rising.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}

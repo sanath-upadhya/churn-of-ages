@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SummaryView } from './types';
 import { DIFFICULTIES, type Difficulty, endSeenKey, endText, seenKeys, summaryRows } from './finaleEnd';
 import './chapter.css';
+import { useArtUrl } from '../game/artStyleStore';
 
 interface Props {
   summary: SummaryView;
@@ -14,6 +15,7 @@ interface Props {
 
 /** The end of the campaign: the finale won or lost, how it went, and what to do next. */
 export function FinaleEnd({ summary, busy, onStay, onRetry, onNewCampaign }: Props) {
+  const art = useArtUrl();
   const [picking, setPicking] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(summary.difficulty ?? 'NORMAL');
   const text = endText(summary);
@@ -55,7 +57,7 @@ export function FinaleEnd({ summary, busy, onStay, onRetry, onNewCampaign }: Pro
           </>
         ) : (
           <>
-            <img src={`${import.meta.env.BASE_URL}art/${text.art}`} alt={text.alt} width={720} height={440} />
+            <img src={art(text.art)} alt={text.alt} width={720} height={440} />
             {text.lines.map((l) => (
               <p key={l}>{l}</p>
             ))}

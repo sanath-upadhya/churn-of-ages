@@ -1,0 +1,43 @@
+import type { ArtStyleId } from './artStyles';
+
+/** The colours the map paints itself (not the sprites): the sea, the island and its grid. */
+export interface MapPalette {
+  sea: number;
+  /** CSS colour of the sea, for Phaser's background and the sea's name label. */
+  seaCss: string;
+  wave: number;
+  waveAlpha: number;
+  ground: number;
+  gridLine: number;
+  gridAlpha: number;
+  /** The island's front-left and front-right edges. */
+  cliff: number;
+  cliffDark: number;
+  outline: number;
+  /** CSS colour of the sea's name. */
+  labelCss: string;
+}
+
+/** Pattachitra: the ocean of milk, sand ground, bold ink outlines. */
+const PATTACHITRA: MapPalette = {
+  sea: 0xe4ebf0,
+  seaCss: '#e4ebf0',
+  wave: 0x2b3a67,
+  waveAlpha: 0.4,
+  ground: 0xe8d2a2,
+  gridLine: 0xd8bc84,
+  gridAlpha: 0.8,
+  cliff: 0xa8743a,
+  cliffDark: 0x7f5328,
+  outline: 0x1a1410,
+  labelCss: '#2b3a67',
+};
+
+/** Each style's map colours. A style without its own uses Pattachitra's. */
+export const MAP_PALETTES: Partial<Record<ArtStyleId, MapPalette>> = {
+  pattachitra: PATTACHITRA,
+};
+
+export function mapPalette(style: ArtStyleId): MapPalette {
+  return MAP_PALETTES[style] ?? PATTACHITRA;
+}
