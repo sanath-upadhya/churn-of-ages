@@ -24,6 +24,8 @@ export interface DefenseView {
   lootGrain: number;
   lootTimber: number;
   lootTapas: number;
+  /** Ore they took, from chapter six. */
+  lootOre?: number;
   yourLosses: LossView[];
   theirLosses: LossView[];
   seen: boolean;

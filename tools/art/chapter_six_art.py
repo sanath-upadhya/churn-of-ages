@@ -67,13 +67,17 @@ def ore_icon(s=1.0):
             + ore_chunk((0, -3), 6.5, 0) + '</g>')
 
 
-def ore_pit(level=1):
+def ore_pit(level=1, asura=False):
     """The ore pit (2 x 2): a stepped quarry cut into the ground with ore showing in its walls, a
-    timber windlass with a basket over it and heaps of ore at the rim."""
+    timber windlass with a basket over it and heaps of ore at the rim. The asuras' pit has a
+    basalt kerb with bone fangs, a soot-black windlass and a horn on each post."""
     out = []
-    # The rim: a low slate kerb on all four sides.
+    # The rim: a low slate kerb on all four sides (basalt for the asuras).
     rim = Box(0.06, 0.06, 1.88, 1.88, 0, 3)
-    out.append(rim.draw(SLATE_T, SLATE_L, SLATE_R, sw=1.6))
+    if asura:
+        out.append(rim.draw(BASALT_T, BASALT_L, BASALT_R, sw=1.6))
+    else:
+        out.append(rim.draw(SLATE_T, SLATE_L, SLATE_R, sw=1.6))
     # The pit itself, cut down: the two back walls show, lit, with ore in them.
     a, b, c_, d = P(0.35, 0.35, 3), P(1.65, 0.35, 3), P(1.65, 1.65, 3), P(0.35, 1.65, 3)
     drop = 16
@@ -90,9 +94,12 @@ def ore_pit(level=1):
         out.append(line((p[0], p[1] - k * 2.5), (p[0] + 9, p[1] - k * 2.5 - 4.5), '#c8a46e', 2.4))
     # Windlass over the pit: two posts, a cross beam, a rope and a basket.
     p1, p2 = P(0.5, 0.95, 3), P(1.5, 0.95, 3)
+    post, beam = (Z.SOOT_WOOD, SOOT_L) if asura else (TIMBER, TIMBER_L)
     for p in (p1, p2):
-        out.append(line(p, (p[0], p[1] - 34), INK, 5) + line(p, (p[0], p[1] - 34), TIMBER, 3.2))
-    out.append(line((p1[0], p1[1] - 32), (p2[0], p2[1] - 32), INK, 6) + line((p1[0], p1[1] - 32), (p2[0], p2[1] - 32), TIMBER_L, 4))
+        out.append(line(p, (p[0], p[1] - 34), INK, 5) + line(p, (p[0], p[1] - 34), post, 3.2))
+        if asura:
+            out.append(S.horn((p[0], p[1] - 34), 1 if p is p2 else -1, 9, 3))
+    out.append(line((p1[0], p1[1] - 32), (p2[0], p2[1] - 32), INK, 6) + line((p1[0], p1[1] - 32), (p2[0], p2[1] - 32), beam, 4))
     m = lerp((p1[0], p1[1] - 32), (p2[0], p2[1] - 32), 0.5)
     out.append(line(m, (m[0], m[1] + 26), INK, 1.4))
     bx, by = m[0], m[1] + 26
@@ -107,9 +114,9 @@ def ore_pit(level=1):
     out.append(line(pk, (pk[0] - 6, pk[1] - 20), INK, 3.6) + line(pk, (pk[0] - 6, pk[1] - 20), TIMBER, 2))
     out.append(path(f'M{f(pk[0] - 14)},{f(pk[1] - 18)} Q{f(pk[0] - 6)},{f(pk[1] - 24)} {f(pk[0] + 3)},{f(pk[1] - 17)}', 'none', INK, 3.6))
     out.append(path(f'M{f(pk[0] - 14)},{f(pk[1] - 18)} Q{f(pk[0] - 6)},{f(pk[1] - 24)} {f(pk[0] + 3)},{f(pk[1] - 17)}', 'none', STEEL, 1.8))
-    # Kerb dots and, from level 2, a second windlass basket heap.
+    # Kerb dots (fangs for the asuras) and, from level 2, a second heap.
     for face in 'LR':
-        out.append(rim.dots(face, 1.5, 5, CREAM, r=0.8))
+        out.append(S.fangs(rim, face, 3, 0.5, 4) if asura else rim.dots(face, 1.5, 5, CREAM, r=0.8))
     if level >= 2:
         out.append(ore_chunk(P(0.2, 0.3, 6), 4, 6))
     return ''.join(out)

@@ -228,7 +228,7 @@ function DefenseCard({ defense, treasure, nowMs, untimed, onWatch, onDismiss }: 
         <p>
           {theirs ? `${theirs} fell at your camp. ` : ''}
           You lost {yours || 'nobody'}
-          {defense.lootGrain + defense.lootTimber + defense.lootTapas > 0 && `, ${lootLine(defense)}`}.
+          {defense.lootGrain + defense.lootTimber + defense.lootTapas + (defense.lootOre ?? 0) > 0 && `, ${lootLine(defense)}`}.
           {(defense.wallsBroken ?? 0) > 0 && ` ${wallsLine(defense.wallsBroken ?? 0)}`}
           {cameBackLine(defense.yourReturned)}
           {defense.tookTreasure && (untimed
@@ -255,10 +255,11 @@ export function wallsLine(n: number): string {
   return `They broke ${n} ${n === 1 ? 'wall' : 'walls'}; lay ${n === 1 ? 'it' : 'them'} again to close the ${n === 1 ? 'gap' : 'gaps'}.`;
 }
 
-function lootLine(d: DefenseView): string {
+export function lootLine(d: Pick<DefenseView, 'lootGrain' | 'lootTimber' | 'lootTapas' | 'lootOre'>): string {
   const parts = [`${d.lootGrain} grain`, `${d.lootTimber} timber`];
   if (d.lootTapas > 0) parts.push(`${d.lootTapas} tapas`);
-  return parts.length === 2 ? parts.join(' and ') : `${parts[0]}, ${parts[1]} and ${parts[2]}`;
+  if ((d.lootOre ?? 0) > 0) parts.push(`${d.lootOre} ore`);
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
 function guardLine(guards: ChapterView['guards']): string {

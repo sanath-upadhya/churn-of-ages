@@ -347,6 +347,36 @@ class RaidTest {
     }
 
     @Test
+    void oreIsTakenLikeGrainAndKeptUpToTheRaidersSabhaCap() {
+        Camp raider = devaCamp(1, 0);
+        Camp defender = emptyAsuraCamp();
+        Map<Resource, ResourceStock> stores = new EnumMap<>(defender.resources());
+        stores.put(Resource.ORE, new ResourceStock(300, 0, T0));
+        defender = defender.withResources(stores);
+        RaidResult result = new RaidResult(EndReason.TIME_UP, 1800, 50, false, true, 0, 0, 0,
+                Map.of(), Map.of(), false, java.util.List.of(), 0, Map.of(), Map.of(), 75);
+        Instant end = T0.plusSeconds(180);
+
+        assertEquals(225, raids.applyToDefender(defender, result, end).stock(Resource.ORE).amount(), 1e-9);
+        assertEquals(75, raids.applyToRaider(raider, result, end).stock(Resource.ORE).amount(), 1e-9);
+    }
+
+    @Test
+    void aBattleTakesAShareOfTheDefendersOre() {
+        Camp defender = emptyAsuraCamp();
+        Map<Resource, ResourceStock> stores = new EnumMap<>(defender.resources());
+        stores.put(Resource.ORE, new ResourceStock(1_000, 0, T0));
+        stores.put(Resource.GRAIN, new ResourceStock(1_000, 0, T0));
+        defender = defender.withResources(stores);
+        Battle battle = raids.start(setup(defender, 3, 0));
+        battle.apply(new DropTroops(0, UnitType.GUARDIAN, 3, 0.5, 8));
+        battle.runTo(settings.durationTicks());
+        RaidResult result = battle.result();
+        assertEquals((long) Math.floor(1_000 * settings.lootShare() * result.destructionPercent() / 100.0), result.lootOre());
+        assertEquals(result.lootGrain(), result.lootOre(), "the same share as grain");
+    }
+
+    @Test
     void lootNeverPushesTheRaiderPastTheirStorageCapOrTheDefenderBelowZero() {
         Camp raider = devaCamp(1, 0);
         long cap = rules.storageCap(raider);

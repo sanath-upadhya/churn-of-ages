@@ -83,6 +83,7 @@ public final class Rules {
         resources.put(Resource.GRAIN, new ResourceStock(STARTING_GRAIN, 0, now));
         resources.put(Resource.TIMBER, new ResourceStock(STARTING_TIMBER, 0, now));
         resources.put(Resource.TAPAS, new ResourceStock(0, 0, now));
+        resources.put(Resource.ORE, new ResourceStock(0, 0, now));
         Camp camp = new Camp(faction, MAP_WIDTH, MAP_HEIGHT, STARTING_BUILDERS, 2,
                 List.of(new Building("b1", BuildingType.SABHA, x, y, 1, null)), resources);
         return settler.withCurrentRates(camp);

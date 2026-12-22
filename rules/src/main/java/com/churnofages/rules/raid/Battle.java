@@ -85,6 +85,7 @@ public final class Battle {
     private final long grainAtStart;
     private final long timberAtStart;
     private final long tapasAtStart;
+    private final long oreAtStart;
     private final Faction raiderFaction;
     /** Deva raiders always bring Vira; asura raiders bring Durjaya from chapter three on. */
     private final boolean hasChampion;
@@ -116,6 +117,8 @@ public final class Battle {
         this.timberAtStart = (long) Math.floor(defender.stock(Resource.TIMBER).amount());
         ResourceStock tapas = defender.stock(Resource.TAPAS);
         this.tapasAtStart = tapas == null ? 0 : (long) Math.floor(tapas.amount());
+        ResourceStock ore = defender.stock(Resource.ORE);
+        this.oreAtStart = ore == null ? 0 : (long) Math.floor(ore.amount());
         this.unitCatalog = units;
         this.raiderSpeed = 1 + setup.raiderSpeedPercent() / 100.0;
         this.snareMap = defender.buildings().stream().anyMatch(b -> b.type() == BuildingType.SNARE
@@ -296,6 +299,11 @@ public final class Battle {
     /** Tapas taken so far from the defender's ritual grounds, the same share as grain and timber. */
     public long lootTapas() {
         return loot(tapasAtStart);
+    }
+
+    /** Ore taken so far from the defender's stores, the same share as grain and timber. */
+    public long lootOre() {
+        return loot(oreAtStart);
     }
 
     private long loot(long stored) {
@@ -786,7 +794,8 @@ public final class Battle {
                 structures.stream().filter(s -> s.type == BuildingType.WALL && !s.standing()).map(s -> s.id).toList(),
                 setup.astra().tapasFor(astraBlasts.size()),
                 setup.raiderTree() ? TreeReturn.of(raiderLosses) : Map.of(),
-                setup.defender().holds(Treasure.PARIJATA) ? TreeReturn.of(defenderLosses) : Map.of());
+                setup.defender().holds(Treasure.PARIJATA) ? TreeReturn.of(defenderLosses) : Map.of(),
+                lootOre());
     }
 
     // ---------------------------------------------------------------- setup

@@ -182,10 +182,12 @@ public final class Views {
     }
 
     public record LevelView(int level, long grain, long timber, long buildSeconds, long grainPerHour,
-                            long timberPerHour, long storageCap, long tapasPerHour, long tapasStorage) {
+                            long timberPerHour, long storageCap, long tapasPerHour, long tapasStorage, long ore,
+                            long orePerHour) {
         static LevelView of(LevelSpec l) {
             return new LevelView(l.level(), l.cost().grain(), l.cost().timber(), l.buildTime().toSeconds(),
-                    l.grainPerHour(), l.timberPerHour(), l.storageCap(), l.tapasPerHour(), l.tapasStorage());
+                    l.grainPerHour(), l.timberPerHour(), l.storageCap(), l.tapasPerHour(), l.tapasStorage(),
+                    l.cost().ore(), l.orePerHour());
         }
     }
 }

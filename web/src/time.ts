@@ -27,7 +27,7 @@ export function projectedAmount(camp: CampView, resource: ResourceName, nowMs: n
   return Math.min(cap, stock.amount + stock.ratePerHour * hours);
 }
 
-/** The most of a resource the camp can store: the Sabha caps grain and timber, the ritual grounds tapas. */
+/** The most of a resource the camp can store: the Sabha caps grain, timber and ore, the ritual grounds tapas. */
 export function storageCapOf(camp: CampView, resource: ResourceName): number {
   return resource === 'TAPAS' ? camp.tapasCap : camp.storageCap;
 }

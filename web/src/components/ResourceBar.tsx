@@ -1,5 +1,6 @@
 import type { CampView } from '../types';
 import { projectedAmount } from '../time';
+import { countOf } from '../rules';
 
 interface Props {
   camp: CampView;
@@ -19,6 +20,10 @@ export function ResourceBar({ camp, nowMs }: Props) {
       {(camp.tapasCap > 0 || camp.resources.TAPAS.amount > 0) && (
         <Resource label="Tapas" className="tapas" amount={projectedAmount(camp, 'TAPAS', nowMs)}
           cap={camp.tapasCap} rate={camp.resources.TAPAS.ratePerHour} />
+      )}
+      {(camp.resources.ORE !== undefined && (countOf(camp, 'ORE_PIT') > 0 || camp.resources.ORE.amount > 0)) && (
+        <Resource label="Ore" className="ore" amount={projectedAmount(camp, 'ORE', nowMs)}
+          cap={camp.storageCap} rate={camp.resources.ORE.ratePerHour} />
       )}
       <div className="chip army" title="Trained units and units in training, against the space your barracks give">
         <span className="chip-label">Army</span>

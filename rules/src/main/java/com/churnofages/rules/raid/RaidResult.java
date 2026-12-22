@@ -22,6 +22,7 @@ import java.util.Map;
  * @param attackerReturned   of the raider's fallen troops, those who come back under the Parijata
  *                           tree, by type: empty unless the raider holds it
  * @param defenderReturned   the same for the defender's fallen troops
+ * @param lootOre            ore taken from the defender's stores (chapter six on)
  */
 public record RaidResult(
         Battle.EndReason reason,
@@ -38,7 +39,18 @@ public record RaidResult(
         List<String> wallsBroken,
         long astraTapas,
         Map<UnitType, Integer> attackerReturned,
-        Map<UnitType, Integer> defenderReturned) {
+        Map<UnitType, Integer> defenderReturned,
+        long lootOre) {
+
+    /** A result with no ore taken, as every raid before chapter six. */
+    public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,
+                      boolean victory, long lootGrain, long lootTimber, long lootTapas,
+                      Map<UnitType, Integer> attackerLosses, Map<UnitType, Integer> defenderLosses, boolean championFell,
+                      List<String> wallsBroken, long astraTapas, Map<UnitType, Integer> attackerReturned,
+                      Map<UnitType, Integer> defenderReturned) {
+        this(reason, endTick, destructionPercent, sabhaDestroyed, victory, lootGrain, lootTimber, lootTapas,
+                attackerLosses, defenderLosses, championFell, wallsBroken, astraTapas, attackerReturned, defenderReturned, 0);
+    }
 
     /** A result where no fallen troops come back, as every raid without the Parijata tree. */
     public RaidResult(Battle.EndReason reason, long endTick, int destructionPercent, boolean sabhaDestroyed,

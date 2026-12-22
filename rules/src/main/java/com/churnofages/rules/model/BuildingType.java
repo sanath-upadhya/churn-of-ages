@@ -6,7 +6,7 @@ package com.churnofages.rules.model;
  * dais, where the seven-headed horse stands, and the asura snare stakes that hold it: like the
  * altar, they stand only on a treasure raid's map. The ritual ground, which makes and stores
  * tapas, comes with chapter three. The siege workshop, which builds siege units, comes with
- * chapter four.
+ * chapter four. The ore pit, which digs ore, comes with chapter six.
  */
 public enum BuildingType {
     SABHA,
@@ -40,5 +40,7 @@ public enum BuildingType {
     /** The asuras' thorn hedge round the tree's altar, like Airavata's stockade. Never built in a camp. */
     THORN_HEDGE,
     /** The thorn hedge's one gate. */
-    THORN_GATE
+    THORN_GATE,
+    /** Digs ore (chapter six). A 2 x 2 quarry, two a camp, from a level 3 Sabha. */
+    ORE_PIT
 }

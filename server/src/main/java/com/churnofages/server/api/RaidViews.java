@@ -51,6 +51,7 @@ public final class RaidViews {
             long lootGrain,
             long lootTimber,
             long lootTapas,
+            long lootOre,
             List<FighterView> fighters,
             List<StructureView> structures,
             List<Views.TileView> poisoned,
@@ -108,6 +109,7 @@ public final class RaidViews {
                     battle.lootGrain(),
                     battle.lootTimber(),
                     battle.lootTapas(),
+                    battle.lootOre(),
                     battle.fighters().stream().map(f -> FighterView.of(f, battle, rules)).toList(),
                     battle.structures().stream().map(s -> StructureView.of(s, rules)).toList(),
                     battle.poisoned().stream().map(t -> new Views.TileView(t.x(), t.y())).toList(),
@@ -167,12 +169,13 @@ public final class RaidViews {
     public record ResultView(String reason, boolean victory, int destructionPercent, boolean sabhaDestroyed,
                              long lootGrain, long lootTimber, long lootTapas, List<LossView> raiderLosses,
                              List<LossView> defenderLosses, boolean championFell, int wallsBroken,
-                             long astraTapas, List<LossView> raiderReturned, List<LossView> defenderReturned) {
+                             long astraTapas, List<LossView> raiderReturned, List<LossView> defenderReturned,
+                             long lootOre) {
         static ResultView of(RaidResult r, Rules rules) {
             return new ResultView(r.reason().name(), r.victory(), r.destructionPercent(), r.sabhaDestroyed(),
                     r.lootGrain(), r.lootTimber(), r.lootTapas(), losses(r.attackerLosses(), rules), losses(r.defenderLosses(), rules),
                     r.championFell(), r.wallsBroken().size(), r.astraTapas(), losses(r.attackerReturned(), rules),
-                    losses(r.defenderReturned(), rules));
+                    losses(r.defenderReturned(), rules), r.lootOre());
         }
     }
 

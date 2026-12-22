@@ -133,7 +133,7 @@ class GameApiTest {
     void theCatalogListsEveryBuilding() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.buildings.length()").value(19))
+                .andExpect(jsonPath("$.buildings.length()").value(20))
                 .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
                 .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30))
                 .andExpect(jsonPath("$.buildings[10].type").value("RITUAL_GROUND"))
@@ -142,7 +142,18 @@ class GameApiTest {
                 .andExpect(jsonPath("$.buildings[11].type").value("SIEGE_WORKSHOP"))
                 .andExpect(jsonPath("$.buildings[11].maxCountBySabhaLevel[2]").value(1))
                 .andExpect(jsonPath("$.training.units[?(@.type == 'GAJA_RAM')].trainedAt").value("SIEGE_WORKSHOP"))
-                .andExpect(jsonPath("$.training.siegeLevels[0].units").value(2));
+                .andExpect(jsonPath("$.training.siegeLevels[0].units").value(2))
+                .andExpect(jsonPath("$.buildings[19].type").value("ORE_PIT"))
+                .andExpect(jsonPath("$.buildings[19].levels[0].orePerHour").value(120))
+                .andExpect(jsonPath("$.buildings[19].levels[2].orePerHour").value(400))
+                .andExpect(jsonPath("$.buildings[19].maxCountBySabhaLevel[2]").value(2));
+    }
+
+    @Test
+    void aNewCampHasNoOre() throws Exception {
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.resources.ORE.amount").value(0.0))
+                .andExpect(jsonPath("$.camp.resources.ORE.ratePerHour").value(0.0));
     }
 
     @Test

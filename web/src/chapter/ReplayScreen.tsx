@@ -102,6 +102,7 @@ export function ReplayScreen({ defense, treasure, onBackToCamp }: Props) {
                   <span className="cost-grain">{defense.lootGrain} grain</span>,{' '}
                   <span className="cost-timber">{defense.lootTimber} timber</span>
                   {defense.lootTapas > 0 && (<>, <span className="cost-tapas">{defense.lootTapas} tapas</span></>)}
+                  {(defense.lootOre ?? 0) > 0 && (<>, <span className="cost-ore">{defense.lootOre} ore</span></>)}
                 </dd>
                 {(defense.wallsBroken ?? 0) > 0 && (
                   <>

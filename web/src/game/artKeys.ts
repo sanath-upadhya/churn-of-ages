@@ -105,6 +105,8 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return `hedge-${wallRun(b.x, b.y, walls)}` as ArtKey;
     case 'THORN_GATE':
       return 'hedge-gate';
+    case 'ORE_PIT':
+      return 'ore-pit';
   }
 }
 
@@ -153,6 +155,8 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return `hedge-${wallRun(b.x, b.y, walls)}` as ArtKey;
     case 'THORN_GATE':
       return 'hedge-gate';
+    case 'ORE_PIT':
+      return 'asura-ore-pit';
   }
 }
 

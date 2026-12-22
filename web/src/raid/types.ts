@@ -94,6 +94,8 @@ export interface ResultView {
   lootTimber: number;
   /** Tapas taken from the defender's ritual grounds. */
   lootTapas: number;
+  /** Ore taken from the defender's stores, from chapter six. */
+  lootOre?: number;
   raiderLosses: LossView[];
   defenderLosses: LossView[];
   championFell: boolean;
@@ -133,6 +135,7 @@ export interface RaidView {
   lootGrain: number;
   lootTimber: number;
   lootTapas: number;
+  lootOre?: number;
   fighters: FighterView[];
   structures: StructureView[];
   /** Tiles of the camp under Halahala; troops of either side on them lose hitpoints. Missing before chapter three. */

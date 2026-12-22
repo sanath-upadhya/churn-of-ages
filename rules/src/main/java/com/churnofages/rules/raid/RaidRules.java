@@ -131,6 +131,7 @@ public final class RaidRules {
         add(resources, Resource.GRAIN, result.lootGrain(), rules.storageCap(raider, Resource.GRAIN), now);
         add(resources, Resource.TIMBER, result.lootTimber(), rules.storageCap(raider, Resource.TIMBER), now);
         add(resources, Resource.TAPAS, result.lootTapas(), rules.storageCap(raider, Resource.TAPAS), now);
+        add(resources, Resource.ORE, result.lootOre(), rules.storageCap(raider, Resource.ORE), now);
         take(resources, Resource.TAPAS, result.astraTapas(), now);
         return raider.withArmy(army).withResources(resources);
     }
@@ -148,6 +149,7 @@ public final class RaidRules {
         take(resources, Resource.GRAIN, result.lootGrain(), now);
         take(resources, Resource.TIMBER, result.lootTimber(), now);
         take(resources, Resource.TAPAS, result.lootTapas(), now);
+        take(resources, Resource.ORE, result.lootOre(), now);
         // Broken walls stay broken: they leave the camp until its owner lays them again.
         java.util.Set<String> broken = java.util.Set.copyOf(result.wallsBroken());
         Camp camp = defender.withArmy(army).withResources(resources);

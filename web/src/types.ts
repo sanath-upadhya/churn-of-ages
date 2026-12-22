@@ -4,9 +4,9 @@
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
   | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE'
-  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE';
-/** Tapas comes with chapter three: the ritual ground makes and stores it. */
-export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS';
+  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT';
+/** Tapas comes with chapter three: the ritual ground makes and stores it. Ore comes with chapter six, from the ore pit. */
+export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS' | 'ORE';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';
 
 export interface BuildingView {
@@ -32,7 +32,7 @@ export interface CampView {
   mapHeight: number;
   builders: number;
   buildersBusy: number;
-  /** The most grain and timber the camp can store, set by the Sabha. */
+  /** The most grain, timber and ore the camp can store, set by the Sabha. */
   storageCap: number;
   /** The most tapas the camp can store: what its ritual grounds hold, 0 without one. */
   tapasCap: number;
@@ -129,6 +129,10 @@ export interface LevelView {
   /** Only the ritual ground makes and stores tapas. */
   tapasPerHour: number;
   tapasStorage: number;
+  /** Ore this level costs (the forge's later levels); 0 for most. Missing from older servers. */
+  ore?: number;
+  /** Only the ore pit digs ore. */
+  orePerHour?: number;
 }
 
 export interface BuildingSpecView {
