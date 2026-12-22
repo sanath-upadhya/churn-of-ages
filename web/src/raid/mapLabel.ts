@@ -22,5 +22,6 @@ export function raidMapLabel(raid: Pick<RaidView, 'status' | 'target'> & { struc
   if (raid.structures?.some((s) => s.type === 'SEAL_STONE')) return 'Gem altar';
   if (raid.structures?.some((s) => s.type === 'TREE_ALTAR')) return 'Thorn hedge';
   if (raid.structures?.some((s) => s.type === 'KALPA_ALTAR')) return 'Tree altar';
+  if (raid.structures?.some((s) => s.type === 'AMRITA_ALTAR')) return 'Amrita altar';
   return raid.structures?.some((s) => s.type === 'SNARE') ? 'Shore dais' : 'Shore altar';
 }

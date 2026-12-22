@@ -376,6 +376,7 @@ export class CampScene extends Phaser.Scene {
     if (view.camp.treasures.includes('AIRAVATA')) this.drawAiravata();
     if (view.camp.treasures.includes('PARIJATA')) this.drawParijata();
     if (view.camp.treasures.includes('KALPAVRIKSHA')) this.drawKalpavriksha();
+    if (view.camp.treasures.includes('AMRITA')) this.drawAmrita();
     this.drawGhost();
   }
 
@@ -444,6 +445,25 @@ export class CampScene extends Phaser.Scene {
     if (!spot) return;
     const at = gridToScreen(this.grid, spot.x, spot.y);
     this.layer!.add(placeArt(this, 'camp-kalpa', at.x, at.y));
+  }
+
+  /**
+   * The amrita stands in its 2 x 2 pavilion by the Sabha of the camp that holds it, clear of the
+   * other treasures standing there.
+   */
+  private drawAmrita(): void {
+    const view = this.view!;
+    const { mapWidth, mapHeight, treasures } = view.camp;
+    const all = this.footprints();
+    for (const [key, size] of [['AIRAVATA', 2], ['PARIJATA', 1], ['KALPAVRIKSHA', 2]] as const) {
+      if (!treasures.includes(key)) continue;
+      const spot = treasureSpot(all, mapWidth, mapHeight, size);
+      if (spot) all.push({ x: spot.x, y: spot.y, width: size, height: size });
+    }
+    const spot = treasureSpot(all, mapWidth, mapHeight);
+    if (!spot) return;
+    const at = gridToScreen(this.grid, spot.x, spot.y);
+    this.layer!.add(placeArt(this, view.camp.faction === 'ASURA' ? 'asura-camp-amrita' : 'camp-amrita', at.x, at.y));
   }
 
   private drawBuilding(box: Box, walls: Set<string>, secondBuilder: Set<string>): void {

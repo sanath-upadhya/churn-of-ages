@@ -116,6 +116,9 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'kalpa-altar';
     case 'FIRE_BRAZIER':
       return 'fire-brazier';
+    // The amrita's altar is shared, like the other altars.
+    case 'AMRITA_ALTAR':
+      return 'amrita-altar';
   }
 }
 
@@ -176,6 +179,9 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'kalpa-altar';
     case 'FIRE_BRAZIER':
       return 'fire-brazier';
+    // The amrita's altar is shared, like the other altars.
+    case 'AMRITA_ALTAR':
+      return 'amrita-altar';
   }
 }
 

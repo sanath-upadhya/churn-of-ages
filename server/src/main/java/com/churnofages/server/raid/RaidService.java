@@ -193,8 +193,10 @@ public class RaidService {
         doc.setRaiderSpeedPercent(rules.speedPercent(raider));
         doc.setRaiderTree(raider.holds(com.churnofages.rules.churn.Treasure.PARIJATA) ? Boolean.TRUE : null);
         doc.setRaiderForge(com.churnofages.server.camp.CampMapper.toForgeDoc(raider.army().forge().levels()));
-        // From chapter three Durjaya guards the asura Sabha when you raid their camp.
-        doc.setAsuraChampion(!altar && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
+        // From chapter three Durjaya guards the asura Sabha when you raid their camp, and in the
+        // finale the amrita's altar too.
+        boolean guardsAltar = chapter.chapter().settings().hasCountdown();
+        doc.setAsuraChampion((!altar || guardsAltar) && chapter.chapter().settings().asuraChampion() ? Boolean.TRUE : null);
         // From chapter five, tapas buys the champion extra astra blasts, paid when the raid ends.
         doc.setAstra(RaidMapper.toDoc(chapter.chapter().number() >= AstraPower.FROM_CHAPTER
                 ? rules.astraPower(raider) : AstraPower.ONE));

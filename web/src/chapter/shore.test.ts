@@ -50,3 +50,9 @@ test('the Kalpavriksha waits among fire braziers, and its raid is not won by bre
   assert.match(shoreFor('KALPAVRIKSHA').goal, /fire braziers/);
   assert.equal(isSnareMap([{ type: 'KALPA_ALTAR' }, { type: 'FIRE_BRAZIER' }]), false);
 });
+
+test("the amrita waits on its altar inside the asuras' stockade", () => {
+  assert.equal(shoreFor('AMRITA').short, 'Amrita altar');
+  assert.match(shoreFor('AMRITA').goal, /stockade/);
+  assert.equal(isSnareMap([{ type: 'AMRITA_ALTAR' }, { type: 'STOCKADE' }]), false);
+});

@@ -191,7 +191,8 @@ public record ChapterSettings(
     }
 
     /**
-     * Chapter seven, the finale: the amrita. It waits on the warded shore altar, and one fixed
+     * Chapter seven, the finale: the amrita. Its pot waits on the warded shore altar (2,000 hit
+     * points) inside the asuras' stockade, with Durjaya among the guards, and one fixed
      * 60-minute countdown runs from the moment it rises: whoever holds it when the countdown ends
      * wins the campaign. The rival raids for it 5 minutes after the player takes it and then every
      * 8 minutes, a little more readily than before (1.1x stronger), and guards it with 60% of its
@@ -209,7 +210,7 @@ public record ChapterSettings(
                 Duration.ofMinutes(25),
                 0,
                 true,
-                false,
+                true,
                 Duration.ofMinutes(60));
     }
 

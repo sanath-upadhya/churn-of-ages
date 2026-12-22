@@ -176,6 +176,7 @@ public record RaidSettings(
         hitpoints.put(BuildingType.WATCHTOWER, 600);
         hitpoints.put(BuildingType.KALPA_ALTAR, 1_500);
         hitpoints.put(BuildingType.FIRE_BRAZIER, 500);
+        hitpoints.put(BuildingType.AMRITA_ALTAR, 2_000);
         return new RaidSettings(
                 100,
                 1_800,

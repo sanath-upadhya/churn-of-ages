@@ -120,6 +120,9 @@ def main():
     art['fire-brazier'] = building('fire-brazier', K.brazier('lit'), 1, 1, 70)
     art['fire-brazier-out'] = building('fire-brazier-out', K.brazier('broken'), 1, 1, 70)
     art['camp-kalpa'] = building('camp-kalpa', K.camp_kalpavriksha(), 2, 2, 140)
+    art['amrita-altar'] = building('amrita-altar', N.altar_with_amrita(), 2, 2, 110)
+    art['camp-amrita'] = building('camp-amrita', N.camp_amrita(), 2, 2, 120)
+    art['asura-camp-amrita'] = building('asura-camp-amrita', N.camp_amrita(True), 2, 2, 120)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 
