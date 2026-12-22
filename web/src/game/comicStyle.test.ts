@@ -37,3 +37,11 @@ test('comic book draws the camp buildings and treasures of chapters two to seven
     assert.ok(comic.includes(file), `${file} has a comic book drawing`);
   }
 });
+
+test('comic book draws the asura camp and every raid-only piece', () => {
+  for (const file of ['asura-sabha-0.svg', 'asura-barracks.svg', 'asura-wall-c.svg', 'asura-rope-post-pull-2.svg',
+    'asura-forge.svg', 'stockade-gate.svg', 'hedge-x.svg', 'snare-taut.svg', 'seal-stone-broken.svg', 'fire-brazier.svg',
+    'raid-warning.svg', 'amrita-pot.svg', 'svarbhanu-disguised.svg']) {
+    assert.ok(comic.includes(file), `${file} has a comic book drawing`);
+  }
+});
