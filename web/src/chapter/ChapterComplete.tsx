@@ -21,7 +21,9 @@ const KEPT: Record<string, (c: CompletedView) => string> = {
     `The white elephant stands in your camp. Your walls have ${c.wallBonusPercent ?? 40}% more hit points in raids, for good.`,
   KALPAVRIKSHA: (c) =>
     `The wish-granting tree stands in your camp. Your builds, upgrades, wall raises and forge jobs take ${c.buildTimeCutPercent ?? 25}% less time, for good.`,
-  AMRITA: () => 'The amrita is yours, and the churning is done.',
+  AMRITA: (c) => c.yours
+    ? 'You held the amrita when the countdown ended, and the churning is done.'
+    : 'The countdown ended with the amrita in the asuras\u2019 camp, so the campaign is lost.',
 };
 
 /** What ending each event says, once its chapter is won. */
@@ -64,7 +66,9 @@ export function ChapterComplete({ completed, nextTitle, poison, onClose }: Props
     ? ended.title
     : completed.sideTreasure && !completed.yours && completed.sideYours
       ? `${completed.sideTreasure} is yours`
-      : `${completed.treasure} is yours`;
+      : completed.treasureKey === 'AMRITA' && !completed.yours
+        ? 'The asuras hold the amrita'
+        : `${completed.treasure} is yours`;
   return (
     <div className="chapter-shade" role="dialog" aria-modal="true" aria-labelledby="chapter-complete-title">
       <section className={ended?.art ? 'panel chapter-complete chapter-opening' : 'panel chapter-complete'}>

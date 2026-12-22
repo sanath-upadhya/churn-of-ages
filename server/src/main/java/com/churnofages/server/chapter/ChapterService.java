@@ -24,6 +24,7 @@ import com.churnofages.server.camp.CampService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.Outcome;
 import com.churnofages.server.raid.DefenseService;
+import com.churnofages.server.raid.RaidDocument;
 import com.churnofages.server.raid.RaidDocument.Target;
 import com.churnofages.server.raid.RaidRepository;
 import org.springframework.stereotype.Service;
@@ -72,7 +73,8 @@ public class ChapterService {
     /** Where the current chapter's treasure stands now, after everything that fell due since the last visit. */
     public ChapterSnapshot state(String playerId) {
         Camp player = campService.state(playerId).result().camp();
-        boolean altarRaid = raids.findByActiveFor(playerId).map(d -> d.getTarget() == Target.ALTAR).orElse(false);
+        Optional<RaidDocument> activeRaid = raids.findByActiveFor(playerId);
+        boolean altarRaid = activeRaid.map(d -> d.getTarget() == Target.ALTAR).orElse(false);
         Worked worked = churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
             ChapterSpec chapter = chapters.chapter(progress.chapter());
@@ -91,8 +93,12 @@ public class ChapterService {
             // side treasure the rival may keep the chapter's own.
             boolean rivalMayKeep = chapter.side().map(afterSide::state)
                     .map(t -> t.won() && t.playerHolds()).orElse(false);
+            // In the finale, a raid on the rival's camp while it holds the amrita also plays out
+            // before the countdown can end.
+            boolean treasureRaid = altarRaid || (chapter.settings().hasCountdown() && activeRaid.isPresent()
+                    && afterSide.state(chapter.treasure()).rivalHolds());
             Advance a = rules.advance(chapter, afterSide.state(chapter.treasure()), churn, side.rivalCamp(),
-                    campaign.rival().seed(), playerForMain, now, altarRaid && !sideActive, rivalMayKeep);
+                    campaign.rival().seed(), playerForMain, now, treasureRaid && !sideActive, rivalMayKeep);
             ChapterProgress next = afterSide.with(chapter.treasure(), a.state());
             Camp rivalAfter = a.rivalCamp();
             ChapterSpec current = chapter;

@@ -769,6 +769,50 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.churn.limit").value(10000.0));
     }
 
+    @Test
+    void theFinaleEndsWhenTheCountdownRunsOutWithTheHolderWinning() throws Exception {
+        finaleAt("PLAYER");
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(7))
+                .andExpect(jsonPath("$.status").value("HELD_BY_YOU"))
+                .andExpect(jsonPath("$.countdownEndsAt").isNotEmpty())
+                .andExpect(jsonPath("$.outcome").doesNotExist());
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(7))
+                .andExpect(jsonPath("$.status").value("WON"))
+                .andExpect(jsonPath("$.outcome").value("WON"))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'AMRITA' && @.yours == true)]", hasSize(1)));
+    }
+
+    @Test
+    void theRivalHoldingTheAmritaWhenTheCountdownEndsLosesTheCampaign() throws Exception {
+        finaleAt("RIVAL");
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(7))
+                .andExpect(jsonPath("$.outcome").value("LOST"))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'AMRITA' && @.yours == false)]", hasSize(1)));
+    }
+
+    /** The finale with the amrita risen 59 minutes ago, held by {@code holder}: a minute of countdown left. */
+    private void finaleAt(String holder) throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        Instant now = clock.instant();
+        Instant rose = now.minus(Duration.ofMinutes(59));
+        doc.setChapter(7);
+        doc.setChurn(new ChurnDoc(10000, 10000, c.asOf(), c.sides(), List.of(
+                new RisenDoc(Treasure.AMRITA, rose, 900, 600, Faction.DEVA))));
+        boolean player = holder.equals("PLAYER");
+        doc.setTreasures(Map.of(
+                "AMRITA", new CampaignDocument.TreasureDoc(rose, holder, true, rose.plus(Duration.ofMinutes(15)),
+                        now.minus(Duration.ofMinutes(50)), player ? rose.plus(Duration.ofMinutes(60)) : null,
+                        player ? now.plus(Duration.ofMinutes(30)) : null, 0, 0, null)));
+        campaigns.save(doc);
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

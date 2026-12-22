@@ -22,6 +22,10 @@ import java.time.Duration;
  * @param asuraChampion       whether Durjaya leads the rival's raids and guards its Sabha
  * @param stockade            whether a stockade with one gate rings the altar on the treasure's
  *                            raid map (chapter four), so the raid has to break in first
+ * @param countdown           in the finale: one fixed countdown from the treasure rising, in place of
+ *                            the hold timer. Whoever holds it when the countdown ends keeps it, and
+ *                            the rival holding it then wins. Loot raids stop once it rises. Null for
+ *                            a chapter with a hold timer
  */
 public record ChapterSettings(
         Duration altarWindow,
@@ -34,7 +38,17 @@ public record ChapterSettings(
         Duration lootRaidInterval,
         int snares,
         boolean asuraChampion,
-        boolean stockade) {
+        boolean stockade,
+        Duration countdown) {
+
+    /** A chapter with a hold timer and no countdown: every chapter before the finale. */
+    public ChapterSettings(Duration altarWindow, Duration holdToWin, Duration firstRivalRaid,
+                           Duration rivalRaidInterval, double guardShare, double rivalRaidShare,
+                           double rivalRaidMargin, Duration lootRaidInterval, int snares, boolean asuraChampion,
+                           boolean stockade) {
+        this(altarWindow, holdToWin, firstRivalRaid, rivalRaidInterval, guardShare, rivalRaidShare,
+                rivalRaidMargin, lootRaidInterval, snares, asuraChampion, stockade, null);
+    }
 
     public ChapterSettings {
         if (snares < 0) {
@@ -177,11 +191,11 @@ public record ChapterSettings(
     }
 
     /**
-     * Chapter seven, the finale: the amrita. It waits on the warded shore altar, the rival raids
-     * for it 5 minutes after the player takes it and then every 8 minutes, a little more readily
-     * than before (1.1x stronger), and guards it with 60% of its army. Its countdown, stockade and
-     * Durjaya's guard come with later parts of the finale; until then it is held like the other
-     * treasures, for 60 minutes. The rival goes on raiding for loot every 25 minutes until it rises.
+     * Chapter seven, the finale: the amrita. It waits on the warded shore altar, and one fixed
+     * 60-minute countdown runs from the moment it rises: whoever holds it when the countdown ends
+     * wins the campaign. The rival raids for it 5 minutes after the player takes it and then every
+     * 8 minutes, a little more readily than before (1.1x stronger), and guards it with 60% of its
+     * army. It raids for loot every 25 minutes until the amrita rises, and not after.
      */
     public static ChapterSettings chapterSeven() {
         return new ChapterSettings(
@@ -195,6 +209,12 @@ public record ChapterSettings(
                 Duration.ofMinutes(25),
                 0,
                 true,
-                false);
+                false,
+                Duration.ofMinutes(60));
+    }
+
+    /** Whether this chapter ends on one fixed countdown rather than a hold timer: the finale. */
+    public boolean hasCountdown() {
+        return countdown != null;
     }
 }

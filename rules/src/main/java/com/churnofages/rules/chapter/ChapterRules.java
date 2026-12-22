@@ -160,6 +160,11 @@ public final class ChapterRules {
             }
             if (s.holder() == Holder.RIVAL) {
                 Instant keeps = rivalMayKeep ? s.rivalKeepsAt(settings.holdToWin()) : null;
+                if (timed && settings.hasCountdown()) {
+                    // The finale: the rival holding the amrita when the countdown ends wins it,
+                    // once any raid the player has under way for it has played out.
+                    keeps = altarRaidUnderWay ? null : s.countdownEndsAt(settings);
+                }
                 if (keeps != null && !keeps.isAfter(now)) {
                     s = s.lockedAt(keeps);
                 }
@@ -174,7 +179,9 @@ public final class ChapterRules {
                 if (holdEnds.isAfter(now)) {
                     break;
                 }
-                s = s.wonAt(holdEnds);
+                // A claim that landed after the finale's countdown ended (its raid was under way at
+                // zero) wins when it landed.
+                s = s.wonAt(s.heldSince() != null && s.heldSince().isAfter(holdEnds) ? s.heldSince() : holdEnds);
                 break;
             }
             if (raidAt.isAfter(now)) {
@@ -475,7 +482,7 @@ public final class ChapterRules {
         for (int step = 0; step < MAX_STEPS && !next.isAfter(now); step++) {
             Instant at = next;
             next = at.plus(every);
-            if (treasure.playerHolds() || treasure.won()) {
+            if (treasure.playerHolds() || treasure.won() || (settings.hasCountdown() && treasure.risen() && !at.isBefore(treasure.roseAt()))) {
                 continue;
             }
             Map<UnitType, Integer> party = planner.share(rival, settings.rivalRaidShare());
@@ -520,7 +527,8 @@ public final class ChapterRules {
                 kind = RaidWarning.Kind.TREASURE;
                 first = treasure.rivalRaidsThisHold() == 0;
             }
-        } else if (settings.lootRaidInterval() != null && !treasure.won() && progress.nextLootRaidAt() != null) {
+        } else if (settings.lootRaidInterval() != null && !treasure.won() && progress.nextLootRaidAt() != null
+                && !(settings.hasCountdown() && treasure.risen())) {
             at = progress.nextLootRaidAt();
             kind = RaidWarning.Kind.LOOT;
         }

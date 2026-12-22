@@ -210,6 +210,7 @@ def main():
         fh.write(N.beat_panel('lakshmi', cid='p7g') + '\n')
     # The conch on the watchtower's raid warning bar; the page shows it as an image, not on the map.
     write_svg('raid-warning', K.warning_bell(1.0), (-12, -16, 44, 32))
+    write_svg('amrita-pot', N.amrita_pot(1.0, glow=False), (-14, -34, 28, 36))
 
     px, py = A.rope_plaque_centre()
     lines = [

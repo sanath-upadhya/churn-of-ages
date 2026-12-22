@@ -95,6 +95,10 @@ export interface ChapterView {
   buildTimeCutPercent?: number;
   /** The rival's next raid, when your watchtower sees it coming; null otherwise. */
   raidWarning?: RaidWarningView | null;
+  /** In the finale, once the amrita has risen: when its countdown ends. Null otherwise. */
+  countdownEndsAt?: string | null;
+  /** Once the finale is over: WON if you held the amrita when the countdown ended, LOST if the asuras did. */
+  outcome?: 'WON' | 'LOST' | null;
 }
 
 /**

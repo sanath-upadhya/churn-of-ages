@@ -83,3 +83,15 @@
 .watch-coming { margin-top: 8px; padding: 10px 12px; background: #fbe3d8; border-radius: 8px; }
 .watch-coming-head { display: flex; justify-content: space-between; align-items: baseline; color: #a3231f; }
 .watch-clock { font-size: 20px; font-weight: 600; }
+
+/* The finale's countdown bar. */
+.finale-countdown { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0; padding: 8px 14px;
+  background: #f3d0cc; border: 2px solid var(--ink, #1a1410); border-radius: 6px; color: #1a1410; }
+.finale-countdown.yours { background: #f6e3b0; }
+.finale-countdown strong { font-size: 1.05rem; }
+.finale-holder { font-weight: 700; color: #b3261e; }
+.finale-countdown.yours .finale-holder { color: #3f8f4a; }
+.finale-next { margin-left: auto; }
+.finale-ring { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid #1a1410; }
+.finale-ring img { background: #f3e7cf; border-radius: 50%; padding: 3px; width: 24px; height: 24px; }
