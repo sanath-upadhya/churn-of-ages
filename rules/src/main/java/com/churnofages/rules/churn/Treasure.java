@@ -6,7 +6,8 @@ package com.churnofages.rules.churn;
  */
 public enum Treasure {
     // Kamadhenu's +25% grain, the horse's +20% raid speed and Airavata's +40% wall hit points are
-    // placeholders. The later treasures' bonuses come with their chapters.
+    // placeholders. The Kalpavriksha's faster builds come with its raid in chapter six; the
+    // amrita's finale comes with its own chapter.
     KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
     UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
     // The poison is an event: nobody claims it. The side that did more to contain it keeps

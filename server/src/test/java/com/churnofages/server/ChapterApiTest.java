@@ -643,6 +643,38 @@ class ChapterApiTest {
                 .andExpect(jsonPath("$.structures[?(@.type == 'THORN_GATE')]", hasSize(1)));
     }
 
+    @Test
+    void keepingTheParijataTreeStartsChapterSixAndTheMeterRunsOnToTheKalpavriksha() throws Exception {
+        mvc.perform(get("/api/chapter").with(player())).andExpect(status().isOk());
+        campService.change(PLAYER, (camp, now) -> camp.withArmy(Army.EMPTY.withUnits(Map.of(UnitType.GUARDIAN, 60))));
+        // Chapter five, both treasures risen: the gem kept by the player, the tree a minute from kept.
+        CampaignDocument doc = campaigns.findByPlayerId(PLAYER).orElseThrow();
+        ChurnDoc c = doc.getChurn();
+        Instant now = clock.instant();
+        doc.setChapter(5);
+        doc.setChurn(new ChurnDoc(7500, 7500, c.asOf(), c.sides(), List.of(
+                new RisenDoc(Treasure.KAUSTUBHA, now.minus(Duration.ofHours(2)), 900, 600, Faction.DEVA),
+                new RisenDoc(Treasure.PARIJATA, now.minus(Duration.ofMinutes(50)), 900, 600, Faction.DEVA))));
+        doc.setTreasures(Map.of(
+                "KAUSTUBHA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofHours(2)), "PLAYER", true, null,
+                        now.minus(Duration.ofHours(1)), null, null, 0, 0, now.minus(Duration.ofMinutes(50))),
+                "PARIJATA", new CampaignDocument.TreasureDoc(now.minus(Duration.ofMinutes(50)), "PLAYER", true, null,
+                        now.minus(Duration.ofMinutes(44)), now.plus(Duration.ofMinutes(1)), now.plus(Duration.ofMinutes(30)),
+                        0, 0, null)));
+        campaigns.save(doc);
+
+        clock.advance(Duration.ofMinutes(2));
+        mvc.perform(get("/api/chapter").with(player()))
+                .andExpect(jsonPath("$.chapter").value(6))
+                .andExpect(jsonPath("$.title").value("The wish-granting tree"))
+                .andExpect(jsonPath("$.treasureKey").value("KALPAVRIKSHA"))
+                .andExpect(jsonPath("$.event").value(false))
+                .andExpect(jsonPath("$.status").value("NOT_RISEN"))
+                .andExpect(jsonPath("$.completed[?(@.treasureKey == 'PARIJATA')]", hasSize(1)));
+        mvc.perform(get("/api/churn").with(player()))
+                .andExpect(jsonPath("$.churn.limit").value(9000.0));
+    }
+
     private void dropSix() throws Exception {
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":8}").andExpect(status().isOk());
         input("{\"kind\":\"DROP_TROOPS\",\"unit\":\"GUARDIAN\",\"count\":3,\"x\":0.5,\"y\":10}").andExpect(status().isOk());

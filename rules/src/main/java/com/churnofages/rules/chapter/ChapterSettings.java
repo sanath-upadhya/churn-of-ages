@@ -155,4 +155,24 @@ public record ChapterSettings(
                 true,
                 false);
     }
+
+    /**
+     * Chapter six: the Kalpavriksha, the wish-granting tree. It waits on the warded shore altar
+     * (its fire braziers come with its raid), the hold is as long as the horse's, and the rival
+     * goes on raiding for loot every 25 minutes, led by Durjaya.
+     */
+    public static ChapterSettings chapterSix() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(10),
+                0.5,
+                0.7,
+                1.2,
+                Duration.ofMinutes(25),
+                0,
+                true,
+                false);
+    }
 }

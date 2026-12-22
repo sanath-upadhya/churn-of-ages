@@ -87,7 +87,8 @@ public record RivalPacing(
      * to win the first raid window. From chapter three it builds a ritual ground for tapas. It
      * doesn't sprint in chapter three, since the poison can't be claimed, and sprints again for
      * Airavata in chapter four. From chapter four it builds a siege workshop and then its ring of
-     * walls ({@link #CHAPTER_FOUR_STEPS}). Chapter one is unchanged.
+     * walls ({@link #CHAPTER_FOUR_STEPS}). It sprints before every later treasure too, the Kalpavriksha
+     * in chapter six included. Chapter one is unchanged.
      */
     public RivalPacing forChapter(int chapter) {
         if (chapter < 2) {
