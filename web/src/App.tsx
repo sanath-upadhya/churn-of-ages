@@ -18,6 +18,8 @@ import { useChapter } from './chapter/useChapter';
 import { KamadhenuBanner } from './chapter/KamadhenuBanner';
 import { PoisonPanel } from './chapter/PoisonPanel';
 import { AstrasPanel } from './chapter/AstrasPanel';
+import { RaidWarningBar } from './chapter/RaidWarningBar';
+import { WatchtowerPanel } from './chapter/WatchtowerPanel';
 import { ChapterComplete, completeCardSeen, markCompleteCardSeen } from './chapter/ChapterComplete';
 import {
   ChapterOpening, EventRising, hasOpening, hasRising, markOpeningSeen, markRisingSeen, openingSeen, risingSeen,
@@ -292,6 +294,7 @@ export function App() {
       ) : (
         <>
           {rope.churn && <ChurnMeter churn={rope.churn} nowMs={nowMs} />}
+          {chapter?.raidWarning && <RaidWarningBar warning={chapter.raidWarning} nowMs={nowMs} />}
           {chapter && (
             <KamadhenuBanner
               chapter={chapter}
@@ -359,6 +362,14 @@ export function App() {
                       busy={busy}
                       onTrain={(unitType, count) => void run(() => api.trainUnits(unitType, count))}
                       onCancel={(batchId) => void run(() => api.cancelTraining(batchId))}
+                    />
+                  )}
+                  {selected.type === 'WATCHTOWER' && selected.level > 0 && specs.get('WATCHTOWER') && (
+                    <WatchtowerPanel
+                      level={selected.level}
+                      spec={specs.get('WATCHTOWER')!}
+                      warning={chapter?.raidWarning ?? null}
+                      nowMs={nowMs}
                     />
                   )}
                   {selected.type === 'FORGE' && selected.level > 0 && catalog.forge && (

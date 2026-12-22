@@ -4,7 +4,7 @@
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
   | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE'
-  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT' | 'FORGE';
+  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT' | 'FORGE' | 'WATCHTOWER';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. Ore comes with chapter six, from the ore pit. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS' | 'ORE';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';
@@ -146,6 +146,8 @@ export interface LevelView {
   ore?: number;
   /** Only the ore pit digs ore. */
   orePerHour?: number;
+  /** For a watchtower: how far ahead this level sees the rival's raids coming. */
+  warningSeconds?: number;
 }
 
 export interface BuildingSpecView {

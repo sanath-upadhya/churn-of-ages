@@ -12,6 +12,7 @@ import com.churnofages.rules.chapter.ChapterRules.Advance;
 import com.churnofages.rules.chapter.ChapterRules.LootRaids;
 import com.churnofages.rules.chapter.ChapterRules.RivalRaid;
 import com.churnofages.rules.chapter.ChapterSpec;
+import com.churnofages.rules.chapter.RaidWarning;
 import com.churnofages.rules.chapter.Chapters;
 import com.churnofages.rules.chapter.TreasureState;
 import com.churnofages.rules.churn.Churn;
@@ -147,8 +148,10 @@ public class ChapterService {
             raids.addAll(loot.raids());
             boolean changed = side.changed() || a.changed() || !next.equals(progress) || churn != campaign.churn()
                     || rivalAfter != campaign.rival().camp();
+            // What the player's watchtower sees coming, against the camps as the raids left them.
+            RaidWarning warning = rules.raidWarning(current, next, rivalAfter, loot.playerCamp(), now);
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
-                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads));
+                    new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads, warning));
         });
         Advance a = worked.advance();
         ChapterSpec chapter = worked.chapter();
@@ -181,7 +184,7 @@ public class ChapterService {
         return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
                 rules.guards(chapter, chapter.active(worked.progress()), worked.progress(), worked.rivalCamp()), altarRaid,
                 worked.progress(), chapters,
-                poisonRules.settings());
+                poisonRules.settings(), worked.warning());
     }
 
     /**
@@ -287,7 +290,7 @@ public class ChapterService {
     }
 
     private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, List<RivalRaid> raids,
-                          Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads) {
+                          Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads, RaidWarning warning) {
     }
 
     /** The poison's first tiles as a step of their own, at the moment it rose, before its spreads. */
@@ -301,11 +304,12 @@ public class ChapterService {
     /**
      * Where the current chapter's treasure stands at {@code serverTime}, who guards the altar,
      * whether the player is raiding the altar right now, and the whole campaign's progress, for
-     * the chapters already won.
+     * the chapters already won, and the raid the player's watchtower sees coming, if any.
      */
     public record ChapterSnapshot(ChapterSpec chapter, TreasureState state, Instant serverTime,
                                   Map<UnitType, Integer> guards, boolean altarRaidUnderWay, ChapterProgress progress,
-                                  Chapters chapters, com.churnofages.rules.chapter.PoisonSettings poisonSettings) {
+                                  Chapters chapters, com.churnofages.rules.chapter.PoisonSettings poisonSettings,
+                                  RaidWarning raidWarning) {
 
         /** The chapters won so far, oldest first. */
         public List<ChapterSpec> won() {

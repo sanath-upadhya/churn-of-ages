@@ -123,3 +123,8 @@ test('the ore pit and the forge have a drawing for each side', () => {
   assert.equal(buildingArt(forge, { width: 2, height: 2 }, new Set()), 'forge');
   assert.equal(buildingArt(forge, { width: 2, height: 2 }, new Set(), 'ASURA'), 'asura-forge');
 });
+
+test('the watchtower has its drawing', () => {
+  const tower = { type: 'WATCHTOWER' as const, x: 3, y: 3, level: 1 };
+  assert.equal(buildingArt(tower, { width: 2, height: 2 }, new Set()), 'watchtower');
+});

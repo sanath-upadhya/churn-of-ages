@@ -68,7 +68,8 @@ public final class ChapterViews {
             PoisonView poison,
             SideView side,
             Instant rivalKeepsAt,
-            AstrasView astras) {
+            AstrasView astras,
+            RaidWarningView raidWarning) {
 
         static ChapterView of(ChapterSnapshot snapshot, List<DefenseDocument> defenses, Rules rules) {
             ChapterSpec chapter = snapshot.chapter();
@@ -93,7 +94,8 @@ public final class ChapterViews {
                     snapshot.won().stream().map(c -> CompletedView.of(c, snapshot)).toList(),
                     PoisonView.of(snapshot.progress().poison(), snapshot.poisonSettings()),
                     SideView.of(chapter, snapshot), snapshot.rivalKeepsAt(), AstrasView.of(chapter,
-                            snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()));
+                            snapshot.progress().state(Treasure.KAUSTUBHA).playerHolds()),
+                    RaidWarningView.of(snapshot.raidWarning()));
         }
 
         static String status(TreasureState s) {
@@ -115,6 +117,20 @@ public final class ChapterViews {
     }
 
     public record GuardView(UnitType type, String name, int count) {
+    }
+
+    /**
+     * The rival's raid the player's watchtower sees coming, from chapter six: when it lands, LOOT
+     * or TREASURE, roughly how many troops, and for a TREASURE raid which treasure it comes for.
+     */
+    public record RaidWarningView(Instant at, String kind, int troops, String treasure) {
+        static RaidWarningView of(com.churnofages.rules.chapter.RaidWarning w) {
+            if (w == null) {
+                return null;
+            }
+            return new RaidWarningView(w.at(), w.kind().name(), w.troops(),
+                    w.treasure() == null ? null : w.treasure().displayName());
+        }
     }
 
     /**

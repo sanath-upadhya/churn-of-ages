@@ -134,6 +134,11 @@ public class LivePlayerClock {
         if (chapter.poison() != null) {
             due.add(chapter.poison().nextSpreadAt());
         }
+        // A raid the watchtower sees lands then; a raid not yet in sight shows up on the next sweep,
+        // well inside the tower's two to six minutes.
+        if (chapter.raidWarning() != null) {
+            due.add(chapter.raidWarning().at());
+        }
         Instant latest = now.plus(SAFETY_SWEEP);
         return due.stream()
                 .filter(Objects::nonNull)

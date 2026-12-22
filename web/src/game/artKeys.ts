@@ -109,6 +109,8 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'ore-pit';
     case 'FORGE':
       return 'forge';
+    case 'WATCHTOWER':
+      return 'watchtower';
   }
 }
 
@@ -161,6 +163,9 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'asura-ore-pit';
     case 'FORGE':
       return 'asura-forge';
+    // Only the devas raise a watchtower.
+    case 'WATCHTOWER':
+      return 'watchtower';
   }
 }
 

@@ -111,6 +111,8 @@ def main():
     art['asura-ore-pit'] = building('asura-ore-pit', K.ore_pit(2, asura=True), 2, 2, 70)
     art['forge'] = building('forge', K.forge(), 2, 2, 100)
     art['asura-forge'] = building('asura-forge', K.forge(asura=True), 2, 2, 100)
+    # The watchtower is the devas' own: the rival never builds one, so both sides draw it alike.
+    art['watchtower'] = building('watchtower', K.watchtower(), 2, 2, 175)
     for w, h in ((1, 1), (2, 2), (3, 2), (3, 3), (4, 4)):
         art[f'scaffold-{w}x{h}'] = building(f'scaffold-{w}x{h}', A.scaffold(w, h), w, h, 36)
 
@@ -193,6 +195,8 @@ def main():
         fh.write(F.rising_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-6.svg'), 'w') as fh:
         fh.write(K.kalpa_panel() + '\n')
+    # The conch on the watchtower's raid warning bar; the page shows it as an image, not on the map.
+    write_svg('raid-warning', K.warning_bell(1.0), (-12, -16, 44, 32))
 
     px, py = A.rope_plaque_centre()
     lines = [
