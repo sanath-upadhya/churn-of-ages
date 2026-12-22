@@ -22,6 +22,7 @@ import style_files  # noqa: E402
 from gond import base as G  # noqa: E402
 from gond import camp as W  # noqa: E402
 from gond import fighters as F  # noqa: E402
+from gond import chapters as K  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 BASE_DIR = os.path.join(ROOT, 'web', 'public', 'art', 'pattachitra')
@@ -70,6 +71,27 @@ def drawings():
     for i in range(3):
         d[f'blast-{i}.svg'] = lambda i=i: F.blast(i)
         d[f'gust-{i}.svg'] = lambda i=i: F.gust(i)
+    # The deva camp's buildings from chapters two to seven, the treasures and the poison.
+    d['stable.svg'] = K.stable
+    d['ritual-ground.svg'] = K.ritual_ground
+    d['poison-edge.svg'] = lambda: K.poison_tile('edge')
+    d['poison-full.svg'] = lambda: K.poison_tile('full')
+    d['fume-2x2.svg'] = K.fume_over
+    d['siege-workshop.svg'] = K.siege_workshop
+    d['wall-rubble.svg'] = K.wall_rubble
+    for run in ('x', 'y', 'c'):
+        d[f'blessed-wall-{run}.svg'] = lambda run=run: K.blessed_wall(run)
+    d['dais-horse.svg'] = K.dais_horse
+    d['gem-altar.svg'] = K.gem_on_altar
+    d['tree-altar.svg'] = lambda: K.tree_on_altar('parijata')
+    d['camp-tree.svg'] = K.camp_tree
+    d['ore-pit.svg'] = K.ore_pit
+    d['forge.svg'] = K.forge
+    d['watchtower.svg'] = K.watchtower
+    d['kalpa-altar.svg'] = lambda: K.tree_on_altar('kalpa')
+    d['camp-kalpa.svg'] = K.camp_kalpa
+    d['amrita-altar.svg'] = K.amrita_altar
+    d['camp-amrita.svg'] = K.camp_amrita
     return d
 
 
