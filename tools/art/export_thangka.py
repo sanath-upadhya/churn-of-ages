@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 
 import style_files  # noqa: E402
 from thangka import camp as W  # noqa: E402
+from thangka import fighters as F  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 BASE_DIR = os.path.join(ROOT, 'web', 'public', 'art', 'pattachitra')
@@ -50,6 +51,25 @@ def drawings():
     for pose in ('raise', 'swing', 'strike', 'follow'):
         d[f'builder-{pose}.svg'] = lambda pose=pose: W.builder(pose)
         d[f'builder2-{pose}.svg'] = lambda pose=pose: W.builder(pose, second=True)
+    # Fighters and beasts, every animation frame.
+    units = {'GUARDIAN': F.guardian, 'SKY_ARCHER': F.sky_archer, 'DANAVA_WARRIOR': F.danava,
+             'DAITYA_SLINGER': F.daitya, 'GANDHARVA_RIDER': F.gandharva_rider, 'NIGHT_RAIDER': F.night_raider,
+             'GAJA_RAM': F.gaja_ram, 'ASHMA_YANTRA': F.ashma_yantra}
+    for unit, draw in units.items():
+        for pose in ('idle', 'walk1', 'walk2', 'attack'):
+            d[f'unit-{unit}-{pose}.svg'] = lambda draw=draw, pose=pose: draw(pose)
+    for pose in ('idle', 'walk1', 'walk2', 'attack', 'astra'):
+        d[f'champion-{pose}.svg'] = lambda pose=pose: F.vira(pose)
+        d[f'champion-gem-{pose}.svg'] = lambda pose=pose: F.vira(pose, with_gem=True)
+        d[f'durjaya-{pose}.svg'] = lambda pose=pose: F.durjaya(pose)
+        d[f'durjaya-gem-{pose}.svg'] = lambda pose=pose: F.durjaya(pose, with_gem=True)
+    for pose in ('idle', 'trumpet', 'walk1', 'walk2'):
+        d[f'airavata-{pose}.svg'] = lambda pose=pose: F.airavata(pose)
+    for i in range(2):
+        d[f'flying-stone-{i}.svg'] = lambda i=i: F.flying_stone(i)
+    for i in range(3):
+        d[f'blast-{i}.svg'] = lambda i=i: F.blast(i)
+        d[f'gust-{i}.svg'] = lambda i=i: F.gust(i)
     return d
 
 
