@@ -6,7 +6,8 @@ package com.churnofages.rules.churn;
  */
 public enum Treasure {
     // Kamadhenu's +25% grain, the horse's +20% raid speed, Airavata's +40% wall hit points and the
-    // Kalpavriksha's 25% shorter builds are placeholders. The amrita's finale comes with its own chapter.
+    // Kalpavriksha's 25% shorter builds are placeholders. The amrita has no bonus: whoever holds it
+    // when the finale ends wins the campaign.
     KAMADHENU("Kamadhenu", 1_500, false, 25, 0, 0),
     UCHCHAIHSHRAVAS("Uchchaihshravas", 3_000, false, 0, 20, 0),
     // The poison is an event: nobody claims it. The side that did more to contain it keeps
@@ -16,7 +17,7 @@ public enum Treasure {
     KAUSTUBHA("Kaustubha gem", 7_000, false, 0, 0, 0),
     PARIJATA("Parijata tree", 7_500, false, 0, 0, 0),
     KALPAVRIKSHA("Kalpavriksha", 9_000, false, 0, 0, 0, 0, 25),
-    AMRITA("Amrita", 10_000, true, 0, 0, 0);
+    AMRITA("Amrita", 10_000, false, 0, 0, 0);
 
     private final String displayName;
     private final long points;
@@ -89,7 +90,7 @@ public enum Treasure {
         return points;
     }
 
-    /** The poison and the amrita are events, not treasures with a lasting bonus. */
+    /** The poison is an event: nobody claims or holds it. The amrita is held like a treasure, with no bonus. */
     public boolean isEvent() {
         return event;
     }

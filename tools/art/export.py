@@ -20,6 +20,7 @@ import chapter_three_art as Y  # noqa: E402
 import chapter_four_art as Z  # noqa: E402
 import chapter_five_art as F  # noqa: E402
 import chapter_six_art as K  # noqa: E402
+import chapter_seven_art as N  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'web', 'public', 'art')
@@ -201,6 +202,12 @@ def main():
         fh.write(F.rising_panel() + '\n')
     with open(os.path.join(OUT_DIR, 'story-chapter-6.svg'), 'w') as fh:
         fh.write(K.kalpa_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chapter-7.svg'), 'w') as fh:
+        fh.write(N.dhanvantari_panel() + '\n')
+    with open(os.path.join(OUT_DIR, 'story-chandra.svg'), 'w') as fh:
+        fh.write(N.beat_panel('chandra', cid='p7f') + '\n')
+    with open(os.path.join(OUT_DIR, 'story-lakshmi.svg'), 'w') as fh:
+        fh.write(N.beat_panel('lakshmi', cid='p7g') + '\n')
     # The conch on the watchtower's raid warning bar; the page shows it as an image, not on the map.
     write_svg('raid-warning', K.warning_bell(1.0), (-12, -16, 44, 32))
 

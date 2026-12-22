@@ -175,4 +175,26 @@ public record ChapterSettings(
                 true,
                 false);
     }
+
+    /**
+     * Chapter seven, the finale: the amrita. It waits on the warded shore altar, the rival raids
+     * for it 5 minutes after the player takes it and then every 8 minutes, a little more readily
+     * than before (1.1x stronger), and guards it with 60% of its army. Its countdown, stockade and
+     * Durjaya's guard come with later parts of the finale; until then it is held like the other
+     * treasures, for 60 minutes. The rival goes on raiding for loot every 25 minutes until it rises.
+     */
+    public static ChapterSettings chapterSeven() {
+        return new ChapterSettings(
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(60),
+                Duration.ofMinutes(5),
+                Duration.ofMinutes(8),
+                0.6,
+                0.7,
+                1.1,
+                Duration.ofMinutes(25),
+                0,
+                true,
+                false);
+    }
 }

@@ -6,6 +6,9 @@ interface Opening {
   alt: string;
   lines: string[];
   news: string;
+  /** In place of "Chapter seven" over the title, and "Begin chapter seven" on the button. */
+  kicker?: string;
+  begin?: string;
 }
 
 /** The story that opens each chapter after the first. */
@@ -61,6 +64,18 @@ const OPENINGS: Record<number, Opening> = {
     ],
     news: 'Pull harder than the asuras before 90% to get the first raid window on the tree.',
   },
+  7: {
+    art: 'story-chapter-7.svg',
+    alt: 'Dhanvantari, blue-skinned and four-armed, rises from the ocean of milk in a ring of foam, holding up a glowing gold pot, as devas and asuras reach for it from both shores.',
+    lines: [
+      'Dhanvantari will rise with the pot of amrita at 100%. Then a countdown starts.',
+      'Whoever holds the amrita when the countdown ends wins the churning.',
+      'Keep your watchtower high: an asura in deva dress will try to steal it.',
+    ],
+    news: 'Pull harder than the asuras before 100% to get the first raid window on the amrita.',
+    kicker: 'Chapter seven, the finale',
+    begin: 'Begin the finale',
+  },
 };
 
 interface Props {
@@ -76,7 +91,7 @@ export function ChapterOpening({ chapter, title, onBegin }: Props) {
   return (
     <div className="chapter-shade" role="dialog" aria-modal="true" aria-labelledby="chapter-opening-title">
       <section className="panel chapter-opening">
-        <p className="chapter-kicker">Chapter {chapterWord(chapter)}</p>
+        <p className="chapter-kicker">{opening.kicker ?? `Chapter ${chapterWord(chapter)}`}</p>
         <h2 id="chapter-opening-title">{title}</h2>
         <img src={`${import.meta.env.BASE_URL}art/${opening.art}`} alt={opening.alt} width={720} height={440} />
         {opening.lines.map((line) => (
@@ -84,7 +99,7 @@ export function ChapterOpening({ chapter, title, onBegin }: Props) {
         ))}
         <p className="chapter-news">{opening.news}</p>
         <button type="button" onClick={onBegin}>
-          Begin chapter {chapterWord(chapter)}
+          {opening.begin ?? `Begin chapter ${chapterWord(chapter)}`}
         </button>
       </section>
     </div>
@@ -147,6 +162,17 @@ const RISINGS: Record<string, Opening & { title: string }> = {
       'After this, only the amrita is left to rise.',
     ],
     news: 'The side that pulled more on the rope since the Parijata tree has the first raid window.',
+  },
+  AMRITA: {
+    title: 'The amrita has risen',
+    art: 'story-chapter-7.svg',
+    alt: 'Dhanvantari rises from the ocean of milk holding up a glowing gold pot of amrita.',
+    lines: [
+      'Dhanvantari has risen with the pot of amrita, and it waits on the shore altar.',
+      'Whoever holds it to the end wins the churning.',
+      'The rope posts rest now: the meter is full.',
+    ],
+    news: 'The side that pulled more on the rope since the Kalpavriksha has the first raid window.',
   },
 };
 

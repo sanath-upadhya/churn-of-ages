@@ -25,6 +25,9 @@ import {
   ChapterOpening, EventRising, hasOpening, hasRising, markOpeningSeen, markRisingSeen, openingSeen, risingSeen,
 } from './chapter/ChapterOpening';
 import type { DefenseView } from './chapter/types';
+import { StoryBeat } from './chapter/StoryBeat';
+import { dueBeat, markBeatSeen } from './chapter/beat';
+import { projectedProgress } from './churn/project';
 import { startLive, stopLive, usePollingFallback, useReconnectingNote } from './live/connection';
 
 const RESYNC_MS = 60_000;
@@ -229,6 +232,10 @@ export function App() {
       && hasRising(chapter.treasureKey) && !risingSeen(chapter.treasureKey),
     [chapter?.status, chapter?.treasureKey, completeCard, showOpening, cardsSeen],
   );
+  // In the finale, Chandra's and Lakshmi's story cards as the meter passes 93% and 96%.
+  const beat = !chapter || completeCard || showOpening || showRising || !rope.churn
+    ? null
+    : dueBeat(chapter.chapter, projectedProgress(rope.churn, nowMs));
 
   const finished = raid.raid;
   const claimed =
@@ -467,6 +474,15 @@ export function App() {
           event={chapter.treasureKey}
           onClose={() => {
             markRisingSeen(chapter.treasureKey);
+            setCardsSeen((n) => n + 1);
+          }}
+        />
+      )}
+      {beat && (
+        <StoryBeat
+          beat={beat}
+          onClose={() => {
+            markBeatSeen(beat);
             setCardsSeen((n) => n + 1);
           }}
         />

@@ -41,7 +41,8 @@ public final class Chapters {
                 new ChapterSpec(4, "The white elephant", Treasure.AIRAVATA, 2, ChapterSettings.chapterFour()),
                 new ChapterSpec(5, "The gem and the tree", Treasure.PARIJATA, Treasure.KAUSTUBHA, 2,
                         ChapterSettings.chapterFive()),
-                new ChapterSpec(6, "The wish-granting tree", Treasure.KALPAVRIKSHA, 2, ChapterSettings.chapterSix())));
+                new ChapterSpec(6, "The wish-granting tree", Treasure.KALPAVRIKSHA, 2, ChapterSettings.chapterSix()),
+                new ChapterSpec(7, "The amrita", Treasure.AMRITA, 2, ChapterSettings.chapterSeven())));
     }
 
     public List<ChapterSpec> all() {

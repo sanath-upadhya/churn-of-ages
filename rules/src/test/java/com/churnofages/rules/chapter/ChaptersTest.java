@@ -107,7 +107,34 @@ class ChaptersTest {
         assertEquals(java.time.Duration.ofMinutes(45), six.settings().holdToWin());
         assertEquals(java.time.Duration.ofMinutes(25), six.settings().lootRaidInterval());
         assertEquals(six, chapters.endingOn(Treasure.KALPAVRIKSHA).orElseThrow());
-        assertTrue(chapters.next(six).isEmpty(), "the amrita finale isn't built yet");
+        assertEquals(7, chapters.next(six).orElseThrow().number());
+    }
+
+    @Test
+    void theFinaleEndsOnTheAmritaHeldToTheEnd() {
+        Chapters chapters = Chapters.standard();
+        ChapterSpec seven = chapters.next(chapters.chapter(6)).orElseThrow();
+        assertEquals(7, seven.number());
+        assertEquals("The amrita", seven.title());
+        assertEquals(Treasure.AMRITA, seven.treasure());
+        assertFalse(Treasure.AMRITA.isEvent());
+        assertFalse(seven.endsOnEvent());
+        assertTrue(seven.side().isEmpty());
+        assertEquals(2, seven.builders());
+        assertTrue(seven.settings().asuraChampion());
+        assertEquals(java.time.Duration.ofMinutes(8), seven.settings().rivalRaidInterval());
+        assertEquals(0.6, seven.settings().guardShare(), 1e-9);
+        assertEquals(1.1, seven.settings().rivalRaidMargin(), 1e-9);
+        assertEquals(seven, chapters.endingOn(Treasure.AMRITA).orElseThrow());
+        assertTrue(chapters.next(seven).isEmpty(), "the finale is the last chapter");
+    }
+
+    @Test
+    void enteringTheFinaleRunsTheMeterToTheEnd() {
+        Rules rules = new Rules(BuildingCatalog.standard(), UnitCatalog.standard());
+        ChapterRules chapterRules = new ChapterRules(rules, new RaidRules(rules, RaidSettings.standard()));
+        var churn = new ChurnRules(ChurnCatalog.standard()).newChurn(Instant.parse("2026-12-22T00:00:00Z"));
+        assertEquals(ChurnCatalog.METER_FULL, chapterRules.churnFor(Chapters.standard().chapter(7), churn).limit());
     }
 
     @Test
