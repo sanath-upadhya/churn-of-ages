@@ -29,7 +29,10 @@ public final class RuleViolation extends RuntimeException {
         WORKSHOP_FULL,
         NOT_STRAIGHT,
         NOTHING_TO_RAISE,
-        BUILDING_BUSY
+        BUILDING_BUSY,
+        NO_FORGE,
+        FORGE_BUSY,
+        FORGE_TOO_LOW
     }
 
     private final Reason reason;

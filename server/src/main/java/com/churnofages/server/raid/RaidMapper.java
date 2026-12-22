@@ -22,7 +22,8 @@ final class RaidMapper {
 
     static RaidSetup setup(RaidDocument doc) {
         return new RaidSetup(doc.getSeed(), RivalMapper.toCamp(doc.getDefender()), units(doc.getAttackers()),
-                doc.getRaiderSpeedPercent(), doc.isAsuraChampion(), astra(doc.getAstra()), doc.isRaiderTree());
+                doc.getRaiderSpeedPercent(), doc.isAsuraChampion(), astra(doc.getAstra()), doc.isRaiderTree(),
+                com.churnofages.server.camp.CampMapper.toForge(doc.getRaiderForge()));
     }
 
     static com.churnofages.rules.raid.AstraPower astra(RaidDocument.AstraDoc d) {

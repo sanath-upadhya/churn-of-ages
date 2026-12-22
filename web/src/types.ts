@@ -4,7 +4,7 @@
 export type BuildingType =
   | 'SABHA' | 'FIELDS' | 'TIMBER_YARD' | 'BARRACKS' | 'WALL' | 'ROPE_POST' | 'ALTAR' | 'STABLE' | 'DAIS' | 'SNARE'
   | 'RITUAL_GROUND' | 'SIEGE_WORKSHOP' | 'STOCKADE' | 'STOCKADE_GATE' | 'GEM_ALTAR' | 'SEAL_STONE'
-  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT';
+  | 'TREE_ALTAR' | 'THORN_HEDGE' | 'THORN_GATE' | 'ORE_PIT' | 'FORGE';
 /** Tapas comes with chapter three: the ritual ground makes and stores it. Ore comes with chapter six, from the ore pit. */
 export type ResourceName = 'GRAIN' | 'TIMBER' | 'TAPAS' | 'ORE';
 export type UnitType = 'GUARDIAN' | 'SKY_ARCHER' | 'GANDHARVA_RIDER' | 'GAJA_RAM';
@@ -84,6 +84,18 @@ export interface ArmyView {
   siegeUsed?: number;
   /** The workshop queue's batch slots. */
   siegeSlots?: number;
+  /** The forge's weapon and armour levels, from chapter six. */
+  forge?: ForgeView;
+}
+
+export type ForgeLine = 'WEAPONS' | 'ARMOR';
+
+/** One job at a time: {@code job} is the line being forged, with when it ends. */
+export interface ForgeView {
+  weapons: number;
+  armor: number;
+  job: ForgeLine | null;
+  jobFinishesAt: string | null;
 }
 
 /** A building that trains units, each with its own queue. */
@@ -92,9 +104,10 @@ export type TrainingBuilding = 'BARRACKS' | 'STABLE' | 'SIEGE_WORKSHOP';
 export type EventView = BuildingEventView | TrainingEventView;
 
 export interface BuildingEventView {
-  type: 'BUILDING_PLACED' | 'UPGRADE_STARTED' | 'UPGRADE_FINISHED' | 'WALLS_PLACED' | 'WALLS_RAISED' | 'BUILDING_MOVED';
+  type: 'BUILDING_PLACED' | 'UPGRADE_STARTED' | 'UPGRADE_FINISHED' | 'WALLS_PLACED' | 'WALLS_RAISED' | 'BUILDING_MOVED'
+    | 'FORGE_STARTED' | 'FORGE_FINISHED';
   at: string;
-  /** For a run of walls or walls raised together, the shared builder job. */
+  /** For a run of walls or walls raised together, the shared builder job. For a forge job, the line. */
   buildingId: string;
   buildingType: BuildingType;
   level: number | null;
@@ -181,6 +194,13 @@ export interface CatalogView {
     stableLevels: StableLevelSpecView[];
     siegeLevels?: { level: number; units: number; queueSlots: number }[];
   };
+  /** The forge's levels, each line alike, and how much each level adds. */
+  forge?: ForgeCatalogView;
+}
+
+export interface ForgeCatalogView {
+  levels: { level: number; grain: number; timber: number; ore: number; seconds: number }[];
+  percentPerLevel: number;
 }
 
 export interface ApiError {

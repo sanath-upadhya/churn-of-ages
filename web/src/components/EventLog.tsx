@@ -87,5 +87,13 @@ function describe(e: EventView, name: string): string {
       return `Started raising ${e.count ?? 1} walls to level ${e.level}.`;
     case 'BUILDING_MOVED':
       return `Moved ${name}.`;
+    case 'FORGE_STARTED':
+      return `The forge started on ${forgeLine(e.buildingId)} level ${e.level}.`;
+    case 'FORGE_FINISHED':
+      return `The forge finished ${forgeLine(e.buildingId)} level ${e.level}.`;
   }
+}
+
+function forgeLine(line: string): string {
+  return line === 'ARMOR' ? 'armour' : 'weapons';
 }

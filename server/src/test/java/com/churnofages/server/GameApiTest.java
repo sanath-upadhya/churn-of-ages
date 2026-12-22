@@ -133,7 +133,7 @@ class GameApiTest {
     void theCatalogListsEveryBuilding() throws Exception {
         mvc.perform(get("/api/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.buildings.length()").value(20))
+                .andExpect(jsonPath("$.buildings.length()").value(21))
                 .andExpect(jsonPath("$.buildings[1].type").value("FIELDS"))
                 .andExpect(jsonPath("$.buildings[1].levels[0].buildSeconds").value(30))
                 .andExpect(jsonPath("$.buildings[10].type").value("RITUAL_GROUND"))
@@ -146,7 +146,27 @@ class GameApiTest {
                 .andExpect(jsonPath("$.buildings[19].type").value("ORE_PIT"))
                 .andExpect(jsonPath("$.buildings[19].levels[0].orePerHour").value(120))
                 .andExpect(jsonPath("$.buildings[19].levels[2].orePerHour").value(400))
-                .andExpect(jsonPath("$.buildings[19].maxCountBySabhaLevel[2]").value(2));
+                .andExpect(jsonPath("$.buildings[19].maxCountBySabhaLevel[2]").value(2))
+                .andExpect(jsonPath("$.buildings[20].type").value("FORGE"))
+                .andExpect(jsonPath("$.buildings[20].levels[1].ore").value(300))
+                .andExpect(jsonPath("$.buildings[20].maxCountBySabhaLevel[2]").value(1))
+                .andExpect(jsonPath("$.forge.percentPerLevel").value(10))
+                .andExpect(jsonPath("$.forge.levels[0].ore").value(200))
+                .andExpect(jsonPath("$.forge.levels[2].timber").value(1000))
+                .andExpect(jsonPath("$.forge.levels[2].seconds").value(3000));
+    }
+
+    @Test
+    void aNewCampHasForgedNothingAndCannotForgeWithoutAForge() throws Exception {
+        mvc.perform(get("/api/state").with(player()))
+                .andExpect(jsonPath("$.camp.army.forge.weapons").value(0))
+                .andExpect(jsonPath("$.camp.army.forge.armor").value(0))
+                .andExpect(jsonPath("$.camp.army.forge.job").doesNotExist());
+        command("""
+                {"type":"FORGE_UPGRADE","payload":{"line":"WEAPONS"}}
+                """)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_FORGE"));
     }
 
     @Test

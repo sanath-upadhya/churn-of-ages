@@ -74,6 +74,8 @@ public final class Battle {
     private static final double EPSILON = 1e-9;
 
     private final RaidSettings settings;
+    /** The forge's bonus a level; the same for every camp. */
+    private static final com.churnofages.rules.catalog.ForgeCatalog FORGE = com.churnofages.rules.catalog.ForgeCatalog.standard();
     private final RaidSetup setup;
     private final int mapWidth;
     private final int mapHeight;
@@ -373,7 +375,8 @@ public final class Battle {
         for (int i = 0; i < drop.count(); i++) {
             double[] p = spread(drop.x(), drop.y(), i);
             fighters.add(Fighter.unit("r" + nextRaiderNumber++, Side.RAIDER, spec, p[0], p[1],
-                    settings.speed().get(drop.unit()) * raiderSpeed, reach(spec.range())));
+                    settings.speed().get(drop.unit()) * raiderSpeed, reach(spec.range()),
+                    FORGE.percent(setup.raiderForge().weapons()), FORGE.percent(setup.raiderForge().armor())));
         }
         remaining.put(drop.unit(), left - drop.count());
         anyDropped = true;
@@ -826,7 +829,8 @@ public final class Battle {
             for (int i = 0; i < defender.army().count(type); i++) {
                 double[] spot = defenderSpot(post, random);
                 Fighter f = Fighter.unit("d" + number++, Side.DEFENDER, spec, spot[0], spot[1],
-                        settings.speed().get(type), reach(spec.range()));
+                        settings.speed().get(type), reach(spec.range()),
+                        FORGE.percent(defender.army().forge().weapons()), FORGE.percent(defender.army().forge().armor()));
                 fighters.add(f);
             }
         }
@@ -930,7 +934,14 @@ public final class Battle {
         }
 
         static Fighter unit(String id, Side side, UnitSpec spec, double x, double y, double speed, double reach) {
-            return new Fighter(id, side, spec.type(), false, x, y, spec.hitpoints(), spec.damagePerSecond(), reach, speed);
+            return unit(id, side, spec, x, y, speed, reach, 0, 0);
+        }
+
+        /** A troop with the forge's bonuses: {@code damagePercent} more damage, {@code hpPercent} more hit points. */
+        static Fighter unit(String id, Side side, UnitSpec spec, double x, double y, double speed, double reach,
+                            int damagePercent, int hpPercent) {
+            return new Fighter(id, side, spec.type(), false, x, y, spec.hitpoints() * (100 + hpPercent) / 100.0,
+                    spec.damagePerSecond() * (100 + damagePercent) / 100.0, reach, speed);
         }
 
         boolean alive() {

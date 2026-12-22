@@ -333,7 +333,8 @@ public final class ChapterRules {
             resources.put(r, new ResourceStock(0, 0, now));
         }
         return new Camp(rivalCamp.faction(), rivalCamp.mapWidth(), rivalCamp.mapHeight(), 0, 1, List.copyOf(buildings),
-                resources, new Army(guards(chapter, treasure, progress, rivalCamp), List.of(), 1));
+                resources, new Army(guards(chapter, treasure, progress, rivalCamp), List.of(), 1,
+                        rivalCamp.army().forge().levels()));
     }
 
     /** Tiles of clear ground between the altar and its stockade. */

@@ -55,7 +55,8 @@ public class GameController {
     @GetMapping("/catalog")
     public CatalogView catalog() {
         return new CatalogView(catalog.all().stream().map(BuildingSpecView::of).toList(),
-                TrainingCatalogView.of(unitCatalog, Faction.DEVA));
+                TrainingCatalogView.of(unitCatalog, Faction.DEVA),
+                Views.ForgeCatalogView.of(com.churnofages.rules.catalog.ForgeCatalog.standard()));
     }
 
     private StateView view(Snapshot snapshot) {

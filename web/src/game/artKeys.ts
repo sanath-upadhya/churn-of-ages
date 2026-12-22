@@ -107,6 +107,8 @@ function devaArt(b: { type: BuildingType; x: number; y: number }, walls: Set<str
       return 'hedge-gate';
     case 'ORE_PIT':
       return 'ore-pit';
+    case 'FORGE':
+      return 'forge';
   }
 }
 
@@ -157,6 +159,8 @@ function asuraArt(b: { type: BuildingType; x: number; y: number }, walls: Set<st
       return 'hedge-gate';
     case 'ORE_PIT':
       return 'asura-ore-pit';
+    case 'FORGE':
+      return 'asura-forge';
   }
 }
 
