@@ -188,7 +188,7 @@ public final class ChapterRules {
             }
             RivalRaidPlanner.Planned planned = planner.plan(raidSeed(rivalSeed, seedChapter, s.rivalRaidsLaunched()), player, party,
                     raidRules.speedPercent(rival), settings.asuraChampion(), rival.holds(Treasure.PARIJATA),
-                    rivalAstra(chapterNumber, settings, rival));
+                    rivalAstra(chapterNumber, settings, rival), rival.army().forge());
             RaidResult result = planned.result();
             rival = raidRules.applyToRaider(rival, result, now);
             player = raidRules.applyToDefender(player, result, now);
@@ -484,7 +484,7 @@ public final class ChapterRules {
             }
             RivalRaidPlanner.Planned planned = planner.plan(lootSeed(rivalSeed, chapter.number(), launched), player, party,
                     raidRules.speedPercent(rival), chapter.settings().asuraChampion(), rival.holds(Treasure.PARIJATA),
-                    rivalAstra(chapter.number(), chapter.settings(), rival));
+                    rivalAstra(chapter.number(), chapter.settings(), rival), rival.army().forge());
             rival = raidRules.applyToRaider(rival, planned.result(), now);
             player = raidRules.applyToDefender(player, planned.result(), now);
             raids.add(new RivalRaid(at, planned, false));
@@ -532,7 +532,8 @@ public final class ChapterRules {
             return null;
         }
         int troops = party.values().stream().mapToInt(Integer::intValue).sum();
-        return new RaidWarning(at, kind, troops, kind == RaidWarning.Kind.TREASURE ? chapter.active(progress) : null);
+        return new RaidWarning(at, kind, troops, kind == RaidWarning.Kind.TREASURE ? chapter.active(progress) : null,
+                rivalCamp.army().forge());
     }
 
     /** How far ahead watchtowers see. */

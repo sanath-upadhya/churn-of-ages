@@ -1,7 +1,7 @@
 import { secondsUntil } from '../time';
 import type { BuildingSpecView } from '../types';
 import type { RaidWarningView } from './types';
-import { countdown, reachLine, warningReason } from './watch';
+import { armsLine, countdown, reachLine, warningReason } from './watch';
 
 interface Props {
   level: number;
@@ -28,6 +28,7 @@ export function WatchtowerPanel({ level, spec, warning, nowMs }: Props) {
             <span className="watch-clock">{countdown(secondsUntil(warning.at, nowMs))}</span>
           </div>
           <p>About {warning.troops} {warning.troops === 1 ? 'troop' : 'troops'}, {warningReason(warning)}.</p>
+          {armsLine(warning) && <p>{armsLine(warning)}</p>}
           <p className="hint">Troops still training when the raid lands won&rsquo;t fight. Walls being raised will.</p>
         </div>
       ) : (
