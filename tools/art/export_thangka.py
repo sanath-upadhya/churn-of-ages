@@ -24,6 +24,8 @@ from thangka import camp as W  # noqa: E402
 from thangka import fighters as F  # noqa: E402
 from thangka import chapters as K  # noqa: E402
 from thangka import asura as S  # noqa: E402
+from thangka import base as G  # noqa: E402
+from thangka import story as T  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 BASE_DIR = os.path.join(ROOT, 'web', 'public', 'art', 'pattachitra')
@@ -159,6 +161,20 @@ def main():
         doc = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="{w}" height="{h}">{draw()}</svg>\n'
         with open(os.path.join(OUT_DIR, file), 'w') as fh:
             fh.write(doc)
+    # The story cards are whole pictures at the Pattachitra cards' sizes (720 x 440, 340 x 210),
+    # drawn with the full painting detail: slim, jewelled figures.
+    G.DETAIL = 'full'
+    try:
+        for file, draw in T.CARDS.items():
+            vb, w, h = frame_of(file)
+            doc = draw()
+            if f'viewBox="{vb}"' not in doc[:200] or f'width="{w}" height="{h}"' not in doc[:200]:
+                raise SystemExit(f'The Thangka {file} is not the size of its Pattachitra twin ({w} x {h})')
+            with open(os.path.join(OUT_DIR, file), 'w') as fh:
+                fh.write(doc + '\n')
+            d[file] = draw
+    finally:
+        G.DETAIL = 'game'
     style_files.write()
     total = len([f for f in os.listdir(BASE_DIR) if f.endswith('.svg')])
     print(f'Wrote {len(d)} Thangka drawings to {os.path.relpath(OUT_DIR, ROOT)} ({total - len(d)} still fall back to Pattachitra)')
