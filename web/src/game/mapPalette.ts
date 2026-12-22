@@ -78,11 +78,20 @@ const MYSORE: MapPalette = {
   labelCss: '#f6df8c',
 };
 
-/**
- * Comic book: not drawn yet, so it paints Pattachitra's map. The comic art task fills this in;
- * it is its own constant so that task and the Thangka one never edit the same lines.
- */
-const COMIC: MapPalette | undefined = undefined;
+/** Comic book: bright grass ground, a bold blue sea with white wave curls, black ink edges. */
+const COMIC: MapPalette | undefined = {
+  sea: 0x2aa2df,
+  seaCss: '#2aa2df',
+  wave: 0xffffff,
+  waveAlpha: 0.85,
+  ground: 0xcfe28d,
+  gridLine: 0xb6cd6c,
+  gridAlpha: 0.9,
+  cliff: 0xc97a3d,
+  cliffDark: 0x8e4b20,
+  outline: 0x141414,
+  labelCss: '#141414',
+};
 
 /**
  * Thangka-inspired: a meadow-green ground, a lapis sea with pale curling waves, blue-green rock
