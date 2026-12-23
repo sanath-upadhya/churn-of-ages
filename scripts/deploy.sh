@@ -13,8 +13,10 @@
 #   2. Pull its images (a tag whose release images aren't built yet stops here).
 #   3. Back up both databases with the new release's backup image, if the backup service runs.
 #   4. Start or update everything (docker compose up --wait: waits until each is healthy).
-#   5. Write the Caddy site file to /etc/caddy-sites/churn.caddy and reload the Hold'em app's
-#      Caddy, which keeps open connections.
+#
+# HTTPS isn't part of this deploy: Caddy, which serves every site on the server, has its own repo
+# (sanath-upadhya/server-edge, /opt/server-edge) with this site's file, caddy/sites/churn.caddy.
+# It forwards to the web container on 127.0.0.1:CHURN_PORT whatever version runs here.
 #
 # Settings come from /etc/churn/churn.env (or CHURN_ENV_FILE); the variables are listed at the top
 # of docker-compose.prod.yml. Secrets are files in /etc/churn/secrets, never in churn.env.
@@ -78,23 +80,6 @@ fi
 log "Starting $CHURN_VERSION"
 docker compose up --detach --wait --remove-orphans
 
-# 5. HTTPS through the Hold'em app's Caddy.
-SITES="${CADDY_SITES_DIR:-/etc/caddy-sites}"
 DOMAIN="${CHURN_DOMAIN:-churn.sanathupadhya.com}"
-install -d -m 755 "$SITES"
-new=$(sed -e "s/__CHURN_DOMAIN__/$DOMAIN/" -e "s/__CHURN_PORT__/${CHURN_PORT:-3200}/" deploy/caddy/churn.caddy)
-if [ ! -f "$SITES/churn.caddy" ] || [ "$new" != "$(cat "$SITES/churn.caddy")" ]; then
-  printf '%s\n' "$new" > "$SITES/churn.caddy"
-  log "Wrote $SITES/churn.caddy"
-fi
-caddy=$(docker ps --quiet --filter label=com.docker.compose.project=holdem \
-  --filter label=com.docker.compose.service=caddy)
-if [ -n "$caddy" ]; then
-  docker exec "$caddy" caddy reload --config /etc/caddy/Caddyfile --address unix//config/admin.sock
-  log "Reloaded Caddy"
-else
-  echo "Note: the Hold'em app's Caddy isn't running, so https://$DOMAIN won't answer yet." >&2
-fi
-
 log "Deployed $CHURN_VERSION: https://$DOMAIN"
 docker compose ps

@@ -3,11 +3,12 @@
 Churn of Ages runs on the same server as the Texas Hold'em app, at
 **https://churn.sanathupadhya.com**. The two stay apart: Churn of Ages is its own Docker Compose
 project (`churn`) with its own MongoDB and PostgreSQL, its own backups and its own deploys. The only
-thing they share is the Hold'em app's Caddy, which owns ports 80 and 443 and forwards this site's
-name to it, with its own Let's Encrypt certificate.
+thing they share is the server's Caddy, which owns ports 80 and 443 and forwards this site's name
+to it, with its own Let's Encrypt certificate. Caddy has its own repo, `sanath-upadhya/server-edge`
+(checked out at `/opt/server-edge`), with one site file per site.
 
 ```
-browser ──https──> Caddy (Hold'em project, host network)
+browser ──https──> Caddy (server-edge project, host network)
                      ├── poker.sanathupadhya.com ──> Hold'em
                      └── churn.sanathupadhya.com ──> 127.0.0.1:3200  web (nginx)
                                                          ├── /api ──> server (Spring Boot)
@@ -24,8 +25,8 @@ browser ──https──> Caddy (Hold'em project, host network)
 | Checkout on the server | `/opt/churn` |
 | Settings | `/etc/churn/churn.env` (settings only, mode 600) |
 | Secrets | `/etc/churn/secrets/` (`JWT_SECRET`, `DB_PASSWORD`, `MAIL_PASSWORD`) |
-| Caddy site file | `deploy/caddy/churn.caddy`, written to `/etc/caddy-sites/churn.caddy` by `scripts/deploy.sh` |
-| Live socket | `/api/ws`; Caddy passes WebSockets on as is, nginx's `location = /api/ws` adds the upgrade headers. Only `https://<CHURN_DOMAIN>` pages may open it (`GAME_ORIGIN`). A deploy drops open sockets and browsers reconnect; the first deploy with this change rewrites the Caddy site file once (`stream_close_delay 5m`) |
+| Caddy site file | `caddy/sites/churn.caddy` in `sanath-upadhya/server-edge`; a change there goes live with that repo's `scripts/deploy.sh`, not with a release here |
+| Live socket | `/api/ws`; Caddy passes WebSockets on as is, nginx's `location = /api/ws` adds the upgrade headers. Only `https://<CHURN_DOMAIN>` pages may open it (`GAME_ORIGIN`). A deploy drops open sockets and browsers reconnect; a Caddy reload gives them up to 5 minutes on the old config (`stream_close_delay 5m`) |
 | Deploy | `scripts/deploy.sh [vX.Y.Z]` |
 | Restore | `scripts/restore-backup.sh <backup> <age-key-file>` |
 
@@ -48,7 +49,7 @@ test the whole stack used about 0.6 GB after start.
 ## First-time setup
 
 Everything here runs on the server as root (`sudo -i`), after the Hold'em app is set up
-(its `docs/vps-setup.md`) and has a release with the Caddy import line deployed.
+(its `docs/vps-setup.md`) and Caddy runs from `sanath-upadhya/server-edge` (its README).
 
 ### 1. DNS
 
@@ -138,8 +139,8 @@ cd /opt/churn
 
 It checks out the newest release, pulls its images, starts MongoDB and PostgreSQL, then the server
 (sign-in's database tables are created on its first start), the web container and the backup
-service, waits until each is healthy, writes `/etc/caddy-sites/churn.caddy` and reloads Caddy,
-which then asks Let's Encrypt for the certificate.
+service, and waits until each is healthy. Caddy (server-edge) already has this site's file and
+asks Let's Encrypt for the certificate once DNS points here and the web container answers.
 
 Then, from your computer:
 

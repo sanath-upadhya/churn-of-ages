@@ -4,16 +4,17 @@
 #
 # Its own Compose project ("churn"), with its own MongoDB and PostgreSQL, so deploys, restores and
 # crashes here never touch Hold'em. Nothing is published except the web container on 127.0.0.1;
-# the Hold'em app's Caddy forwards churn.sanathupadhya.com to it over HTTPS
-# (deploy/caddy/churn.caddy). Every container has a memory limit; they add up to about 1.7 GB.
+# Caddy, which serves every site on the server from its own repo (sanath-upadhya/server-edge,
+# caddy/sites/churn.caddy), forwards churn.sanathupadhya.com to it over HTTPS. Every container has a memory limit; they add up to about 1.7 GB.
 #
 # Settings read from the environment (scripts/deploy.sh loads /etc/churn/churn.env):
 #
 #   CHURN_VERSION     which released images to run: a tag like v0.1.0 (required; deploy.sh sets it)
 #   CHURN_IMAGES      image name prefix (default ghcr.io/sanath-upadhya/churn-of-ages)
-#   CHURN_PORT        the 127.0.0.1 port Caddy forwards to (default 3200)
+#   CHURN_PORT        the 127.0.0.1 port Caddy forwards to (default 3200; change it in
+#                     server-edge's caddy/sites/churn.caddy too)
 #   CHURN_DOMAIN      the game's address (default churn.sanathupadhya.com); also the only page
-#                     allowed to open the live socket
+#                     allowed to open the live socket (Caddy's site file in server-edge names it)
 #   MAIL_HOST         SMTP server (required), e.g. smtp-relay.brevo.com
 #   MAIL_PORT         default 587
 #   MAIL_USERNAME     SMTP login (Brevo: the "Login" on its SMTP page)
