@@ -99,6 +99,10 @@ It needs only Python 3, and writes the SVG files and `web/src/game/artManifest.t
 where each drawing's anchor sits (a building's back corner, a fighter's feet). Change the
 drawings in `tools/art/camp_art.py` and `tools/art/characters.py`, then run it again.
 
+The browser tab icon (a gold amrita pot on a deep blue square) comes from `tools/art/favicon.py`,
+which writes `web/public/favicon.svg`, `favicon.ico` and `apple-touch-icon.png`. The SVG needs only
+Python 3; the ICO and PNG also need `cairosvg` and Pillow.
+
 The asura rival's camp has its own drawings in `tools/art/asura_art.py`, exported with an
 `asura-` prefix (`asura-sabha-0`, `asura-barracks`, `asura-rope-post-rest` and so on): same
 footprints and anchors as the deva buildings, in basalt, maroon, iron and ember, and its rope
