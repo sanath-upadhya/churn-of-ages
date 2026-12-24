@@ -43,7 +43,8 @@ To use a different MongoDB, set `MONGODB_URI`, for example
 
 ## Hosting
 
-Production runs beside the Texas Hold'em app on the same server, behind its Caddy, at
+Production runs beside the Texas Hold'em app on the same server, behind the server's Caddy
+(repo `sanath-upadhya/server-edge`), at
 https://churn.sanathupadhya.com: version tags build images, `scripts/deploy.sh` runs them, and
 backups go to B2 nightly. Setup, releases, deploys and restores: [docs/hosting.md](docs/hosting.md).
 
