@@ -5,7 +5,10 @@ import com.churnofages.server.live.LivePublisher;
 import com.churnofages.server.live.LiveSessions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.messaging.simp.stomp.StompSession;
 
 import java.nio.charset.StandardCharsets;
@@ -85,13 +88,16 @@ class LiveSocketTest extends LiveSocketTestSupport {
     }
 
     @Test
-    void sendingOverTheSocketIsRefused() throws Exception {
+    @ExtendWith(OutputCaptureExtension.class)
+    void sendingOverTheSocketIsRefused(CapturedOutput output) throws Exception {
         String token = signUp("arjuna", "arjuna@example.com", "gandiva-bow-42");
         StompSession session = connect(token, ORIGIN).get(5, TimeUnit.SECONDS);
 
         session.send("/app/raids", "{}".getBytes(StandardCharsets.UTF_8));
 
         awaitClosed(session);
+        // Any browser can do this, so it's logged as a refusal and never as a server error.
+        assertThat(output).contains("send_not_allowed").doesNotContain("ERROR");
     }
 
     @Test

@@ -2,6 +2,7 @@ import { Client, ReconnectionTimeMode, type IMessage, type StompSubscription } f
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { session } from '../auth/session';
+import { reportClientError } from '../clientErrors';
 import { afterClose, pollingNeeded, showReconnecting, type LiveState } from './liveState';
 
 /**
@@ -44,7 +45,8 @@ function follow(destination: string) {
     let body: unknown;
     try {
       body = JSON.parse(message.body);
-    } catch {
+    } catch (e) {
+      reportClientError('live_message', e);
       return;
     }
     handlers.get(destination)?.forEach((handler) => handler(body));

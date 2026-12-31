@@ -16,9 +16,13 @@ import com.churnofages.server.chapter.ChapterService.ChapterSnapshot;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.ChurnSnapshot;
 import com.churnofages.server.churn.RivalMapper;
+import com.churnofages.server.logging.FollowUp;
+import com.churnofages.server.logging.LogEvent;
 import com.churnofages.server.raid.RaidDocument.InputDoc;
 import com.churnofages.server.raid.RaidDocument.Status;
 import com.churnofages.server.raid.RaidDocument.Target;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
@@ -57,6 +61,7 @@ import java.util.function.LongFunction;
 @Service
 public class RaidService {
 
+    private static final Logger log = LoggerFactory.getLogger(RaidService.class);
     private static final int MAX_ATTEMPTS = 3;
 
     private final RaidRepository repository;
@@ -108,7 +113,9 @@ public class RaidService {
     /** After a restart: picks up every raid that was still running, so each finishes on time. */
     @EventListener(ApplicationReadyEvent.class)
     public void resumeRunningRaids() {
-        repository.findByStatus(Status.ACTIVE).forEach(doc -> running.add(doc.getPlayerId()));
+        List<RaidDocument> active = repository.findByStatus(Status.ACTIVE);
+        active.forEach(doc -> running.add(doc.getPlayerId()));
+        LogEvent.RAIDS_RESUMED.on(log).addKeyValue("raids", active.size()).log("Picked up the raids still running");
     }
 
     /** What a restart loses: every battle kept in memory and the list of running raids. Tests use it. */
@@ -222,6 +229,8 @@ public class RaidService {
         Battle battle = rules.start(RaidMapper.setup(doc));
         battles.put(playerId, new Running(doc.getId(), 0, battle));
         running.add(playerId);
+        LogEvent.RAID_STARTED.on(log).addKeyValue("raidId", doc.getId()).addKeyValue("target", target)
+                .log("A raid started");
         return new RaidState(doc, battle, now);
     }
 
@@ -334,11 +343,21 @@ public class RaidService {
         String playerId = doc.getPlayerId();
         running.remove(playerId);
         battles.remove(playerId);
-        campService.change(playerId, (camp, now) -> rules.applyToRaider(camp, result, now));
-        churnService.changeRivalCamp(playerId, (camp, now) -> rules.applyToDefender(camp, result, now));
+        payOut(doc, "raider_camp",
+                () -> campService.change(playerId, (camp, now) -> rules.applyToRaider(camp, result, now)));
+        payOut(doc, "rival_camp",
+                () -> churnService.changeRivalCamp(playerId, (camp, now) -> rules.applyToDefender(camp, result, now)));
         if (result.victory()) {
-            chapterService.raidWon(playerId, doc.getTarget() == Target.ALTAR, doc.getFinishedAt());
+            payOut(doc, "treasure",
+                    () -> chapterService.raidWon(playerId, doc.getTarget() == Target.ALTAR, doc.getFinishedAt()));
         }
+        LogEvent.RAID_FINISHED.on(log).addKeyValue("raidId", doc.getId()).addKeyValue("target", doc.getTarget())
+                .addKeyValue("victory", result.victory()).log("A raid finished and was paid out");
+    }
+
+    /** One part of a finished raid's payout. The raid is already saved as finished, so nothing tries it again. */
+    private static void payOut(RaidDocument doc, String step, Runnable work) {
+        FollowUp.run(log, LogEvent.RAID_PAYOUT_FAILED, step, Map.of("raidId", doc.getId()), work);
     }
 
     /** A raid and its battle stepped to {@code serverTime} (or to its end, once it has ended). */

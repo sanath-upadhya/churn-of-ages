@@ -16,6 +16,10 @@ import com.churnofages.rules.rival.Rival;
 import com.churnofages.rules.rival.RivalTurns;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.camp.CampService.Snapshot;
+import com.churnofages.server.logging.FollowUp;
+import com.churnofages.server.logging.LogEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -37,6 +41,7 @@ import java.util.function.Function;
 @Service
 public class ChurnService {
 
+    private static final Logger log = LoggerFactory.getLogger(ChurnService.class);
     private static final int MAX_ATTEMPTS = 3;
 
     private final CampaignRepository repository;
@@ -222,7 +227,18 @@ public class ChurnService {
             // Another rope command for this campaign landed first. Give the grain back and
             // let the player try again.
             if (done.grainSpent() > 0) {
-                campService.change(playerId, (c, now) -> refund(c, done.grainSpent()));
+                FollowUp.run(log, LogEvent.GRAIN_REFUND_FAILED, "refund", Map.of("grain", done.grainSpent()),
+                        () -> campService.change(playerId, (c, now) -> refund(c, done.grainSpent())));
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            // Not a lost race, so there's no telling whether a refund would be right (or would work).
+            if (done.grainSpent() > 0) {
+                LogEvent.PAID_WITHOUT_EFFECT.on(log)
+                        .addKeyValue("step", "rope_shift")
+                        .addKeyValue("grain", done.grainSpent())
+                        .setCause(e)
+                        .log("The camp paid for a rope shift, but the shift wasn't saved");
             }
             throw e;
         }
@@ -253,7 +269,9 @@ public class ChurnService {
         doc.setRival(RivalMapper.toDoc(
                 rivalTurns.newRival(rivalSettings.difficulty(), rivalSettings.seeds().getAsLong(), now)));
         try {
-            return repository.insert(doc);
+            CampaignDocument created = repository.insert(doc);
+            LogEvent.CAMPAIGN_CREATED.on(log).log("A new player's campaign was created");
+            return created;
         } catch (DuplicateKeyException e) {
             return repository.findByPlayerId(playerId).orElseThrow(() -> e);
         }

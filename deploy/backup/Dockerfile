@@ -42,6 +42,7 @@ RUN set -eu; \
     rm -rf "$tmp"; \
     age --version
 
+COPY log.sh /usr/local/bin/
 COPY --chmod=755 backup.sh backup-loop.sh healthcheck.sh restore.sh /usr/local/bin/
 HEALTHCHECK --interval=5m --timeout=10s --start-period=30s --retries=1 CMD ["healthcheck.sh"]
 ENTRYPOINT ["backup-loop.sh"]

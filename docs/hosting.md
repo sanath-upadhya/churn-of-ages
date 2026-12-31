@@ -220,11 +220,13 @@ It asks you to type `yes`, stops the game server, restores both databases and st
 The Hold'em app's Grafana collects this project's logs too ("Hold'em logs", `project="churn"`),
 shows its containers' memory and CPU ("Server and containers"), and alerts by email and Telegram
 when https://churn.sanathupadhya.com stops answering or its certificate is close to expiring
-(its `PROBE_CHURN_URL` setting). By hand:
+(its `PROBE_CHURN_URL` setting). Every line is JSON
+with named events; [logging.md](logging.md) lists the events and fields to alert on. By hand:
 
 ```bash
 cd /opt/churn && export COMPOSE_FILE=docker-compose.prod.yml CHURN_VERSION=$(git describe --tags --exact-match)
 set -a; . /etc/churn/churn.env; set +a
 docker compose ps
 docker compose logs --since 30m server
+docker compose logs --since 24h --no-log-prefix server | grep '^{' | jq -c 'select(.level == "ERROR")'
 ```

@@ -6,6 +6,9 @@ import com.churnofages.rules.TrainingStatus;
 import com.churnofages.rules.command.Command;
 import com.churnofages.rules.model.Camp;
 import com.churnofages.rules.model.Faction;
+import com.churnofages.server.logging.LogEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,7 @@ import java.util.function.BiFunction;
 @Service
 public class CampService {
 
+    private static final Logger log = LoggerFactory.getLogger(CampService.class);
     private static final int MAX_ATTEMPTS = 3;
 
     private final CampRepository repository;
@@ -150,7 +154,9 @@ public class CampService {
         // The first playable version is devas against a computer-run asura side.
         CampMapper.copyInto(rules.newCamp(Faction.DEVA, now), doc);
         try {
-            return repository.insert(doc);
+            CampDocument created = repository.insert(doc);
+            LogEvent.CAMP_CREATED.on(log).log("A new player's camp was created");
+            return created;
         } catch (DuplicateKeyException e) {
             // Two first requests raced; use the camp the other one made.
             return repository.findByOwnerId(playerId).orElseThrow(() -> e);

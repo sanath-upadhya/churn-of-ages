@@ -58,6 +58,28 @@ auth:
     max-sends-per-hour: 5
     keep-expired-for: 1h
 
+logging:
+  # What each field and event means, and the levels: docs/logging.md. Production writes one JSON
+  # object per line (LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash in docker-compose.prod.yml);
+  # locally the same fields follow the message as key="value".
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(%-36.36logger{35}){cyan} : %m %clr(%kvp %mdc){faint}%n%wEx"
+  structured:
+    json:
+      add:
+        service: churn-server
+        version: ${CHURN_VERSION:dev}
+      exclude: ["@version", level_value]
+      customizer: com.churnofages.server.logging.LibraryLogFields
+      stacktrace:
+        # Docker cuts log lines at 16 KB, and a cut line isn't JSON any more. The cause comes first.
+        root: first
+        max-length: 8000
+  level:
+    # Logs ERROR for frames the server refuses, which any browser can send. live/StompSignIn logs
+    # those itself, and anything that really went wrong while checking one.
+    org.springframework.web.socket.messaging.StompSubProtocolHandler: "off"
+
 web-basics:
   request-log:
     logger-name: churnofages.requests

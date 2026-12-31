@@ -190,6 +190,20 @@ jobs:
           sleep 1
           docker compose logs server | grep 'POST /api/auth/login 401' | grep -q 'ip=203.0.113.7'
 
+      - name: Every log line is JSON with the fields alerts use
+        run: |
+          # docs/logging.md. The JVM and nginx print a few plain lines while starting; none after.
+          json() { docker compose logs --no-log-prefix "$1" | grep '^{'; }
+          json server | jq -se 'all(.[]; .level and .message and .service == "churn-server")
+            and any(.[]; .event == "server_started")
+            and any(.[]; .event == "http_request" and .path == "/api/auth/login" and .status == 401 and .ip == "203.0.113.7")
+            and any(.[]; .event == "login_failed")' > /dev/null
+          json web | jq -se 'any(.[]; .event == "http_request" and .path == "/api/state" and .status == 401 and .service == "churn-web")' > /dev/null
+          json backup | jq -se 'any(.[]; .event == "backup_scheduled")' > /dev/null
+          # One request, one id, in both logs.
+          id=$(json web | jq -r 'select(.path == "/api/state") | .requestId' | head -1)
+          json server | jq -se --arg id "$id" 'any(.[]; .requestId == $id and .event == "http_request")' > /dev/null
+
       - name: The live socket opens through nginx
         run: |
           # A WebSocket handshake: 101 (switching protocols) from the game's own page, 403 from
@@ -207,9 +221,11 @@ jobs:
         run: |
           docker compose exec -T backup healthcheck.sh
           # A recipient that isn't a key makes age, and so this backup, fail.
-          if docker compose exec -T -e BACKUP_AGE_RECIPIENT=age1notakey backup backup.sh; then
+          if docker compose exec -T -e BACKUP_AGE_RECIPIENT=age1notakey backup backup.sh > /tmp/failed-backup.log; then
             echo "::error::The backup with a bad key should have failed."; exit 1
           fi
+          grep '^{' /tmp/failed-backup.log \
+            | jq -se 'any(.[]; .event == "backup_failed" and .level == "ERROR" and .step == "encrypt")' > /dev/null
           if docker compose exec -T backup healthcheck.sh; then
             echo "::error::The backup container should be unhealthy after a failed backup."; exit 1
           fi
