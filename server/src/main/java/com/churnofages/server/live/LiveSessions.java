@@ -1,5 +1,7 @@
 package com.churnofages.server.live;
 
+import com.churnofages.server.logging.LogContext;
+import com.churnofages.server.logging.LogEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,6 +14,7 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecoratorFactory;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -60,7 +63,10 @@ public class LiveSessions implements WebSocketHandlerDecoratorFactory {
             @Override
             public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
                 open.remove(session.getId());
-                signedIn.remove(session.getId());
+                SignedIn who = signedIn.remove(session.getId());
+                if (who != null) {
+                    logClosed(who, status);
+                }
                 super.afterConnectionClosed(session, status);
             }
         };
@@ -75,6 +81,9 @@ public class LiveSessions implements WebSocketHandlerDecoratorFactory {
                         .thenComparing(Map.Entry::getKey))
                 .map(Map.Entry::getKey)
                 .toList();
+        try (var ignored = LogContext.player(playerId)) {
+            LogEvent.SOCKET_OPENED.on(log).addKeyValue("tabs", theirs.size()).log("A live socket signed in");
+        }
         for (int i = 0; i < theirs.size() - MAX_SESSIONS_PER_PLAYER; i++) {
             close(theirs.get(i), TOO_MANY_TABS);
         }
@@ -102,8 +111,20 @@ public class LiveSessions implements WebSocketHandlerDecoratorFactory {
         });
     }
 
+    private void logClosed(SignedIn who, CloseStatus status) {
+        try (var ignored = LogContext.player(who.playerId())) {
+            LogEvent.SOCKET_CLOSED.on(log)
+                    .addKeyValue("code", status.getCode())
+                    .addKeyValue("open_seconds", Duration.between(who.since(), clock.instant()).toSeconds())
+                    .log("A live socket closed");
+        }
+    }
+
     private void close(String sessionId, CloseStatus status) {
-        signedIn.remove(sessionId);
+        SignedIn who = signedIn.remove(sessionId);
+        if (who != null) {
+            logClosed(who, status);
+        }
         WebSocketSession session = open.get(sessionId);
         if (session == null) {
             return;

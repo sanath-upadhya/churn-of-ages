@@ -9,17 +9,17 @@ if [ "${1:-}" = now ]; then
 fi
 
 AT="${BACKUP_AT:-04:00}"
-log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
+. /usr/local/bin/log.sh
 
 date +%s > /backups/.started
-log "Backups scheduled: at=$AT UTC remote=${BACKUP_REMOTE:-none}"
+log INFO backup_scheduled "Backups scheduled" "at=$AT UTC" "remote=${BACKUP_REMOTE:-none}"
 while true; do
   now=$(date +%s)
   next=$(date -u -d "today $AT" +%s)
   [ "$next" -le "$now" ] && next=$(date -u -d "tomorrow $AT" +%s)
   sleep $(( next - now ))
   until backup.sh; do
-    log "Backup failed, trying again in an hour"
+    log WARN backup_retry_scheduled "Backup failed, trying again in an hour"
     sleep 3600
   done
 done

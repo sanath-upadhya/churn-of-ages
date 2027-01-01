@@ -15,6 +15,9 @@ import com.churnofages.server.chapter.ChapterService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.ChurnSnapshot;
 import com.churnofages.server.live.LivePublisher;
+import com.churnofages.server.logging.LogContext;
+import com.churnofages.server.logging.LogEvent;
+import com.churnofages.server.logging.RepeatedFailures;
 import com.churnofages.server.raid.DefenseService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,6 +71,8 @@ public class LivePlayerClock {
     private final LivePublisher publisher;
     private final SimpUserRegistry connected;
     private final Clock clock;
+    private final RepeatedFailures failures =
+            new RepeatedFailures(log, LogEvent.LIVE_PUSH_FAILED, LogEvent.LIVE_PUSH_STUCK);
     private final Map<String, Instant> nextDue = new ConcurrentHashMap<>();
 
     public LivePlayerClock(ChurnService churnService, CampService campService, ChapterService chapterService,
@@ -88,11 +93,14 @@ public class LivePlayerClock {
     public void tick() {
         Set<String> players = connected.getUsers().stream().map(SimpUser::getName).collect(Collectors.toSet());
         nextDue.keySet().retainAll(players);
+        failures.keepOnly(players);
         Instant now = clock.instant();
         for (String playerId : players) {
             Instant due = nextDue.get(playerId);
             if (due == null || !now.isBefore(due)) {
-                wake(playerId);
+                try (var ignored = LogContext.player(playerId)) {
+                    wake(playerId);
+                }
             }
         }
     }
@@ -116,9 +124,10 @@ public class LivePlayerClock {
             publisher.toPlayer(playerId, "rival", rival);
             publisher.toPlayer(playerId, "chapter", chapter);
             nextDue.put(playerId, nextLook(now, churn, rival, chapter));
+            failures.worked(playerId);
         } catch (RuntimeException e) {
             // Try again on the next tick but one, rather than every second.
-            log.warn("Could not push live state to player {}: {}", playerId, e.toString());
+            failures.failed(playerId, now, e);
             nextDue.put(playerId, now.plusSeconds(5));
         }
     }

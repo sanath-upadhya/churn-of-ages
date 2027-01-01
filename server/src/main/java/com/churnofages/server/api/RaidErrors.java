@@ -15,6 +15,7 @@ public class RaidErrors {
     @ExceptionHandler(RaidViolation.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorView raidViolation(RaidViolation e) {
+        ApiErrors.refused(e.reason().name());
         return new ErrorView(e.reason().name(), e.getMessage());
     }
 

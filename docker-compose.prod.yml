@@ -63,6 +63,9 @@ services:
       # Tomcat trusts them from private addresses only (the Compose network), so the failed-login
       # limit counts per player, not per nginx.
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # One JSON object per log line, for the log collector and alerts (docs/logging.md).
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+      CHURN_VERSION: ${CHURN_VERSION}
       # JWT_SECRET, DB_PASSWORD and MAIL_PASSWORD come from the files in /run/secrets.
       SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
       # A mail server that's slow or down must not mark the game unhealthy: sign-in emails report

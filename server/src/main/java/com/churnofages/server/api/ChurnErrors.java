@@ -14,6 +14,7 @@ public class ChurnErrors {
     @ExceptionHandler(ChurnViolation.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorView churnViolation(ChurnViolation e) {
+        ApiErrors.refused(e.reason().name());
         return new ErrorView(e.reason().name(), e.getMessage());
     }
 }

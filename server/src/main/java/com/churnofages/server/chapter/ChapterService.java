@@ -24,10 +24,14 @@ import com.churnofages.rules.raid.RaidViolation;
 import com.churnofages.server.camp.CampService;
 import com.churnofages.server.churn.ChurnService;
 import com.churnofages.server.churn.ChurnService.Outcome;
+import com.churnofages.server.logging.FollowUp;
+import com.churnofages.server.logging.LogEvent;
 import com.churnofages.server.raid.DefenseService;
 import com.churnofages.server.raid.RaidDocument;
 import com.churnofages.server.raid.RaidDocument.Target;
 import com.churnofages.server.raid.RaidRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -35,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * The current chapter's ending: its treasure rising at the shore altar, being claimed, raided for
@@ -45,6 +50,8 @@ import java.util.Optional;
  */
 @Service
 public class ChapterService {
+
+    private static final Logger log = LoggerFactory.getLogger(ChapterService.class);
 
     private final ChurnService churnService;
     private final CampService campService;
@@ -160,9 +167,28 @@ public class ChapterService {
             RaidWarning warning = rules.raidWarning(current, next, rivalAfter, loot.playerCamp(), now);
             return new Outcome<>(churn, campaign.rival().withCamp(rivalAfter), next, changed,
                     new Worked(current, next, a, List.copyOf(raids), rivalAfter, now, spreads, warning,
-                            campaign.rival().difficulty()));
+                            campaign.rival().difficulty(), progress.chapter()));
         });
         Advance a = worked.advance();
+        ChapterSpec chapter = worked.chapter();
+        List<RivalRaid> raids = worked.raids();
+        FollowUp.run(log, LogEvent.RIVAL_RAID_APPLY_FAILED, "player_camp", Map.of("raids", raids.size()),
+                () -> applyToPlayer(playerId, player, worked));
+        if (worked.fromChapter() != chapter.number()) {
+            LogEvent.CHAPTER_ADVANCED.on(log).addKeyValue("chapter", chapter.number()).log("A player reached a new chapter");
+        }
+        if (!raids.isEmpty()) {
+            LogEvent.RIVAL_RAIDS_PLAYED.on(log).addKeyValue("raids", raids.size()).log("The rival raided a player's camp");
+        }
+        return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
+                rules.guards(chapter, chapter.active(worked.progress()), worked.progress(), worked.rivalCamp()), altarRaid,
+                worked.progress(), chapters,
+                poisonRules.settings(), worked.warning(), worked.difficulty(),
+                com.churnofages.rules.catalog.Watchtower.level(player));
+    }
+
+    /** Brings the player's camp in line with the campaign just saved: the rival's raids, the poison and the treasures. */
+    private void applyToPlayer(String playerId, Camp player, Worked worked) {
         ChapterSpec chapter = worked.chapter();
         List<RivalRaid> raids = worked.raids();
         if (!raids.isEmpty()) {
@@ -190,11 +216,6 @@ public class ChapterService {
                 return rules.campFor(chapter, withTreasuresHeld(after, worked.progress(), now));
             });
         }
-        return new ChapterSnapshot(chapter, worked.progress().state(chapter.active(worked.progress())), worked.now(),
-                rules.guards(chapter, chapter.active(worked.progress()), worked.progress(), worked.rivalCamp()), altarRaid,
-                worked.progress(), chapters,
-                poisonRules.settings(), worked.warning(), worked.difficulty(),
-                com.churnofages.rules.catalog.Watchtower.level(player));
     }
 
     /**
@@ -221,6 +242,7 @@ public class ChapterService {
         });
         if (claimed != null) {
             campService.change(playerId, (camp, now) -> rules.withTreasure(camp, claimed, true, now));
+            LogEvent.TREASURE_CLAIMED.on(log).addKeyValue("treasure", claimed).log("A player claimed a treasure");
         }
         return claimed != null;
     }
@@ -243,14 +265,14 @@ public class ChapterService {
             throw new RuleViolation(RuleViolation.Reason.BAD_COUNT, "Make 1 to " + most + " offerings at a time");
         }
         campService.change(playerId, (camp, now) -> rules.pay(camp, poisonRules.settings().offering().times(count), now));
-        churnService.changeCampaign(playerId, (campaign, now) -> {
+        afterPaying("offering", () -> churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
             Poison p = progress.poison();
             if (p == null || p.contained()) {
                 return new Outcome<>(campaign.rival(), progress, false, false);
             }
             return new Outcome<>(campaign.rival(), progress.withPoison(poisonRules.offer(p, true, count, now)), true, true);
-        });
+        }));
         return state(playerId);
     }
 
@@ -267,7 +289,7 @@ public class ChapterService {
         rules.callMohini(chapter, before.progress().state(chapter.treasure()), before.serverTime());
         campService.change(playerId, (camp, now) -> rules.pay(camp,
                 new com.churnofages.rules.model.Cost(0, 0, com.churnofages.rules.chapter.FinaleMoves.MOHINI_TAPAS), now));
-        churnService.changeCampaign(playerId, (campaign, now) -> {
+        afterPaying("mohini", () -> churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
             TreasureState s = progress.state(chapter.treasure());
             if (s.finale().mohiniAt() != null || !s.rivalHolds() || s.won()) {
@@ -275,7 +297,7 @@ public class ChapterService {
             }
             return new Outcome<>(campaign.rival(), progress.with(chapter.treasure(), rules.callMohini(chapter, s, now)),
                     true, true);
-        });
+        }));
         return state(playerId);
     }
 
@@ -314,12 +336,15 @@ public class ChapterService {
                     "You can start a new campaign once the finale is over");
         }
         churnService.startOver(playerId, difficulty);
-        campService.startOver(playerId);
-        // Results of the last campaign's raids that were never dismissed don't carry over.
-        List<RaidDocument> unseen = raids.findByPlayerIdAndStatusAndSeenFalseOrderByStartedAtDesc(playerId,
-                RaidDocument.Status.FINISHED);
-        unseen.forEach(d -> d.setSeen(true));
-        raids.saveAll(unseen);
+        FollowUp.run(log, LogEvent.CAMPAIGN_RESTART_INCOMPLETE, "camp", Map.of(), () -> {
+            campService.startOver(playerId);
+            // Results of the last campaign's raids that were never dismissed don't carry over.
+            List<RaidDocument> unseen = raids.findByPlayerIdAndStatusAndSeenFalseOrderByStartedAtDesc(playerId,
+                    RaidDocument.Status.FINISHED);
+            unseen.forEach(d -> d.setSeen(true));
+            raids.saveAll(unseen);
+        });
+        LogEvent.CAMPAIGN_RESTARTED.on(log).addKeyValue("difficulty", difficulty).log("A player started a new campaign");
         return state(playerId);
     }
 
@@ -363,6 +388,16 @@ public class ChapterService {
                                 long raidsFought, long raidsHeldOff, long raidsDefended, String svarbhanu) {
     }
 
+    /** Does what the camp has just paid for. {@code change} says whether it took effect. */
+    private static void afterPaying(String step, BooleanSupplier change) {
+        FollowUp.run(log, LogEvent.PAID_WITHOUT_EFFECT, step, Map.of(), () -> {
+            if (!change.getAsBoolean()) {
+                LogEvent.PAID_WITHOUT_EFFECT.on(log).addKeyValue("step", step)
+                        .log("The camp paid, but by then there was nothing left to pay for");
+            }
+        });
+    }
+
     private void noRaidUnderWay(String playerId) {
         if (raids.findByActiveFor(playerId).isPresent()) {
             throw new RaidViolation(RaidViolation.Reason.RAID_UNDER_WAY, "Finish the raid under way first");
@@ -391,14 +426,14 @@ public class ChapterService {
             throw new RuleViolation(RuleViolation.Reason.NOT_POISONED, "The poison doesn't cover that tile");
         }
         campService.change(playerId, (camp, now) -> rules.pay(camp, poisonRules.settings().cleansing(), now));
-        churnService.changeCampaign(playerId, (campaign, now) -> {
+        afterPaying("cleansing", () -> churnService.changeCampaign(playerId, (campaign, now) -> {
             ChapterProgress progress = campaign.chapter();
             Poison p = progress.poison();
             if (p == null || p.contained()) {
                 return new Outcome<>(campaign.rival(), progress, false, false);
             }
             return new Outcome<>(campaign.rival(), progress.withPoison(poisonRules.cleanse(p, true, tile)), true, true);
-        });
+        }));
         return state(playerId);
     }
 
@@ -422,7 +457,7 @@ public class ChapterService {
 
     private record Worked(ChapterSpec chapter, ChapterProgress progress, Advance advance, List<RivalRaid> raids,
                           Camp rivalCamp, Instant now, List<PoisonRules.Step> spreads, RaidWarning warning,
-                          com.churnofages.rules.rival.Difficulty difficulty) {
+                          com.churnofages.rules.rival.Difficulty difficulty, int fromChapter) {
     }
 
     /** The poison's first tiles as a step of their own, at the moment it rose, before its spreads. */
