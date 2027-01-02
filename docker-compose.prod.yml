@@ -28,6 +28,8 @@
 #   HEALTHCHECKS_BACKUP_URL  Healthchecks.io ping URL after each backup (optional)
 #   CHURN_SECRETS_DIR folder with the secret files JWT_SECRET, DB_PASSWORD, MAIL_PASSWORD
 #                     (default /etc/churn/secrets; never in churn.env or the repository)
+#   CHURN_OPENBAO     true: the secrets come from the server's shared OpenBao instead
+#                     (docker-compose.openbao.yml, docs/hosting.md "Secrets in OpenBao")
 name: churn
 
 x-logging: &logging
