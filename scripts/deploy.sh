@@ -10,7 +10,8 @@
 #
 # Steps:
 #   1. Check out the release's tag, then go on with that tag's copy of this script.
-#   2. Pull its images (a tag whose release images aren't built yet stops here).
+#   2. Pull its images (a tag whose release images aren't built yet stops here). With
+#      CHURN_OPENBAO=true, copy the secrets from OpenBao into their volume (secrets-init).
 #   3. Back up both databases with the new release's backup image, if the backup service runs.
 #   4. Start or update everything (docker compose up --wait: waits until each is healthy).
 #
@@ -19,7 +20,8 @@
 # It forwards to the web container on 127.0.0.1:CHURN_PORT whatever version runs here.
 #
 # Settings come from /etc/churn/churn.env (or CHURN_ENV_FILE); the variables are listed at the top
-# of docker-compose.prod.yml. Secrets are files in /etc/churn/secrets, never in churn.env.
+# of docker-compose.prod.yml. Secrets are files in /etc/churn/secrets, or, with CHURN_OPENBAO=true,
+# in the server's shared OpenBao (docker-compose.openbao.yml); never in churn.env.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -33,7 +35,13 @@ if [ -f "$ENV_FILE" ]; then
 else
   echo "Note: $ENV_FILE not found; using the current environment." >&2
 fi
-export COMPOSE_FILE=docker-compose.prod.yml
+# Set here, not taken from the shell: a root shell that ran Hold'em's `holdem` has its own.
+if [ "${CHURN_OPENBAO:-}" = true ]; then
+  export COMPOSE_FILE=docker-compose.prod.yml:docker-compose.openbao.yml
+else
+  export COMPOSE_FILE=docker-compose.prod.yml
+fi
+unset COMPOSE_PROJECT_NAME
 log() { echo "==> $*"; }
 
 # 1. The release to run.
@@ -50,13 +58,23 @@ if [ -z "${CHURN_DEPLOY_CHECKED_OUT:-}" ]; then
 fi
 export CHURN_VERSION="$1"
 
-SECRETS="${CHURN_SECRETS_DIR:-/etc/churn/secrets}"
-for f in JWT_SECRET DB_PASSWORD MAIL_PASSWORD; do
-  if [ ! -s "$SECRETS/$f" ]; then
-    echo "$SECRETS/$f is missing or empty (docs/hosting.md, Secrets)." >&2
-    exit 1
-  fi
-done
+if [ "${CHURN_OPENBAO:-}" = true ]; then
+  LOGIN="${CHURN_OPENBAO_LOGIN_DIR:-/etc/churn/openbao}"
+  for f in churn-init-role-id churn-init-secret-id; do
+    if [ ! -s "$LOGIN/$f" ]; then
+      echo "$LOGIN/$f is missing or empty (docs/hosting.md, Secrets in OpenBao)." >&2
+      exit 1
+    fi
+  done
+else
+  SECRETS="${CHURN_SECRETS_DIR:-/etc/churn/secrets}"
+  for f in JWT_SECRET DB_PASSWORD MAIL_PASSWORD; do
+    if [ ! -s "$SECRETS/$f" ]; then
+      echo "$SECRETS/$f is missing or empty (docs/hosting.md, Secrets)." >&2
+      exit 1
+    fi
+  done
+fi
 
 # 2. Images.
 log "Pulling the images for $CHURN_VERSION"
@@ -64,6 +82,13 @@ if ! docker compose pull --quiet; then
   echo "No released images for $CHURN_VERSION yet: its \"Release images\" run on GitHub failed or" >&2
   echo "hasn't finished. Wait for it, or deploy the release before it." >&2
   exit 1
+fi
+
+# The secrets, before the backup below needs DB_PASSWORD: from OpenBao into the openbao-secrets
+# volume, so a secret changed in OpenBao reaches the game with this deploy.
+if [ "${CHURN_OPENBAO:-}" = true ]; then
+  log "Copying the secrets from OpenBao"
+  docker compose --profile openbao-init run --rm --no-deps -T secrets-init
 fi
 
 # 3. Backup before anything changes (sign-in's database migrations run when the server starts).

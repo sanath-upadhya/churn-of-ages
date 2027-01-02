@@ -24,7 +24,7 @@ browser ──https──> Caddy (server-edge project, host network)
 | Compose file | `docker-compose.prod.yml` (standalone; `docker-compose.yml` is for local databases only) |
 | Checkout on the server | `/opt/churn` |
 | Settings | `/etc/churn/churn.env` (settings only, mode 600) |
-| Secrets | `/etc/churn/secrets/` (`JWT_SECRET`, `DB_PASSWORD`, `MAIL_PASSWORD`) |
+| Secrets | `/etc/churn/secrets/` (`JWT_SECRET`, `DB_PASSWORD`, `MAIL_PASSWORD`), or with `CHURN_OPENBAO=true` the server's shared OpenBao, `secret/churn` ([Secrets in OpenBao](#secrets-in-openbao)) |
 | Caddy site file | `caddy/sites/churn.caddy` in `sanath-upadhya/server-edge`; a change there goes live with that repo's `scripts/deploy.sh`, not with a release here |
 | Live socket | `/api/ws`; Caddy passes WebSockets on as is, nginx's `location = /api/ws` adds the upgrade headers. Only `https://<CHURN_DOMAIN>` pages may open it (`GAME_ORIGIN`). A deploy drops open sockets and browsers reconnect; a Caddy reload gives them up to 5 minutes on the old config (`stream_close_delay 5m`) |
 | Deploy | `scripts/deploy.sh [vX.Y.Z]` |
@@ -188,6 +188,43 @@ It backs up both databases first, with the new release's backup image. The site 
 20 to 40 seconds while the server restarts; no progress is lost, since the server settles every
 timer by the clock. Going back to an older release works unless a newer one changed the account
 tables (sign-in's migrations only go forward): then restore the backup taken before the deploy.
+
+## Secrets in OpenBao
+
+The three secrets can live in the server's shared OpenBao (run by `sanath-upadhya/server-edge`, its
+README's "OpenBao") instead of in `/etc/churn/secrets`. They're in `secret/churn` as `jwt-secret`,
+`db-password` and `mail-password`, and Churn of Ages logs in with its own AppRole, `churn-init`,
+which can read only that. Its login is in `/etc/churn/openbao` (root only). Both were set up by
+the OpenBao root session.
+
+With `CHURN_OPENBAO=true` in `/etc/churn/churn.env`, `scripts/deploy.sh` adds
+`docker-compose.openbao.yml`: before each deploy its one-off `secrets-init` container reads the
+secret and writes the three files into the Docker volume `churn_openbao-secrets` (owner uid 10001,
+mode 400), which the server, PostgreSQL and the backup read at `/run/secrets` under the same names
+as before. The volume keeps them across restarts and reboots, so OpenBao only has to be up during
+a deploy. To change a secret, change it in OpenBao and deploy again.
+
+Switching over, once, as root on the server:
+
+1. Deploy a release that has this change, as usual (nothing changes yet). Then check that
+   OpenBao has the same values as the files. This copies them into the new volume, which nothing
+   uses yet, and compares; each line should end with `same`:
+
+   ```bash
+   cd /opt/churn && unset COMPOSE_FILE COMPOSE_PROJECT_NAME && set -a && . /etc/churn/churn.env && set +a
+   ```
+   ```bash
+   CHURN_VERSION=check docker compose -f docker-compose.prod.yml -f docker-compose.openbao.yml --profile openbao-init run --rm --no-deps -T secrets-init
+   ```
+   ```bash
+   docker run --rm -v churn_openbao-secrets:/new:ro -v /etc/churn/secrets:/old:ro alpine sh -c 'for f in JWT_SECRET DB_PASSWORD MAIL_PASSWORD; do [ "$(cat /old/$f)" = "$(cat /new/$f)" ] && echo "$f same" || echo "$f DIFFERENT"; done'
+   ```
+
+2. Add `CHURN_OPENBAO=true` to `/etc/churn/churn.env` and deploy (`./scripts/deploy.sh`). The log
+   shows "Copying the secrets from OpenBao" and "Wrote 3 secret file(s)".
+3. Sign in at `https://churn.sanathupadhya.com`.
+4. Once it has run for a few days, remove `/etc/churn/secrets`. Until then, going back is: remove
+   the line and deploy again.
 
 ## Backups and restoring
 
